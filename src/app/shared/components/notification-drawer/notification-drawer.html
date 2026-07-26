@@ -1,0 +1,79 @@
+<div class="notif-drawer-backdrop" [class.show]="isNotifOpen()" (click)="toggleNotifications()"></div>
+
+<div class="notif-side-drawer shadow-lg" [class.show]="isNotifOpen()">
+  <!-- Tiêu đề và nút thao tác nhanh -->
+  <div class="p-3 border-bottom border-secondary d-flex align-items-center justify-content-between">
+    <div class="d-flex align-items-center gap-2">
+      <i class="fas fa-bell text-danger fs-5"></i>
+      <h5 class="fw-bold mb-0 text-white fs-5">Thông Báo</h5>
+      <span *ngIf="unreadCount() > 0" class="badge bg-danger rounded-pill micro-text px-2 py-1">{{ unreadCount() }} mới</span>
+    </div>
+    <div class="d-flex align-items-center gap-1">
+      <button 
+        *ngIf="unreadCount() > 0"
+        class="btn btn-link btn-sm text-decoration-none text-danger micro-text p-0 me-2"
+        (click)="markAllAsRead()"
+      >
+        Đọc tất cả
+      </button>
+      <button class="btn btn-dark border-secondary rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" (click)="toggleNotifications()">
+        <i class="fas fa-times text-secondary"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Danh sách các thông báo -->
+  <div class="notif-drawer-body p-3 overflow-y-auto flex-grow-1">
+    <!-- Giao diện trống khi không có thông báo -->
+    <div *ngIf="notifications().length === 0" class="text-center py-5 text-secondary opacity-75">
+      <div class="mb-3 text-muted" style="font-size: 2.5rem;">
+        <i class="far fa-bell-slash"></i>
+      </div>
+      <h6 class="fw-bold text-white mb-1">Không có thông báo mới</h6>
+      <span class="micro-text">Các cập nhật từ tác giả bạn theo dõi sẽ xuất hiện tại đây.</span>
+    </div>
+
+    <div class="d-flex flex-column gap-3">
+      <div 
+        *ngFor="let item of notifications(); let i = index"
+        class="notif-card p-3 rounded-4 border d-flex align-items-start gap-3 cursor-pointer transition-all position-relative"
+        [class.notif-card-unread]="!item.read"
+        [class.notif-card-read]="item.read"
+        [class.notif-card-new-glow]="!item.read"
+        [style.animation-delay]="(i * 0.06) + 's'"
+        (click)="markAsRead(item)"
+      >
+        <div class="notif-icon-circle rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" [ngClass]="item.bgClass" style="width: 44px; height: 44px; font-size: 1.1rem;">
+          <i [class]="item.icon"></i>
+        </div>
+
+        <div class="flex-grow-1 min-w-0 pe-4 position-relative">
+          <!-- Nút xóa thông báo lẻ -->
+          <button 
+            class="btn btn-dark border-secondary rounded-circle btn-notif-delete p-0 d-flex align-items-center justify-content-center position-absolute top-0 end-0" 
+            style="width: 26px; height: 26px; font-size: 0.75rem; z-index: 2;"
+            (click)="deleteNotification(item, $event)" 
+            title="Xóa thông báo này"
+          >
+            <i class="fas fa-times text-secondary"></i>
+          </button>
+
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+            <h6 class="fw-bold mb-0 text-truncate notif-title fs-6 pe-2">{{ item.title }}</h6>
+            <span class="micro-text notif-time-badge flex-shrink-0 px-2 py-1 rounded-pill">{{ item.time }}</span>
+          </div>
+          <p class="notif-message mb-2 line-clamp-2">{{ item.message }}</p>
+          
+          <div class="d-flex align-items-center gap-2 micro-text">
+            <span *ngIf="!item.read" class="text-danger fw-bold d-flex align-items-center gap-1">
+              <i class="fas fa-circle" style="font-size: 0.5rem;"></i> Chưa đọc
+            </span>
+            <span *ngIf="item.read" class="text-secondary opacity-75 d-flex align-items-center gap-1">
+              <i class="fas fa-check"></i> Đã đọc
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

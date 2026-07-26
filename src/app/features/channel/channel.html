@@ -1,0 +1,385 @@
+<div class="stream-layout min-vh-100 pb-5">
+  <!-- Top Glassmorphism Navigation Bar -->
+  <nav class="navbar navbar-expand-lg border-bottom sticky-top px-4 py-2 glass-header">
+    <div class="container-fluid px-0">
+      <!-- Brand Logo -->
+      <a class="navbar-brand d-flex align-items-center gap-2 font-weight-bold fs-4 text-primary" routerLink="/">
+        <div class="brand-icon-wrapper rounded-circle d-flex align-items-center justify-content-center bg-danger text-white shadow-sm">
+          <i class="fas fa-play text-white fs-6 ms-1"></i>
+        </div>
+        <span class="fw-extrabold tracking-wide brand-text"><span class="brand-text-stream">Stream</span><span class="text-danger">Hub</span></span>
+      </a>
+
+      <!-- Center Search Bar with Keyboard Shortcut Hint -->
+      <div class="d-none d-md-flex align-items-center mx-auto search-wrapper" style="max-width: 520px; width: 100%;">
+        <div class="input-group search-input-group shadow-sm rounded-pill overflow-hidden border border-secondary">
+          <span class="input-group-text bg-transparent border-0 text-secondary ps-3">
+            <i class="fas fa-search"></i>
+          </span>
+          <input 
+            type="text" 
+            class="form-control bg-transparent border-0 search-input-text shadow-none px-2" 
+            placeholder="Tìm kiếm video, bài học, xu hướng..."
+            [(ngModel)]="searchQuery"
+            (keyup.enter)="onSearch()"
+          />
+          <button class="btn btn-danger px-4 rounded-pill m-1 fw-bold fs-7 d-flex align-items-center gap-2" (click)="onSearch()">
+            <span>Tìm kiếm</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Action Controls & User Profile -->
+      <div class="d-flex align-items-center gap-3">
+        <!-- Light / Dark Mode Switch -->
+        <button class="btn btn-dark border-secondary btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2 theme-toggle-btn" (click)="toggleTheme()" title="Đổi giao diện Sáng / Tối">
+          <i [class]="isDarkMode() ? 'fas fa-sun text-warning' : 'fas fa-moon text-info'"></i>
+          <span class="small fw-semibold d-none d-sm-inline">{{ isDarkMode() ? 'Sáng' : 'Tối' }}</span>
+        </button>
+
+        <!-- My Library Quick Link -->
+        <a routerLink="/my-videos" class="btn btn-outline-light btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2 nav-btn-outline">
+          <i class="fas fa-bookmark text-danger"></i>
+          <span class="fw-semibold">Thư viện</span>
+        </a>
+
+        <!-- User Logged In Menu -->
+        <ng-container *ngIf="isLoggedIn(); else authLinks">
+          <a *ngIf="isAdmin() || isAgent()" routerLink="/admin/dashboard" class="btn btn-outline-warning btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2">
+            <i class="fas fa-chart-line"></i>
+            <span class="fw-semibold d-none d-md-inline">Dashboard</span>
+          </a>
+
+          <div class="dropdown">
+            <button class="btn btn-dark border-secondary rounded-pill dropdown-toggle user-dropdown-btn d-flex align-items-center gap-2 px-3 py-1" type="button" id="userMenu" data-bs-toggle="dropdown" aria-expanded="false">
+              <div class="avatar-circle-xs bg-danger text-white rounded-circle d-flex align-items-center justify-content-center fw-bold">
+                {{ (currentUser()?.firstName || 'U').charAt(0).toUpperCase() }}
+              </div>
+              <span class="fw-semibold small user-btn-text">{{ currentUser()?.firstName || 'Tài khoản' }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end border-secondary shadow-lg rounded-4 p-2 custom-dropdown-menu" aria-labelledby="userMenu">
+              <li><a class="dropdown-item rounded-3 py-2" routerLink="/my-videos"><i class="fas fa-bookmark me-2 text-danger"></i> Thư viện của tôi</a></li>
+              <li><a class="dropdown-item rounded-3 py-2" routerLink="/profile"><i class="fas fa-user me-2 text-info"></i> Thông tin cá nhân</a></li>
+              <li *ngIf="!isAgent() && !isAdmin()"><a class="dropdown-item rounded-3 py-2 text-warning fw-semibold cursor-pointer" (click)="onUpgradeToAgent()"><i class="fas fa-rocket me-2 text-warning"></i> Nâng cấp lên Agent</a></li>
+              <li><hr class="dropdown-divider border-secondary my-1"></li>
+              <li><button class="dropdown-item rounded-3 text-danger py-2" (click)="onLogout()"><i class="fas fa-sign-out-alt me-2"></i> Đăng xuất</button></li>
+            </ul>
+          </div>
+        </ng-container>
+
+        <!-- Auth Sign In / Sign Up -->
+        <ng-template #authLinks>
+          <a routerLink="/auth/login" class="btn btn-outline-secondary btn-sm px-3 rounded-pill fw-semibold nav-btn-outline">Đăng nhập</a>
+          <a routerLink="/auth/register" class="btn btn-danger btn-sm px-3 rounded-pill fw-semibold shadow-sm">Đăng ký</a>
+        </ng-template>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Storefront 2-Column Container (Left Navigation Sidebar & Creator Content) -->
+  <div class="container-fluid px-3 px-lg-4 pt-4 pb-5">
+    <div class="row g-4">
+      
+      <!-- Left Sidebar Navigation Menu -->
+      <div class="col-lg-3 col-xl-2 d-none d-lg-block">
+        <div class="shop-sidebar-nav border rounded-4 p-3 sticky-top shadow-sm" style="top: 80px;">
+          
+          <!-- Top Menu Items: Trang Chủ, Xu Hướng -->
+          <div class="d-flex flex-column gap-1 mb-3 pb-3 border-bottom border-secondary">
+            <a 
+              routerLink="/"
+              class="btn text-start border-0 rounded-pill px-3 py-2 fw-bold d-flex align-items-center gap-3 sidebar-nav-item text-decoration-none"
+            >
+              <i class="fas fa-home fs-5"></i>
+              <span>Trang chủ</span>
+            </a>
+
+            <a 
+              routerLink="/trending"
+              class="btn text-start border-0 rounded-pill px-3 py-2 fw-bold d-flex align-items-center gap-3 sidebar-nav-item text-decoration-none"
+            >
+              <i class="fas fa-fire fs-5"></i>
+              <span>Xu hướng</span>
+            </a>
+          </div>
+
+          <!-- Subscribed Channels Section (Người Đăng Ký) -->
+          <div class="subscribed-section">
+            <h6 class="micro-text text-uppercase text-secondary fw-bold px-3 mb-2 d-flex align-items-center gap-2">
+              <i class="fas fa-user-check text-danger"></i>
+              <span>Người Đăng Ký</span>
+            </h6>
+
+            <div *ngIf="followingList().length === 0" class="px-3 py-2 text-secondary micro-text fst-italic opacity-75">
+              Chưa đăng ký kênh nào
+            </div>
+
+            <div *ngIf="followingList().length > 0" class="d-flex flex-column gap-1">
+              <a 
+                *ngFor="let sub of getDisplayedSubscriptions()"
+                [routerLink]="['/channel', sub.username]"
+                class="btn text-start border-0 rounded-pill px-3 py-2 d-flex align-items-center gap-2 sub-channel-item text-decoration-none"
+                [class.active-sub-channel]="sub.username.toLowerCase() === username().toLowerCase()"
+              >
+                <div class="avatar-circle-xs bg-danger text-white rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 26px; height: 26px; font-size: 0.7rem;">
+                  {{ (sub.fullName || sub.username || 'C').charAt(0).toUpperCase() }}
+                </div>
+                <span class="fw-semibold micro-text text-truncate flex-grow-1 sub-channel-name">{{ sub.fullName || sub.username }}</span>
+              </a>
+            </div>
+
+            <!-- More Button ("Xem thêm" / "More") -->
+            <button 
+              *ngIf="followingList().length > 7" 
+              class="btn btn-link text-secondary text-decoration-none micro-text fw-bold px-3 pt-2 d-flex align-items-center gap-2 w-100 sub-more-btn"
+              (click)="showAllSubscriptions.set(!showAllSubscriptions())"
+            >
+              <i [class]="showAllSubscriptions() ? 'fas fa-chevron-up me-1' : 'fas fa-chevron-down me-1'"></i>
+              <span>{{ showAllSubscriptions() ? 'Thu gọn' : 'Xem thêm (' + (followingList().length - 7) + ')' }}</span>
+            </button>
+          </div>
+
+          <!-- Notifications Section (THÔNG BÁO - Sổ từ trái qua phải 2/3 màn hình) -->
+          <div class="notifications-section mt-3 pt-3 border-top border-secondary">
+            <button 
+              class="btn text-start border-0 rounded-pill px-3 py-2 fw-bold d-flex align-items-center justify-content-between w-100 sidebar-nav-item notif-header-btn"
+              (click)="toggleNotifications()"
+              title="Mở bảng thông báo (2/3 màn hình từ trái)"
+            >
+              <div class="d-flex align-items-center gap-3">
+                <div class="position-relative d-flex align-items-center">
+                  <i class="fas fa-bell fs-5 text-warning" [class.notif-bell-ring]="unreadCount() > 0"></i>
+                  <span *ngIf="unreadCount() > 0" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-dark rounded-circle notif-dot notif-badge-pulse">
+                    <span class="visually-hidden">New notifications</span>
+                  </span>
+                </div>
+                <span>Thông báo</span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <span *ngIf="unreadCount() > 0" class="badge rounded-pill bg-danger micro-text px-2 py-1 notif-badge-pulse">{{ unreadCount() }}</span>
+                <i class="fas fa-chevron-right micro-text text-secondary"></i>
+              </div>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right Creator Detail Page Main Content -->
+      <div class="col-lg-9 col-xl-10">
+
+        <!-- Creator Profile Header Banner (TikTok / YouTube Styled Header) -->
+        <div class="channel-header-card p-4 p-md-5 rounded-4 border mb-4 shadow-sm">
+          <div class="d-flex flex-column flex-md-row align-items-start gap-4">
+            
+            <!-- Large Channel Avatar -->
+            <div class="channel-avatar-wrapper position-relative flex-shrink-0">
+              <div class="channel-avatar-circle bg-danger text-white rounded-circle d-flex align-items-center justify-content-center fw-extrabold shadow-lg">
+                {{ channelName().charAt(0).toUpperCase() }}
+              </div>
+            </div>
+
+            <!-- Creator Details & Stats Counters -->
+            <div class="flex-grow-1">
+              <!-- Name & Handle -->
+              <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+                <h2 class="fw-extrabold channel-title-name mb-0">{{ channelName() }}</h2>
+                <span class="text-secondary small font-monospace">| {{ username() }}</span>
+              </div>
+
+              <!-- Stats Counters Bar (Following, Followers, Likes) -->
+              <div class="d-flex flex-wrap align-items-center gap-4 mb-3 fs-6">
+                <div>
+                  <strong class="channel-stat-num">{{ formatStatsNumber(followingCount()) }}</strong>
+                  <span class="text-secondary ms-1">Following</span>
+                </div>
+                <div>
+                  <strong class="channel-stat-num">{{ formatStatsNumber(followersCount()) }}</strong>
+                  <span class="text-secondary ms-1">Followers</span>
+                </div>
+                <div>
+                  <strong class="channel-stat-num">{{ formatStatsNumber(likesCount()) }}</strong>
+                  <span class="text-secondary ms-1">Likes</span>
+                </div>
+              </div>
+
+              <!-- Action Control Toolbar (Following Button, Message, Options) -->
+              <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                <button 
+                  class="btn rounded-3 px-4 py-2 fw-bold d-flex align-items-center gap-2 shadow-sm follow-action-btn"
+                  [class.following-btn]="isFollowing()"
+                  [class.not-following-btn]="!isFollowing()"
+                  (click)="toggleFollow()"
+                >
+                  <i [class]="isFollowing() ? 'fas fa-check' : 'fas fa-user-plus'"></i>
+                  <span>{{ isFollowing() ? 'Following ✓' : 'Theo dõi' }}</span>
+                </button>
+
+                <button class="btn btn-dark border-secondary rounded-3 px-4 py-2 fw-bold d-flex align-items-center gap-2 message-btn" (click)="onMessageClick()">
+                  <i class="far fa-comment-dots"></i>
+                  <span>Message</span>
+                </button>
+
+                <button class="btn btn-dark border-secondary rounded-3 p-2 btn-icon-round" (click)="toggleFollow()" title="Theo dõi nhanh">
+                  <i class="fas fa-user-plus"></i>
+                </button>
+
+                <button class="btn btn-dark border-secondary rounded-3 p-2 btn-icon-round" (click)="shareChannel()" title="Chia sẻ trang">
+                  <i class="fas fa-share"></i>
+                </button>
+
+                <button class="btn btn-dark border-secondary rounded-3 p-2 btn-icon-round" (click)="showOptions()" title="Khác">
+                  <i class="fas fa-ellipsis-h"></i>
+                </button>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Channel Navigation Tabs & Sort Filter Controls -->
+        <div class="d-flex align-items-center justify-content-between border-bottom border-secondary mb-4 pb-2 flex-wrap gap-3">
+          
+          <!-- Content Tabs: Videos | Liked -->
+          <div class="d-flex gap-4">
+            <button 
+              class="btn btn-link text-decoration-none px-0 py-2 fw-bold d-flex align-items-center gap-2 channel-tab-btn"
+              [class.active-channel-tab]="activeTab() === 'videos'"
+              (click)="setTab('videos')"
+            >
+              <i class="fas fa-bars-staggered"></i>
+              <span>Videos</span>
+            </button>
+
+            <button 
+              class="btn btn-link text-decoration-none px-0 py-2 fw-bold d-flex align-items-center gap-2 channel-tab-btn"
+              [class.active-channel-tab]="activeTab() === 'liked'"
+              (click)="setTab('liked')"
+            >
+              <i class="far fa-heart"></i>
+              <span>Liked</span>
+            </button>
+          </div>
+
+          <!-- Video Sort Options (Latest, Popular, Oldest) -->
+          <div class="btn-group rounded-pill overflow-hidden border border-secondary p-1 sort-btn-group">
+            <button 
+              class="btn btn-sm rounded-pill px-3 py-1 fw-semibold sort-chip"
+              [class.active-sort-chip]="sortOption() === 'latest'"
+              (click)="setSort('latest')"
+            >
+              Latest
+            </button>
+            <button 
+              class="btn btn-sm rounded-pill px-3 py-1 fw-semibold sort-chip"
+              [class.active-sort-chip]="sortOption() === 'popular'"
+              (click)="setSort('popular')"
+            >
+              Popular
+            </button>
+            <button 
+              class="btn btn-sm rounded-pill px-3 py-1 fw-semibold sort-chip"
+              [class.active-sort-chip]="sortOption() === 'oldest'"
+              (click)="setSort('oldest')"
+            >
+              Oldest
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Video Catalog Grid of Creator -->
+        <div *ngIf="isLoading()" class="text-center py-5">
+          <div class="spinner-border text-danger" role="status" style="width: 3rem; height: 3rem;"></div>
+          <p class="text-secondary mt-3 fs-6">Đang tải danh sách video của {{ channelName() }}...</p>
+        </div>
+
+        <div *ngIf="!isLoading() && videos().length === 0" class="text-center py-5 bg-dark border border-secondary rounded-4 my-4">
+          <i class="fas fa-film text-secondary fa-4x mb-3 opacity-50"></i>
+          <h4 class="fw-bold channel-title-name mb-2">Chưa có video nào</h4>
+          <p class="text-secondary small mb-0">Tác giả này chưa tải lên video nào công khai.</p>
+        </div>
+
+        <div *ngIf="!isLoading() && videos().length > 0" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-4 g-4">
+          
+          <div class="col" *ngFor="let video of videos(); let idx = index">
+            <div class="card h-100 video-card border-secondary rounded-4 overflow-hidden shadow-sm d-flex flex-column" (click)="playVideo(video)">
+              
+              <!-- Thumbnail Image & Pinned / Overlay Badge -->
+              <div class="position-relative thumbnail-container overflow-hidden">
+                <img 
+                  [src]="getMediaUrl(video.thumbnailUrl)" 
+                  class="card-img-top video-thumb-img" 
+                  alt="Thumbnail"
+                  style="height: 180px; object-fit: cover;" 
+                />
+                
+                <!-- Pinned Badge for top videos -->
+                <span *ngIf="idx < 2" class="badge bg-danger text-white position-absolute top-0 start-0 m-2 rounded-pill px-2 py-1 micro-text fw-bold shadow">
+                  Pinned
+                </span>
+
+                <div class="play-overlay d-flex align-items-center justify-content-center">
+                  <div class="play-circle-icon bg-danger text-white rounded-circle d-flex align-items-center justify-content-center shadow">
+                    <i class="fas fa-play fs-5 ms-1"></i>
+                  </div>
+                </div>
+
+                <span class="badge bg-black bg-opacity-75 text-white position-absolute bottom-0 end-0 m-2 rounded-pill px-2 py-1 font-monospace micro-text border border-white border-opacity-10">
+                  {{ formatDuration(video.duration) }}
+                </span>
+              </div>
+
+              <!-- Card Content Body -->
+              <div class="card-body d-flex flex-column p-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="badge category-pill-badge rounded-pill micro-text px-2 py-1 fw-bold">
+                    {{ video.category?.name || 'General' }}
+                  </span>
+                </div>
+
+                <h6 class="card-title fw-bold video-card-title text-truncate-2 mb-2" [title]="video.title">
+                  {{ video.title }}
+                </h6>
+
+                <div class="d-flex align-items-center justify-content-between text-secondary micro-text border-top border-secondary pt-2 mt-auto">
+                  <span><i class="far fa-eye me-1"></i>{{ video.views | number }} lượt xem</span>
+                  <span class="text-danger fw-bold"><i class="fas fa-play me-1"></i>Xem</span>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Login Modal Popup -->
+  <div *ngIf="isLoginModalOpen" class="modal fade show d-block login-modal-backdrop" tabindex="-1" style="background: rgba(0,0,0,0.85);">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark text-white border-secondary rounded-4 shadow-lg">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title fw-bold text-danger"><i class="fas fa-lock me-2"></i> Yêu cầu Đăng nhập</h5>
+          <button type="button" class="btn-close btn-close-white" (click)="closeLoginModal()"></button>
+        </div>
+        <div class="modal-body py-4 text-center">
+          <i class="fas fa-user-lock text-warning fa-3x mb-3"></i>
+          <h5 class="fw-bold text-white mb-2">Bạn cần đăng nhập tài khoản</h5>
+          <p class="text-secondary small mb-0">Vui lòng đăng nhập hoặc đăng ký tài khoản để {{ loginActionName }}.</p>
+        </div>
+        <div class="modal-footer border-secondary justify-content-center gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm px-4 rounded-pill" (click)="closeLoginModal()">Hủy</button>
+          <a routerLink="/auth/login" class="btn btn-danger btn-sm px-4 rounded-pill fw-bold" (click)="closeLoginModal()">Đăng nhập ngay</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Offcanvas Side Drawer -->
+  <app-notification-drawer></app-notification-drawer>
+</div>

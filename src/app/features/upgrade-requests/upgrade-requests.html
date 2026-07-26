@@ -1,0 +1,365 @@
+<div class="upgrade-requests-container p-4">
+
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h2 class="h3 mb-1 page-title-gradient fw-extrabold d-flex align-items-center gap-2">
+        <i class="fas fa-id-card text-danger"></i>
+        Quản Lý Phê Duyệt Phiếu Yêu Cầu Nâng Cấp AGENT
+      </h2>
+      <p class="text-secondary mb-0">Xem và phê duyệt phiếu đăng ký nâng cấp tài khoản từ Khán giả (USER) thành Creator (AGENT).</p>
+    </div>
+
+    <button class="btn btn-outline-danger btn-sm rounded-pill px-3 d-flex align-items-center gap-2" (click)="loadRequests()">
+      <i class="fas fa-sync-alt" [class.fa-spin]="isLoading()"></i>
+      <span>Làm mới danh sách</span>
+    </button>
+  </div>
+
+  <!-- Metric Stat Cards Grid -->
+  <div class="row g-4 mb-4">
+    <div class="col-md-3">
+      <div class="card metric-card-premium total h-100 shadow-sm">
+        <div class="card-body d-flex align-items-center">
+          <div class="rounded-circle p-3 bg-primary bg-opacity-15 text-primary me-3 fs-3 metric-icon-wrapper">
+            <i class="fas fa-list-alt"></i>
+          </div>
+          <div>
+            <span class="text-secondary text-uppercase micro-text fw-bold">Tổng Số Phiếu</span>
+            <h3 class="mb-0 fw-bold theme-text-main mt-1">{{ totalRequests() }}</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="card metric-card-premium pending h-100 shadow-sm">
+        <div class="card-body d-flex align-items-center">
+          <div class="rounded-circle p-3 bg-warning bg-opacity-15 text-warning me-3 fs-3 metric-icon-wrapper">
+            <i class="fas fa-clock"></i>
+          </div>
+          <div>
+            <span class="text-secondary text-uppercase micro-text fw-bold">Chờ Duyệt (Pending)</span>
+            <h3 class="mb-0 fw-bold text-warning mt-1">{{ pendingRequestsCount() }}</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="card metric-card-premium approved h-100 shadow-sm">
+        <div class="card-body d-flex align-items-center">
+          <div class="rounded-circle p-3 bg-success bg-opacity-15 text-success me-3 fs-3 metric-icon-wrapper">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <div>
+            <span class="text-secondary text-uppercase micro-text fw-bold">Đã Nâng Cấp (Approved)</span>
+            <h3 class="mb-0 fw-bold text-success mt-1">{{ approvedRequestsCount() }}</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-3">
+      <div class="card metric-card-premium rejected h-100 shadow-sm">
+        <div class="card-body d-flex align-items-center">
+          <div class="rounded-circle p-3 bg-danger bg-opacity-15 text-danger me-3 fs-3 metric-icon-wrapper">
+            <i class="fas fa-times-circle"></i>
+          </div>
+          <div>
+            <span class="text-secondary text-uppercase micro-text fw-bold">Đã Từ Chối (Rejected)</span>
+            <h3 class="mb-0 fw-bold text-danger mt-1">{{ rejectedRequestsCount() }}</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="card search-card-premium p-3 mb-4 shadow-sm border-0">
+    <div class="row g-3 align-items-center">
+      
+      <div class="col-md-6">
+        <div class="input-group">
+          <span class="input-group-text border-0 bg-transparent text-secondary pe-0">
+            <i class="fas fa-search"></i>
+          </span>
+          <input 
+            type="text" 
+            class="form-control search-input-premium border-0 shadow-none" 
+            placeholder="Tìm kiếm phiếu theo username, email hoặc tên kênh..." 
+            [ngModel]="searchQuery()" 
+            (ngModelChange)="searchQuery.set($event)"
+          />
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="d-flex gap-2 justify-content-md-end flex-wrap">
+          <button class="btn btn-sm filter-btn-pill" [ngClass]="filterStatus() === 'ALL' ? 'active' : 'btn-dark text-secondary border-0'" (click)="filterStatus.set('ALL')">Tất cả ({{ totalRequests() }})</button>
+          <button class="btn btn-sm filter-btn-pill" [ngClass]="filterStatus() === 'PENDING' ? 'active' : 'btn-dark text-secondary border-0'" (click)="filterStatus.set('PENDING')">Chờ duyệt ({{ pendingRequestsCount() }})</button>
+          <button class="btn btn-sm filter-btn-pill" [ngClass]="filterStatus() === 'APPROVED' ? 'active' : 'btn-dark text-secondary border-0'" (click)="filterStatus.set('APPROVED')">Đã duyệt ({{ approvedRequestsCount() }})</button>
+          <button class="btn btn-sm filter-btn-pill" [ngClass]="filterStatus() === 'REJECTED' ? 'active' : 'btn-dark text-secondary border-0'" (click)="filterStatus.set('REJECTED')">Từ chối ({{ rejectedRequestsCount() }})</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Roster Table -->
+  <div *ngIf="!isLoading() && filteredRequests().length > 0" class="table-responsive rounded-4 border border-secondary shadow-sm">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-secondary-dark">
+          <tr>
+            <th scope="col" class="ps-4">Tài Khoản Yêu Cầu</th>
+            <th scope="col">Kênh Đăng Ký</th>
+            <th scope="col" style="max-width: 280px;">Lý Do Nâng Cấp</th>
+            <th scope="col">Thời Gian Phiếu</th>
+            <th scope="col">Trạng Thái</th>
+            <th scope="col" class="pe-4 text-end">Hành Động Admin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let req of paginatedRequests()" (click)="openDetailModal(req, $event)" style="cursor: pointer;">
+            <td class="ps-4">
+              <div class="d-flex align-items-center gap-3">
+                <div class="avatar-circle-sm bg-danger text-white rounded-circle d-flex align-items-center justify-content-center fw-bold avatar-glow" style="width: 38px; height: 38px;">
+                  {{ req.username.charAt(0).toUpperCase() }}
+                </div>
+                <div class="d-flex flex-column">
+                  <span class="fw-bold theme-text-main small">{{ req.fullName || req.username }}</span>
+                  <span class="text-secondary micro-text">@{{ req.username }} • {{ req.email }}</span>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <span class="fw-bold text-warning small d-block"><i class="fas fa-play-circle me-1 text-danger"></i>{{ req.channelName }}</span>
+            </td>
+
+            <td style="max-width: 280px;">
+              <span class="theme-text-main micro-text text-truncate d-block" [title]="req.reason">{{ req.reason }}</span>
+              <small *ngIf="req.adminNote" class="text-secondary micro-text italic d-block mt-1">Ghi chú: {{ req.adminNote }}</small>
+            </td>
+
+            <td>
+              <span class="text-secondary micro-text">{{ req.createdAt | date:'short' }}</span>
+            </td>
+
+            <td>
+              <span 
+                class="status-badge-glow"
+                [ngClass]="{
+                  'pending': req.status === 'PENDING',
+                  'approved': req.status === 'APPROVED',
+                  'rejected': req.status === 'REJECTED'
+                }"
+              >
+                <i class="fas" [ngClass]="{'fa-clock': req.status === 'PENDING', 'fa-check': req.status === 'APPROVED', 'fa-times': req.status === 'REJECTED'}"></i>
+                {{ req.status }}
+              </span>
+            </td>
+
+            <td class="pe-4 text-end">
+              <div *ngIf="req.status === 'PENDING'" class="btn-group btn-group-sm">
+                <button class="btn btn-action-approve rounded-pill px-3 py-1 me-2 fw-bold micro-text" (click)="openActionModal(req, 'APPROVE')">
+                  <i class="fas fa-user-check me-1"></i> Duyệt (Approve)
+                </button>
+                <button class="btn btn-action-reject rounded-pill px-3 py-1 fw-bold micro-text" (click)="openActionModal(req, 'REJECT')">
+                  <i class="fas fa-times me-1"></i> Từ Chối
+                </button>
+              </div>
+
+              <div *ngIf="req.status !== 'PENDING'" class="micro-text text-secondary">
+                <span *ngIf="req.status === 'APPROVED'" class="text-success fw-bold"><i class="fas fa-check-circle me-1"></i>Đã nâng cấp AGENT</span>
+                <span *ngIf="req.status === 'REJECTED'" class="text-secondary"><i class="fas fa-ban me-1"></i>Đã Từ Chối</span>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="filteredRequests().length === 0">
+            <td colspan="6" class="text-center text-secondary py-5">
+              <i class="fas fa-clipboard-check fs-2 mb-2 d-block text-secondary opacity-50"></i>
+              <span>Không có phiếu nâng cấp tài khoản nào.</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination controls -->
+    <div *ngIf="!isLoading() && paginatedRequests().length > 0" class="d-flex align-items-center justify-content-between mt-4 flex-wrap gap-3">
+      <span class="small text-secondary">
+        Hiển thị {{ paginatedRequests().length }} trên tổng số {{ filteredRequests().length }} phiếu yêu cầu
+      </span>
+      <div class="d-flex align-items-center gap-3">
+        <button
+          class="btn btn-outline-secondary rounded-pill px-3 py-1 btn-sm"
+          [disabled]="currentPage() === 1"
+          (click)="setPage(currentPage() - 1)"
+        >
+          Trước
+        </button>
+        <span class="small fw-bold text-white page-indicator">Trang {{ currentPage() }} / {{ totalPages() }}</span>
+        <button
+          class="btn btn-outline-secondary rounded-pill px-3 py-1 btn-sm"
+          [disabled]="currentPage() === totalPages()"
+          (click)="setPage(currentPage() + 1)"
+        >
+          Sau
+        </button>
+      </div>
+    </div>
+
+  <!-- Admin Action Modal -->
+  <div class="modal fade show d-block modal-blur" *ngIf="isActionModalOpen && selectedRequest()" tabindex="-1" style="background: rgba(0,0,0,0.85); z-index: 1060;">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content modal-content-premium text-white">
+        
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold text-white d-flex align-items-center gap-2">
+            <i class="fas" [ngClass]="actionType === 'APPROVE' ? 'fa-user-check text-success' : 'fa-times-circle text-danger'"></i>
+            <span>{{ actionType === 'APPROVE' ? 'Phê Duyệt Nâng Cấp Agent' : 'Từ Chối Phiếu Nâng Cấp' }}</span>
+          </h5>
+          <button type="button" class="btn-close btn-close-white" (click)="closeActionModal()"></button>
+        </div>
+
+        <div class="modal-body p-4">
+          <div class="p-3 bg-black bg-opacity-25 border border-secondary rounded-4 mb-3">
+            <span class="text-secondary micro-text d-block">Tài khoản yêu cầu:</span>
+            <strong class="text-white">@{{ selectedRequest()?.username }}</strong> ({{ selectedRequest()?.email }})
+            <span class="text-secondary micro-text d-block mt-2">Kênh đăng ký sáng tạo:</span>
+            <strong class="text-warning"><i class="fas fa-play-circle text-danger me-1"></i>{{ selectedRequest()?.channelName }}</strong>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label text-light small fw-bold">Ghi chú của Admin (Admin Note)</label>
+            <textarea 
+              class="form-control bg-black text-white border-secondary rounded-4 p-3" 
+              rows="3" 
+              [ngModel]="adminNoteInput()" 
+              (ngModelChange)="adminNoteInput.set($event)"
+              placeholder="Nhập ghi chú phản hồi cho người dùng..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer border-0 pt-0 justify-content-end gap-2">
+          <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="closeActionModal()">Hủy</button>
+          <button 
+            type="button" 
+            class="btn rounded-pill px-4 fw-bold d-flex align-items-center gap-2"
+            [ngClass]="actionType === 'APPROVE' ? 'btn-success' : 'btn-danger'"
+            [disabled]="isProcessing()"
+            (click)="submitAction()"
+          >
+            <span *ngIf="isProcessing()" class="spinner-border spinner-border-sm"></span>
+            <span>{{ actionType === 'APPROVE' ? 'Xác Nhận Nâng Cấp' : 'Xác Nhận Từ Chối' }}</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Upgrade Request Details Popup Modal -->
+  <div class="modal fade show d-block modal-blur" *ngIf="isDetailModalOpen && selectedRequestForDetail()" tabindex="-1" style="background: rgba(0,0,0,0.85); z-index: 1050;">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content modal-content-premium text-white border-0">
+        
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold text-white d-flex align-items-center gap-2">
+            <i class="fas fa-id-card text-danger"></i>
+            <span>Chi Tiết Phiếu Yêu Cầu Nâng Cấp Agent</span>
+          </h5>
+          <button type="button" class="btn-close btn-close-white" (click)="closeDetailModal()"></button>
+        </div>
+
+        <div class="modal-body p-4">
+          <div class="row g-4">
+            
+            <!-- Left Info Block: User Card -->
+            <div class="col-md-5 border-end border-secondary border-opacity-25">
+              <div class="text-center p-3">
+                <div class="avatar-circle rounded-circle bg-danger bg-gradient text-white d-flex align-items-center justify-content-center mx-auto fw-extrabold shadow-lg mb-3" style="width: 80px; height: 80px; font-size: 2rem; line-height: 80px;">
+                  {{ selectedRequestForDetail()?.username?.charAt(0)?.toUpperCase() }}
+                </div>
+                <h5 class="fw-bold mb-1 theme-text-main">{{ selectedRequestForDetail()?.fullName || selectedRequestForDetail()?.username }}</h5>
+                <p class="text-secondary small mb-3">@{{ selectedRequestForDetail()?.username }}</p>
+                
+                <span 
+                  class="status-badge-glow"
+                  [ngClass]="{
+                    'pending': selectedRequestForDetail()?.status === 'PENDING',
+                    'approved': selectedRequestForDetail()?.status === 'APPROVED',
+                    'rejected': selectedRequestForDetail()?.status === 'REJECTED'
+                  }"
+                >
+                  <i class="fas me-1" [ngClass]="{'fa-clock': selectedRequestForDetail()?.status === 'PENDING', 'fa-check': selectedRequestForDetail()?.status === 'APPROVED', 'fa-times': selectedRequestForDetail()?.status === 'REJECTED'}"></i>
+                  {{ selectedRequestForDetail()?.status }}
+                </span>
+              </div>
+
+              <div class="mt-4 pt-3 border-top border-secondary border-opacity-25 d-flex flex-column gap-2 text-start">
+                <div class="d-flex justify-content-between">
+                  <span class="text-secondary small">Email:</span>
+                  <span class="fw-bold theme-text-main small text-truncate" style="max-width: 170px;">{{ selectedRequestForDetail()?.email }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                  <span class="text-secondary small">Ngày gửi phiếu:</span>
+                  <span class="fw-bold theme-text-main small">{{ selectedRequestForDetail()?.createdAt | date:'short' }}</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                  <span class="text-secondary small">Cập nhật lúc:</span>
+                  <span class="fw-bold theme-text-main small">{{ selectedRequestForDetail()?.updatedAt | date:'short' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Info Block: Proposal Details -->
+            <div class="col-md-7">
+              <h6 class="fw-bold text-warning mb-3 d-flex align-items-center gap-2">
+                <i class="fas fa-play-circle text-danger"></i>
+                <span>Thông Tin Kênh & Mục Tiêu Kênh</span>
+              </h6>
+              
+              <div class="p-3 bg-black bg-opacity-25 border border-secondary border-opacity-20 rounded-4 mb-4">
+                <span class="text-secondary micro-text d-block">Tên kênh đề xuất:</span>
+                <strong class="theme-text-main fs-5"><i class="fas fa-rocket text-danger me-1"></i>{{ selectedRequestForDetail()?.channelName }}</strong>
+              </div>
+
+              <h6 class="fw-bold theme-text-main mb-2">Lý Do Xin Nâng Cấp:</h6>
+              <div class="p-3 bg-black bg-opacity-40 border border-secondary border-opacity-15 rounded-4 mb-4" style="max-height: 120px; overflow-y: auto;">
+                <p class="theme-text-main mb-0 small" style="line-height: 1.6; white-space: pre-wrap;">{{ selectedRequestForDetail()?.reason }}</p>
+              </div>
+
+              <div *ngIf="selectedRequestForDetail()?.adminNote">
+                <h6 class="fw-bold text-info mb-2">Phản Hồi / Ghi Chú Admin:</h6>
+                <div class="p-3 bg-info bg-opacity-10 border border-info border-opacity-20 rounded-4">
+                  <p class="text-info mb-0 small" style="line-height: 1.5;">{{ selectedRequestForDetail()?.adminNote }}</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="modal-footer border-0 pt-0 justify-content-end gap-2">
+          <!-- Action controls directly inside details modal if pending -->
+          <div *ngIf="selectedRequestForDetail()?.status === 'PENDING'" class="me-auto">
+            <button class="btn btn-action-approve rounded-pill px-4 py-2 fw-bold small me-2" (click)="closeDetailModal(); openActionModal(selectedRequestForDetail()!, 'APPROVE')">
+              <i class="fas fa-user-check me-1"></i> Phê Duyệt Ngay
+            </button>
+            <button class="btn btn-action-reject rounded-pill px-4 py-2 fw-bold small" (click)="closeDetailModal(); openActionModal(selectedRequestForDetail()!, 'REJECT')">
+              <i class="fas fa-times me-1"></i> Từ Chối
+            </button>
+          </div>
+
+          <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="closeDetailModal()">Đóng</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>

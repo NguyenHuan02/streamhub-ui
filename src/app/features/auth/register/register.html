@@ -1,0 +1,135 @@
+<div class="auth-card p-4 p-md-5 rounded-4 shadow-2xl position-relative overflow-hidden">
+  
+  <!-- Brand Header -->
+  <div class="text-center mb-4">
+    <a routerLink="/" class="d-inline-flex align-items-center gap-2 text-decoration-none mb-3">
+      <div class="brand-icon-wrapper rounded-circle d-flex align-items-center justify-content-center bg-danger text-white shadow">
+        <i class="fas fa-play text-white fs-5 ms-1"></i>
+      </div>
+      <span class="fw-extrabold tracking-wide brand-text fs-3"><span class="brand-text-stream">Stream</span><span class="text-danger">Hub</span></span>
+    </a>
+    <h3 class="fw-extrabold text-white mb-1">Tạo Tài Khoản Mới</h3>
+    <p class="text-secondary small mb-0">Đăng ký ngay để trải nghiệm kho video chất lượng cao.</p>
+  </div>
+
+  <!-- Error Alert -->
+  <div *ngIf="errorMessage()" class="alert alert-danger bg-danger bg-opacity-20 text-danger border-danger rounded-3 small mb-3">
+    <i class="fas fa-exclamation-circle me-2"></i>{{ errorMessage() }}
+  </div>
+
+  <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+    <div class="row g-3 mb-3">
+      <!-- First Name -->
+      <div class="col-6">
+        <label for="firstName" class="form-label text-light small fw-bold">First Name (Tên)</label>
+        <input
+          id="firstName"
+          type="text"
+          formControlName="firstName"
+          class="form-control bg-black text-white border-secondary rounded-3 px-3 py-2"
+          placeholder="Văn A"
+          [ngClass]="{ 'is-invalid': isFieldInvalid('firstName') }"
+        />
+      </div>
+
+      <!-- Last Name -->
+      <div class="col-6">
+        <label for="lastName" class="form-label text-light small fw-bold">Last Name (Họ)</label>
+        <input
+          id="lastName"
+          type="text"
+          formControlName="lastName"
+          class="form-control bg-black text-white border-secondary rounded-3 px-3 py-2"
+          placeholder="Nguyễn"
+          [ngClass]="{ 'is-invalid': isFieldInvalid('lastName') }"
+        />
+      </div>
+    </div>
+
+    <!-- Username -->
+    <div class="form-group mb-3">
+      <label for="username" class="form-label text-light small fw-bold">Username (Tên tài khoản)</label>
+      <div class="input-group">
+        <span class="input-group-text bg-dark border-secondary text-secondary ps-3">@</span>
+        <input
+          id="username"
+          type="text"
+          formControlName="username"
+          class="form-control bg-black text-white border-secondary px-3 py-2"
+          placeholder="nguyen_van_a"
+          [ngClass]="{ 'is-invalid': isFieldInvalid('username') }"
+        />
+      </div>
+    </div>
+
+    <!-- Email -->
+    <div class="form-group mb-3">
+      <label for="email" class="form-label text-light small fw-bold">Email Address</label>
+      <input
+        id="email"
+        type="email"
+        formControlName="email"
+        class="form-control bg-black text-white border-secondary rounded-3 px-3 py-2"
+        placeholder="example@domain.com"
+        [ngClass]="{ 'is-invalid': isFieldInvalid('email') }"
+      />
+    </div>
+
+    <div class="row g-3 mb-3">
+      <!-- Phone Number -->
+      <div class="col-md-6">
+        <label for="phoneNumber" class="form-label text-light small fw-bold">Số điện thoại</label>
+        <input
+          id="phoneNumber"
+          type="text"
+          formControlName="phoneNumber"
+          class="form-control bg-black text-white border-secondary rounded-3 px-3 py-2"
+          placeholder="0987654321"
+          [ngClass]="{ 'is-invalid': isFieldInvalid('phoneNumber') }"
+        />
+      </div>
+
+      <!-- Date of Birth -->
+      <div class="col-md-6">
+        <label for="birthDate" class="form-label text-light small fw-bold">Ngày sinh (DOB)</label>
+        <input
+          id="birthDate"
+          type="date"
+          formControlName="birthDate"
+          class="form-control bg-black text-white border-secondary rounded-3 px-3 py-2"
+          [ngClass]="{ 'is-invalid': isFieldInvalid('birthDate') }"
+        />
+      </div>
+    </div>
+
+    <!-- Password -->
+    <div class="form-group mb-4">
+      <label for="password" class="form-label text-light small fw-bold">Mật khẩu</label>
+      <input
+        id="password"
+        type="password"
+        formControlName="password"
+        class="form-control bg-black text-white border-secondary rounded-3 px-3 py-2"
+        placeholder="••••••••"
+        [ngClass]="{ 'is-invalid': isFieldInvalid('password') }"
+      />
+    </div>
+
+    <!-- Submit CTA Button -->
+    <button
+      type="submit"
+      class="btn btn-danger w-100 py-3 rounded-pill fw-bold auth-submit-btn shadow-lg d-flex align-items-center justify-content-center gap-2"
+      [disabled]="isLoading() || registerForm.invalid"
+    >
+      <span *ngIf="isLoading()" class="spinner-border spinner-border-sm me-1" role="status"></span>
+      <span>{{ isLoading() ? 'Đang tạo tài khoản...' : 'Tạo Tài Khoản Ngay' }}</span>
+      <i *ngIf="!isLoading()" class="fas fa-user-plus"></i>
+    </button>
+  </form>
+
+  <!-- Bottom Login Link -->
+  <div class="text-center mt-4 pt-2 border-top border-secondary border-opacity-50 text-secondary small">
+    Đã có tài khoản?
+    <a routerLink="/auth/login" class="text-danger fw-bold text-decoration-none ms-1 hover-underline">Đăng nhập ngay</a>
+  </div>
+</div>

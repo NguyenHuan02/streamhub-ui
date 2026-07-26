@@ -1,0 +1,406 @@
+/* General Font */
+.container-fluid {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Page Header styling */
+.page-title {
+  color: #ffffff !important;
+}
+
+body.theme-light .page-title {
+  color: #0f172a !important;
+}
+
+.page-title span {
+  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.theme-light .page-title span {
+  background: linear-gradient(135deg, #0f172a 0%, #334155 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+/* ============================================================
+   DARK MODE SPECIFIC FOR USER MANAGEMENT
+   ============================================================ */
+:host-context(body.theme-dark) .search-card-premium {
+  background: rgba(15, 23, 42, 0.6) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(12px);
+}
+
+:host-context(body.theme-dark) .table {
+  background-color: transparent !important;
+  color: #f8fafc !important;
+  --bs-table-bg: transparent !important;
+  --bs-table-color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .table-responsive {
+  border-color: #1f2937 !important;
+}
+
+:host-context(body.theme-dark) .table-secondary-dark {
+  background-color: #090d16 !important;
+  border-bottom: 2px solid #1f2937 !important;
+}
+
+:host-context(body.theme-dark) .table-secondary-dark th {
+  color: #94a3b8 !important;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  padding: 1rem 0.75rem;
+}
+
+:host-context(body.theme-dark) .table tbody tr {
+  background-color: transparent !important;
+  border-bottom: 1px solid #1f2937 !important;
+  color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+:host-context(body.theme-dark) .table td {
+  padding: 1.1rem 0.75rem;
+  color: #f8fafc;
+}
+
+:host-context(body.theme-dark) .search-input-premium {
+  background: rgba(0, 0, 0, 0.25) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .form-select-premium {
+  background-color: rgba(0, 0, 0, 0.25) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .form-select-premium option {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .table-secondary-dark {
+  background-color: #090d16 !important;
+  border-bottom: 2px solid #1f2937 !important;
+}
+
+:host-context(body.theme-dark) .table-secondary-dark th {
+  color: #94a3b8 !important;
+}
+
+:host-context(body.theme-dark) .table tbody tr {
+  background-color: transparent !important;
+  border-bottom: 1px solid #1f2937 !important;
+  color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+:host-context(body.theme-dark) .table td {
+  color: #f8fafc;
+}
+
+:host-context(body.theme-dark) .modal-premium-card {
+  background: linear-gradient(135deg, rgba(20, 26, 43, 0.95) 0%, rgba(10, 14, 24, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.65);
+}
+
+:host-context(body.theme-dark) .form-control-premium {
+  background-color: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+:host-context(body.theme-dark) .form-control-premium::placeholder {
+  color: #64748b !important;
+}
+
+:host-context(body.theme-dark) .btn-icon {
+  background-color: #090d16 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #94a3b8 !important;
+}
+
+:host-context(body.theme-dark) .btn-icon:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  color: #ffffff !important;
+}
+
+
+/* ============================================================
+   LIGHT MODE SPECIFIC FOR USER MANAGEMENT
+   ============================================================ */
+:host-context(body.theme-light) .search-card-premium {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.02) !important;
+}
+
+:host-context(body.theme-light) .table {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  --bs-table-bg: #ffffff !important;
+  --bs-table-color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .table-responsive {
+  border-color: #cbd5e1 !important;
+  background-color: #ffffff !important;
+}
+
+:host-context(body.theme-light) .table-secondary-dark {
+  background-color: #f8fafc !important;
+  border-bottom: 2px solid #e2e8f0 !important;
+}
+
+:host-context(body.theme-light) .table-secondary-dark th {
+  color: #64748b !important;
+}
+
+:host-context(body.theme-light) .search-input-premium {
+  background: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .form-select-premium {
+  background-color: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .form-select-premium option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .table tbody tr {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .table tbody tr:hover {
+  background-color: #f8fafc !important;
+}
+
+:host-context(body.theme-light) .table td {
+  color: #0f172a !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+:host-context(body.theme-light) .table td .text-white,
+:host-context(body.theme-light) .table td .user-name-text,
+:host-context(body.theme-light) .table td .user-fullname-text {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .modal-premium-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.15);
+}
+
+:host-context(body.theme-light) .modal-premium-card h4, 
+:host-context(body.theme-light) .modal-premium-card .text-light {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .modal-premium-card .text-secondary {
+  color: #64748b !important;
+}
+
+:host-context(body.theme-light) .form-control-premium {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .form-control-premium::placeholder {
+  color: #94a3b8 !important;
+}
+
+:host-context(body.theme-light) .btn-icon {
+  background-color: #f8fafc !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #475569 !important;
+}
+
+:host-context(body.theme-light) .btn-icon:hover:not(:disabled) {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .btn-outline-secondary {
+  color: #475569 !important;
+  border-color: #cbd5e1 !important;
+}
+
+:host-context(body.theme-light) .btn-outline-secondary:hover {
+  background-color: #f1f5f9 !important;
+}
+
+
+/* ============================================================
+   SHARED/COMMON STYLES
+   ============================================================ */
+/* Table Header column names */
+.table-secondary-dark th {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  padding: 1rem 0.75rem;
+}
+
+.table td {
+  padding: 1.1rem 0.75rem;
+}
+
+/* Sortable header styling */
+.sortable-header {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.2s ease;
+}
+
+.sortable-header:hover {
+  color: #dc3545 !important;
+}
+
+/* Action button configurations */
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+  padding: 0;
+}
+
+.btn-icon:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.btn-icon:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Badges for roles and status */
+.role-badge, .status-badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1px solid transparent;
+}
+
+.role-badge.admin {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+  color: #ef4444 !important;
+  border-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+.role-badge.agent {
+  background-color: rgba(245, 158, 11, 0.15) !important;
+  color: #f59e0b !important;
+  border-color: rgba(245, 158, 11, 0.3) !important;
+}
+
+.role-badge.user {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+  color: #3b82f6 !important;
+  border-color: rgba(59, 130, 246, 0.3) !important;
+}
+
+.status-badge.active {
+  background-color: rgba(16, 185, 129, 0.15) !important;
+  color: #10b981 !important;
+  border-color: rgba(16, 185, 129, 0.3) !important;
+}
+
+.status-badge.locked {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+  color: #ef4444 !important;
+  border-color: rgba(239, 68, 68, 0.3) !important;
+}
+
+/* Modal Backdrop Blur Overlay */
+.modal-backdrop-blur {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Form inputs styling */
+.form-control-premium, .form-select-premium {
+  border-radius: 12px !important;
+  padding: 0.75rem 1rem !important;
+  transition: all 0.25s ease !important;
+}
+
+.form-control-premium:focus, .form-select-premium:focus {
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.25) !important;
+  outline: none !important;
+}
+
+/* Close button style */
+.btn-close-premium {
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.btn-close-premium:hover {
+  color: #dc3545 !important;
+  transform: rotate(90deg);
+}
+
+.z-5 {
+  z-index: 1050;
+}
+
+/* Specific text color rules for light theme compatibility */
+.user-name-text, .user-fullname-text {
+  color: #ffffff;
+}
+
+:host-context(body.theme-light) .user-name-text,
+:host-context(body.theme-light) .user-fullname-text {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .table td {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .text-secondary {
+  color: #64748b !important;
+}
+
+:host-context(body.theme-light) .page-title {
+  color: #0f172a !important;
+}
+
+

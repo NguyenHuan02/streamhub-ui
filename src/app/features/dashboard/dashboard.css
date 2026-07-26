@@ -1,0 +1,92 @@
+.dashboard-container {
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.creator-welcome-banner {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(15, 23, 42, 0.95) 100%);
+  backdrop-filter: blur(10px);
+}
+
+.hover-glow-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.hover-glow-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(239, 68, 68, 0.15) !important;
+  border-color: rgba(239, 68, 68, 0.4) !important;
+}
+
+.table-black {
+  background-color: #0b0f19 !important;
+}
+
+.text-purple {
+  color: #a855f7 !important;
+}
+
+.bg-purple {
+  background-color: #a855f7 !important;
+}
+
+.btn-xs {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.65rem;
+}
+
+.chart-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+/* Custom scrollbar styling */
+.custom-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(239, 68, 68, 0.45);
+  border-radius: 4px;
+}
+
+/* Light Theme Support */
+:host-context(body.theme-light) .creator-welcome-banner {
+  background: linear-gradient(135deg, #fee2e2 0%, #ffffff 100%) !important;
+  border-color: #fca5a5 !important;
+}
+
+:host-context(body.theme-light) .creator-welcome-banner h2 {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .card {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03) !important;
+}
+
+:host-context(body.theme-light) .card .text-white {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .card .text-secondary {
+  color: #475569 !important;
+}
+
+:host-context(body.theme-light) .card h3,
+:host-context(body.theme-light) .card h4,
+:host-context(body.theme-light) .card h5 {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .bg-black {
+  background-color: #f8fafc !important;
+}
+
+:host-context(body.theme-light) .border-secondary {
+  border-color: #cbd5e1 !important;
+}

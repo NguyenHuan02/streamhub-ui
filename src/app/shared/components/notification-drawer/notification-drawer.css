@@ -1,0 +1,144 @@
+/* Khung sườn của Ngăn kéo Thông báo (Slide drawer từ bên trái) */
+.notif-drawer-backdrop { 
+  position: fixed; 
+  top: 0; 
+  left: 0; 
+  width: 100vw; 
+  height: 100vh; 
+  background-color: rgba(0, 0, 0, 0.65); 
+  backdrop-filter: blur(5px); 
+  -webkit-backdrop-filter: blur(5px); 
+  z-index: 1050; 
+  opacity: 0; 
+  pointer-events: none; 
+  transition: opacity 0.35s ease; 
+}
+.notif-drawer-backdrop.show { 
+  opacity: 1; 
+  pointer-events: auto; 
+}
+
+.notif-side-drawer { 
+  position: fixed; 
+  top: 0; 
+  left: 0; 
+  width: 40vw; 
+  max-width: 520px; 
+  min-width: 320px; 
+  height: 100vh; 
+  background: #111827; 
+  border-right: 1px solid #1f2937; 
+  z-index: 1060; 
+  transform: translateX(-100%); 
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); 
+  display: flex; 
+  flex-direction: column; 
+  box-shadow: 25px 0 60px rgba(0, 0, 0, 0.7); 
+}
+.notif-side-drawer.show { 
+  transform: translateX(0); 
+}
+
+.notif-drawer-body { 
+  flex: 1; 
+  background: #0b0f19; 
+}
+
+/* Thẻ hiển thị thông báo chi tiết */
+.notif-card {
+  background: rgba(30, 41, 59, 0.45) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-left: 4px solid transparent !important;
+  animation: slideInLeftNotif 0.4s ease forwards;
+}
+.notif-card:hover {
+  transform: translateX(6px);
+  border-color: rgba(239, 68, 68, 0.4) !important;
+  background: rgba(30, 41, 59, 0.6) !important;
+}
+
+.notif-card-unread {
+  background: rgba(239, 68, 68, 0.05) !important;
+  border-left: 4px solid #ef4444 !important;
+}
+
+.notif-card-read {
+  opacity: 0.85;
+}
+
+.notif-title {
+  color: #f8fafc !important;
+  font-size: 0.9rem !important;
+}
+
+.notif-message {
+  color: #94a3b8 !important;
+  font-size: 0.8rem !important;
+  line-height: 1.5;
+}
+
+.notif-time-badge {
+  background: rgba(0, 0, 0, 0.3) !important;
+  color: #94a3b8 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Hiệu ứng trượt xuất hiện thẻ */
+@keyframes slideInLeftNotif { 
+  from { 
+    opacity: 0; 
+    transform: translateX(-20px); 
+  } 
+  to { 
+    opacity: 1; 
+    transform: translateX(0); 
+  } 
+}
+
+@media (max-width: 768px) { 
+  .notif-side-drawer { 
+    width: 88vw; 
+  } 
+}
+
+/* ============================================================
+   GIAO DIỆN SÁNG (LIGHT THEME OVERRIDES)
+   ============================================================ */
+:host-context(body.theme-light) .notif-side-drawer { 
+  background: #ffffff; 
+  border-right-color: #e2e8f0; 
+}
+
+:host-context(body.theme-light) .notif-drawer-body { 
+  background: #f8fafc; 
+}
+
+:host-context(body.theme-light) .notif-card {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+:host-context(body.theme-light) .notif-card:hover {
+  background: #f8fafc !important;
+  border-color: rgba(239, 68, 68, 0.2) !important;
+}
+
+:host-context(body.theme-light) .notif-card-unread {
+  background: #fff5f5 !important;
+  border-left-color: #ef4444 !important;
+}
+
+:host-context(body.theme-light) .notif-title {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .notif-message {
+  color: #475569 !important;
+}
+
+:host-context(body.theme-light) .notif-time-badge {
+  background: #f1f5f9 !important;
+  color: #64748b !important;
+  border: 1px solid #e2e8f0 !important;
+}

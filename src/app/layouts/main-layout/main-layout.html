@@ -1,0 +1,100 @@
+<div class="layout-wrapper min-vh-100">
+  <!-- Futuristic Glassmorphic Sidebar -->
+  <aside class="sidebar border-end sticky-top">
+    <div class="sidebar-brand d-flex align-items-center gap-2 px-4 py-3 border-bottom border-secondary">
+      <div class="brand-icon-wrapper rounded-circle d-flex align-items-center justify-content-center bg-danger text-white shadow">
+        <i class="fas fa-play text-white fs-6 ms-1"></i>
+      </div>
+      <div class="d-flex flex-column">
+        <span class="fw-extrabold tracking-wide brand-text fs-5"><span class="brand-text-stream">Stream</span><span class="text-danger">Hub</span></span>
+        <span class="micro-text text-secondary font-monospace">ADMIN PORTAL</span>
+      </div>
+    </div>
+    
+    <nav class="sidebar-menu p-3 d-flex flex-column gap-2">
+      <a routerLink="/admin/dashboard" routerLinkActive="active" class="menu-item btn text-start text-white border-0 d-flex align-items-center gap-3 px-3 py-2 rounded-pill">
+        <i class="fas fa-chart-pie text-warning"></i>
+        <span>Dashboard Overview</span>
+      </a>
+
+      <a *ngIf="isAgent()" routerLink="/admin/videos" routerLinkActive="active" class="menu-item btn text-start text-white border-0 d-flex align-items-center gap-3 px-3 py-2 rounded-pill">
+        <i class="fas fa-video text-danger"></i>
+        <span>Quản Lý Video</span>
+      </a>
+
+      <a *ngIf="isAgent()" routerLink="/admin/customers" routerLinkActive="active" class="menu-item btn text-start text-white border-0 d-flex align-items-center gap-3 px-3 py-2 rounded-pill">
+        <i class="fas fa-user-friends text-info"></i>
+        <span>Viewer Analytics</span>
+      </a>
+
+      <a *ngIf="isAdmin()" routerLink="/admin/users" routerLinkActive="active" class="menu-item btn text-start text-white border-0 d-flex align-items-center gap-3 px-3 py-2 rounded-pill">
+        <i class="fas fa-users-cog text-primary"></i>
+        <span>Quản Lý User</span>
+      </a>
+
+      <a *ngIf="isAdmin()" routerLink="/admin/categories" routerLinkActive="active" class="menu-item btn text-start text-white border-0 d-flex align-items-center gap-3 px-3 py-2 rounded-pill">
+        <i class="fas fa-tags text-success"></i>
+        <span>Quản Lý Danh Mục</span>
+      </a>
+
+      <a *ngIf="isAdmin()" routerLink="/admin/upgrade-requests" routerLinkActive="active" class="menu-item btn text-start text-white border-0 d-flex align-items-center gap-3 px-3 py-2 rounded-pill">
+        <i class="fas fa-id-card text-warning"></i>
+        <span>Phiếu Yêu Cầu Agent</span>
+      </a>
+
+      <a routerLink="/admin/profile" routerLinkActive="active" class="menu-item btn text-start text-white border-0 d-flex align-items-center gap-3 px-3 py-2 rounded-pill">
+        <i class="fas fa-user-circle text-success"></i>
+        <span>Hồ Sơ Admin</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer p-3 border-top border-secondary mt-auto">
+      <div class="user-quick-info d-flex align-items-center gap-2 mb-3">
+        <div class="avatar-circle-sm bg-danger text-white rounded-circle d-flex align-items-center justify-content-center fw-bold shadow" style="width: 38px; height: 38px;">
+          {{ currentUser()?.firstName?.charAt(0) || 'U' }}
+        </div>
+        <div class="user-details overflow-hidden">
+          <div class="user-name fw-bold text-white small text-truncate">{{ userFullName() }}</div>
+          <span class="badge bg-primary text-uppercase micro-text rounded-pill">
+            {{ currentUser()?.role }}
+          </span>
+        </div>
+      </div>
+
+      <button class="btn btn-outline-danger btn-sm w-100 rounded-pill d-flex align-items-center justify-content-center gap-2" (click)="onLogout()">
+        <i class="fas fa-sign-out-alt"></i>
+        <span>Đăng xuất</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="main-container min-vh-100 flex-grow-1">
+    <header class="main-header border-bottom p-3 d-flex align-items-center justify-content-between glass-header">
+      <div class="header-left">
+        <h4 class="page-title text-white fw-bold mb-0 fs-5">Xin chào, {{ userFullName() }}!</h4>
+      </div>
+
+      <div class="header-right d-flex align-items-center gap-3">
+        <button class="btn btn-dark border-secondary btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2 theme-toggle-btn" (click)="toggleTheme()" title="Đổi giao diện Sáng / Tối">
+          <i [class]="isDarkMode() ? 'fas fa-sun text-warning' : 'fas fa-moon text-info'"></i>
+          <span class="small fw-semibold d-none d-sm-inline">{{ isDarkMode() ? 'Sáng' : 'Tối' }}</span>
+        </button>
+
+        <a routerLink="/" class="btn btn-outline-light btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2">
+          <i class="fas fa-external-link-alt text-danger"></i>
+          <span>Trang chủ Video</span>
+        </a>
+
+        <div class="system-status d-flex align-items-center gap-2 text-success micro-text bg-dark border border-secondary rounded-pill px-3 py-1">
+          <span class="spinner-grow spinner-grow-sm text-success" style="width: 8px; height: 8px;"></span>
+          <span class="fw-bold">API Online</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content-body p-4">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

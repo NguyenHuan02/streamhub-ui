@@ -1,0 +1,276 @@
+<div class="stream-layout min-vh-100 pb-5">
+  <!-- Top Glassmorphism Navigation Bar -->
+  <nav class="navbar navbar-expand-lg border-bottom sticky-top px-4 py-2 glass-header">
+    <div class="container-fluid px-0">
+      <!-- Back Arrow to Storefront -->
+      <a routerLink="/" class="btn btn-outline-secondary btn-sm text-white me-3 d-flex align-items-center gap-2 rounded-pill px-3">
+        <i class="fas fa-arrow-left"></i>
+        <span class="d-none d-sm-inline">Quay lại Trang chủ</span>
+      </a>
+
+      <!-- Brand Logo -->
+      <a class="navbar-brand d-flex align-items-center gap-2 font-weight-bold fs-4 text-primary" routerLink="/">
+        <div class="brand-icon-wrapper rounded-circle d-flex align-items-center justify-content-center bg-danger text-white shadow-sm">
+          <i class="fas fa-play text-white fs-6 ms-1"></i>
+        </div>
+        <span class="fw-extrabold tracking-wide brand-text"><span class="brand-text-stream">Stream</span><span class="text-danger">Hub</span></span>
+      </a>
+
+      <!-- Right User Controls -->
+      <div class="d-flex align-items-center gap-3 ms-auto">
+        <button class="btn btn-dark border-secondary btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2 theme-toggle-btn" (click)="toggleTheme()" title="Đổi giao diện Sáng / Tối">
+          <i [class]="isDarkMode() ? 'fas fa-sun text-warning' : 'fas fa-moon text-info'"></i>
+          <span class="small fw-semibold d-none d-sm-inline">{{ isDarkMode() ? 'Sáng' : 'Tối' }}</span>
+        </button>
+
+        <ng-container *ngIf="isLoggedIn(); else authLinksLib">
+          <a *ngIf="isAdmin() || isAgent()" routerLink="/admin/dashboard" class="btn btn-outline-warning btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2">
+            <i class="fas fa-chart-line"></i>
+            <span class="fw-semibold d-none d-md-inline">Dashboard</span>
+          </a>
+
+          <div class="dropdown">
+            <button class="btn btn-dark border-secondary rounded-pill dropdown-toggle d-flex align-items-center gap-2 px-3 py-1" type="button" id="userMenuLib" data-bs-toggle="dropdown" aria-expanded="false">
+              <div class="avatar-circle-xs bg-danger text-white rounded-circle d-flex align-items-center justify-content-center fw-bold">
+                {{ (currentUser()?.firstName || 'U').charAt(0).toUpperCase() }}
+              </div>
+              <span class="fw-semibold text-white small">{{ currentUser()?.firstName || 'Tài khoản' }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end border-secondary shadow-lg rounded-4 p-2" aria-labelledby="userMenuLib">
+              <li><a class="dropdown-item rounded-3 text-light py-2" routerLink="/profile"><i class="fas fa-user me-2 text-info"></i> Thông tin cá nhân</a></li>
+              <li *ngIf="!isAgent() && !isAdmin()"><a class="dropdown-item rounded-3 text-warning fw-semibold py-2 cursor-pointer" (click)="onUpgradeToAgent()"><i class="fas fa-rocket me-2 text-warning"></i> Nâng cấp lên Agent</a></li>
+              <li><hr class="dropdown-divider border-secondary my-1"></li>
+              <li><button class="dropdown-item rounded-3 text-danger py-2" (click)="onLogout()"><i class="fas fa-sign-out-alt me-2"></i> Đăng xuất</button></li>
+            </ul>
+          </div>
+        </ng-container>
+
+        <ng-template #authLinksLib>
+          <a routerLink="/auth/login" class="btn btn-outline-light btn-sm px-3 rounded-pill fw-semibold">Đăng nhập</a>
+        </ng-template>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Futuristic Library Header Banner -->
+  <div class="library-hero py-5 px-4 mb-4 position-relative overflow-hidden">
+    <div class="hero-glow-orb"></div>
+    <div class="container py-3 position-relative z-1">
+      <div class="row align-items-center g-4">
+        
+        <div class="col-lg-7">
+          <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-danger bg-opacity-20 text-danger border border-danger border-opacity-25 fw-bold micro-text mb-3">
+            <i class="fas fa-bolt text-danger"></i>
+            <span>Kho Lưu Trữ Cá Nhân Đa Phương Tiện</span>
+          </div>
+
+          <h2 class="display-6 fw-extrabold text-white mb-2 text-gradient-title">Thư Viện & Vault Cá Nhân</h2>
+          <p class="text-light opacity-75 mb-0" style="max-width: 580px;">Quản lý toàn bộ danh sách video đã xem, danh sách yêu thích và các mục đã lưu để xem sau.</p>
+        </div>
+
+        <!-- Futuristic Stats Trio -->
+        <div class="col-lg-5">
+          <div class="row g-3">
+            <div class="col-4">
+              <div class="stat-card p-3 rounded-4 bg-dark bg-opacity-60 border border-secondary text-center hover-glow" (click)="setTab('liked')">
+                <i class="fas fa-heart text-danger fs-4 mb-2"></i>
+                <div class="fw-extrabold fs-4 text-white">{{ userActivity.likedVideos().length }}</div>
+                <span class="micro-text text-secondary">Đã thích</span>
+              </div>
+            </div>
+
+            <div class="col-4">
+              <div class="stat-card p-3 rounded-4 bg-dark bg-opacity-60 border border-secondary text-center hover-glow" (click)="setTab('watch-later')">
+                <i class="fas fa-clock text-warning fs-4 mb-2"></i>
+                <div class="fw-extrabold fs-4 text-white">{{ userActivity.watchLaterVideos().length }}</div>
+                <span class="micro-text text-secondary">Xem sau</span>
+              </div>
+            </div>
+
+            <div class="col-4">
+              <div class="stat-card p-3 rounded-4 bg-dark bg-opacity-60 border border-secondary text-center hover-glow" (click)="setTab('history')">
+                <i class="fas fa-history text-info fs-4 mb-2"></i>
+                <div class="fw-extrabold fs-4 text-white">{{ userActivity.historyVideos().length }}</div>
+                <span class="micro-text text-secondary">Đã xem</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Vault Content Container -->
+  <div class="container pb-5">
+    
+    <!-- Tab Navigation Pills -->
+    <div class="d-flex align-items-center justify-content-between mb-4 border-bottom border-secondary pb-3 flex-wrap gap-3">
+      <div class="d-flex gap-2">
+        <button 
+          class="btn btn-sm rounded-pill px-4 py-2 fw-bold d-flex align-items-center gap-2 tab-chip"
+          [class.active-tab]="activeTab === 'liked'"
+          [class.inactive-tab]="activeTab !== 'liked'"
+          (click)="setTab('liked')"
+        >
+          <i class="fas fa-heart text-danger"></i>
+          <span>Video Đã Thích ({{ userActivity.likedVideos().length }})</span>
+        </button>
+
+        <button 
+          class="btn btn-sm rounded-pill px-4 py-2 fw-bold d-flex align-items-center gap-2 tab-chip"
+          [class.active-tab]="activeTab === 'watch-later'"
+          [class.inactive-tab]="activeTab !== 'watch-later'"
+          (click)="setTab('watch-later')"
+        >
+          <i class="fas fa-clock text-warning"></i>
+          <span>Xem Sau ({{ userActivity.watchLaterVideos().length }})</span>
+        </button>
+
+        <button 
+          class="btn btn-sm rounded-pill px-4 py-2 fw-bold d-flex align-items-center gap-2 tab-chip"
+          [class.active-tab]="activeTab === 'history'"
+          [class.inactive-tab]="activeTab !== 'history'"
+          (click)="setTab('history')"
+        >
+          <i class="fas fa-history text-info"></i>
+          <span>Lịch Sử Đã Xem ({{ userActivity.historyVideos().length }})</span>
+        </button>
+      </div>
+
+      <button *ngIf="activeTab === 'history' && userActivity.historyVideos().length > 0" class="btn btn-outline-danger btn-sm rounded-pill px-3" (click)="clearHistory()">
+        <i class="fas fa-trash-alt me-1"></i> Xóa toàn bộ lịch sử
+      </button>
+    </div>
+
+    <!-- Tab 1: Liked Videos -->
+    <div *ngIf="activeTab === 'liked'">
+      <div *ngIf="userActivity.likedVideos().length === 0" class="text-center py-5 bg-dark border border-secondary rounded-4 my-4">
+        <i class="fas fa-heart-broken text-secondary fa-4x mb-3 opacity-50"></i>
+        <h4 class="fw-bold text-white mb-2">Chưa có video yêu thích nào</h4>
+        <p class="text-secondary small mb-3">Hãy thả tim các video bạn yêu thích ở Trang chủ để xem lại tại đây.</p>
+        <a routerLink="/" class="btn btn-danger btn-sm rounded-pill px-4">Khám phá Video ngay</a>
+      </div>
+
+      <div *ngIf="userActivity.likedVideos().length > 0" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        <div class="col" *ngFor="let video of userActivity.likedVideos()">
+          <div class="card h-100 video-card border-secondary rounded-4 overflow-hidden shadow-sm d-flex flex-column" (click)="playVideo(video)">
+            <div class="position-relative thumbnail-container overflow-hidden">
+              <img [src]="getMediaUrl(video.thumbnailUrl)" class="card-img-top video-thumb-img" alt="Thumbnail" style="height: 180px; object-fit: cover;" />
+              <div class="play-overlay d-flex align-items-center justify-content-center">
+                <div class="play-circle-icon bg-danger text-white rounded-circle d-flex align-items-center justify-content-center shadow">
+                  <i class="fas fa-play fs-5 ms-1"></i>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2 rounded-circle shadow p-2" (click)="removeLiked(video, $event)" title="Bỏ thích">
+                <i class="fas fa-times"></i>
+              </button>
+              <span class="badge bg-black bg-opacity-75 text-white position-absolute bottom-0 end-0 m-2 rounded-pill px-2 py-1 font-monospace micro-text">
+                {{ formatDuration(video.duration) }}
+              </span>
+            </div>
+            
+            <div class="card-body d-flex flex-column p-3">
+              <span class="badge bg-secondary bg-opacity-20 text-danger border border-danger border-opacity-25 rounded-pill micro-text fw-bold mb-2 align-self-start">
+                {{ video.category?.name || 'General' }}
+              </span>
+              <h6 class="card-title fw-bold text-white text-truncate-2 mb-2 video-card-title">{{ video.title }}</h6>
+              <div class="d-flex align-items-center justify-content-between text-secondary micro-text border-top border-secondary pt-2 mt-auto">
+                <span class="fw-bold text-white"><i class="fas fa-user-circle text-danger me-1"></i>{{ getUploaderFullName(video) }}</span>
+                <span><i class="far fa-eye me-1"></i>{{ video.views | number }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Watch Later -->
+    <div *ngIf="activeTab === 'watch-later'">
+      <div *ngIf="userActivity.watchLaterVideos().length === 0" class="text-center py-5 bg-dark border border-secondary rounded-4 my-4">
+        <i class="fas fa-clock text-secondary fa-4x mb-3 opacity-50"></i>
+        <h4 class="fw-bold text-white mb-2">Danh sách Xem sau đang trống</h4>
+        <p class="text-secondary small mb-3">Lưu lại những video thú vị để thưởng thức khi bạn có thời gian.</p>
+        <a routerLink="/" class="btn btn-warning btn-sm rounded-pill px-4 fw-bold">Khám phá Video</a>
+      </div>
+
+      <div *ngIf="userActivity.watchLaterVideos().length > 0" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        <div class="col" *ngFor="let video of userActivity.watchLaterVideos()">
+          <div class="card h-100 video-card border-secondary rounded-4 overflow-hidden shadow-sm d-flex flex-column" (click)="playVideo(video)">
+            <div class="position-relative thumbnail-container overflow-hidden">
+              <img [src]="getMediaUrl(video.thumbnailUrl)" class="card-img-top video-thumb-img" alt="Thumbnail" style="height: 180px; object-fit: cover;" />
+              <div class="play-overlay d-flex align-items-center justify-content-center">
+                <div class="play-circle-icon bg-warning text-dark rounded-circle d-flex align-items-center justify-content-center shadow">
+                  <i class="fas fa-play fs-5 ms-1"></i>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-warning position-absolute top-0 end-0 m-2 rounded-circle shadow p-2" (click)="removeWatchLater(video, $event)" title="Xóa khỏi xem sau">
+                <i class="fas fa-times"></i>
+              </button>
+              <span class="badge bg-black bg-opacity-75 text-white position-absolute bottom-0 end-0 m-2 rounded-pill px-2 py-1 font-monospace micro-text">
+                {{ formatDuration(video.duration) }}
+              </span>
+            </div>
+
+            <div class="card-body d-flex flex-column p-3">
+              <span class="badge bg-secondary bg-opacity-20 text-warning border border-warning border-opacity-25 rounded-pill micro-text fw-bold mb-2 align-self-start">
+                {{ video.category?.name || 'General' }}
+              </span>
+              <h6 class="card-title fw-bold text-white text-truncate-2 mb-2 video-card-title">{{ video.title }}</h6>
+              <div class="d-flex align-items-center justify-content-between text-secondary micro-text border-top border-secondary pt-2 mt-auto">
+                <span class="fw-bold text-white"><i class="fas fa-user-circle text-warning me-1"></i>{{ getUploaderFullName(video) }}</span>
+                <span><i class="far fa-eye me-1"></i>{{ video.views | number }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: History -->
+    <div *ngIf="activeTab === 'history'">
+      <div *ngIf="userActivity.historyVideos().length === 0" class="text-center py-5 bg-dark border border-secondary rounded-4 my-4">
+        <i class="fas fa-history text-secondary fa-4x mb-3 opacity-50"></i>
+        <h4 class="fw-bold text-white mb-2">Chưa có lịch sử xem video</h4>
+        <p class="text-secondary small mb-3">Các video bạn đã xem sẽ tự động được ghi lại tại đây.</p>
+        <a routerLink="/" class="btn btn-info btn-sm rounded-pill px-4 fw-bold">Xem Video ngay</a>
+      </div>
+
+      <div *ngIf="userActivity.historyVideos().length > 0" class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
+        <div class="col" *ngFor="let item of userActivity.historyVideos()">
+          <div class="card h-100 video-card border-secondary rounded-4 overflow-hidden shadow-sm d-flex flex-column" (click)="playVideo(item.video)">
+            <div class="position-relative thumbnail-container overflow-hidden">
+              <img [src]="getMediaUrl(item.video.thumbnailUrl)" class="card-img-top video-thumb-img" alt="Thumbnail" style="height: 180px; object-fit: cover;" />
+              <div class="play-overlay d-flex align-items-center justify-content-center">
+                <div class="play-circle-icon bg-info text-dark rounded-circle d-flex align-items-center justify-content-center shadow">
+                  <i class="fas fa-play fs-5 ms-1"></i>
+                </div>
+              </div>
+              <button class="btn btn-sm btn-dark text-white border-secondary position-absolute top-0 end-0 m-2 rounded-circle shadow p-2" (click)="removeHistory(item.video.id, $event)" title="Xóa khỏi lịch sử">
+                <i class="fas fa-times"></i>
+              </button>
+              <span class="badge bg-black bg-opacity-75 text-white position-absolute bottom-0 end-0 m-2 rounded-pill px-2 py-1 font-monospace micro-text">
+                {{ formatDuration(item.video.duration) }}
+              </span>
+            </div>
+
+            <div class="card-body d-flex flex-column p-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="badge bg-secondary bg-opacity-20 text-info border border-info border-opacity-25 rounded-pill micro-text fw-bold">
+                  {{ item.video.category?.name || 'General' }}
+                </span>
+                <span class="micro-text text-secondary">{{ item.watchedAt | date:'shortTime' }}</span>
+              </div>
+              <h6 class="card-title fw-bold text-white text-truncate-2 mb-2 video-card-title">{{ item.video.title }}</h6>
+              <div class="d-flex align-items-center justify-content-between text-secondary micro-text border-top border-secondary pt-2 mt-auto">
+                <span class="fw-bold text-white"><i class="fas fa-user-circle text-info me-1"></i>{{ getUploaderFullName(item.video) }}</span>
+                <span><i class="far fa-eye me-1"></i>{{ item.video.views | number }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>

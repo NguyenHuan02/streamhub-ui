@@ -1,0 +1,20 @@
+<div class="auth-container">
+  <!-- Top Bar Controls (Theme Switcher & Home Button) -->
+  <div class="position-absolute top-0 end-0 m-3 z-3 d-flex align-items-center gap-2">
+    <button class="btn btn-dark border-secondary btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2 theme-toggle-btn shadow" (click)="toggleTheme()" title="Đổi giao diện Sáng / Tối">
+      <i [class]="isDarkMode() ? 'fas fa-sun text-warning' : 'fas fa-moon text-info'"></i>
+      <span class="small fw-semibold d-none d-sm-inline">{{ isDarkMode() ? 'Sáng' : 'Tối' }}</span>
+    </button>
+
+    <a routerLink="/" class="btn btn-outline-secondary btn-sm text-white rounded-pill px-3 py-2 shadow border-secondary">
+      <i class="fas fa-home me-1"></i> Trang chủ
+    </a>
+  </div>
+
+  <div class="glow-orb glow-orb-1"></div>
+  <div class="glow-orb glow-orb-2"></div>
+  
+  <div class="auth-card-wrapper">
+    <router-outlet></router-outlet>
+  </div>
+</div>

@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "ecomer-ui": {
+    "streamhub-ui": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:class": {
@@ -50,7 +50,12 @@
               }
             ],
             "styles": [
+              "node_modules/bootstrap/dist/css/bootstrap.min.css",
+              "node_modules/@fortawesome/fontawesome-free/css/all.min.css",
               "src/styles.css"
+            ],
+            "scripts": [
+              "node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"
             ]
           },
           "configurations": {
@@ -63,8 +68,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "8kB",
+                  "maximumError": "16kB"
                 }
               ],
               "outputHashing": "all"
@@ -81,10 +86,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "ecomer-ui:build:production"
+              "buildTarget": "streamhub-ui:build:production"
             },
             "development": {
-              "buildTarget": "ecomer-ui:build:development"
+              "buildTarget": "streamhub-ui:build:development"
             }
           },
           "defaultConfiguration": "development"
@@ -113,5 +118,8 @@
         }
       }
     }
+  },
+  "cli": {
+    "analytics": "1a85b7cd-e584-4cd3-be22-620d87d70154"
   }
 }

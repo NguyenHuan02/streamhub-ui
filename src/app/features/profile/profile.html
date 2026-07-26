@@ -1,0 +1,350 @@
+<div class="stream-layout min-vh-100 pb-5">
+  <!-- Top Navigation Bar (Only for standalone profile page) -->
+  <nav *ngIf="!isAdminView()" class="navbar navbar-expand-lg border-bottom sticky-top px-4 py-2 glass-header mb-4">
+    <div class="container-fluid px-0">
+      <!-- Back Link -->
+      <a routerLink="/" class="btn btn-outline-secondary btn-sm text-white me-3 d-flex align-items-center gap-2 rounded-pill px-3">
+        <i class="fas fa-arrow-left"></i>
+        <span class="d-none d-sm-inline">Quay lại Trang chủ</span>
+      </a>
+
+      <!-- Brand Logo -->
+      <a class="navbar-brand d-flex align-items-center gap-2 font-weight-bold fs-4 text-primary" routerLink="/">
+        <div class="brand-icon-wrapper rounded-circle d-flex align-items-center justify-content-center bg-danger text-white shadow-sm">
+          <i class="fas fa-play text-white fs-6 ms-1"></i>
+        </div>
+        <span class="fw-extrabold tracking-wide brand-text"><span class="brand-text-stream">Stream</span><span class="text-danger">Hub</span></span>
+      </a>
+
+      <!-- Right User Controls -->
+      <div class="d-flex align-items-center gap-3 ms-auto">
+        <button class="btn btn-dark border-secondary btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2 theme-toggle-btn" (click)="toggleTheme()" title="Đổi giao diện Sáng / Tối">
+          <i [class]="isDarkMode() ? 'fas fa-sun text-warning' : 'fas fa-moon text-info'"></i>
+          <span class="small fw-semibold d-none d-sm-inline">{{ isDarkMode() ? 'Sáng' : 'Tối' }}</span>
+        </button>
+
+        <a routerLink="/my-videos" class="btn btn-outline-light btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2">
+          <i class="fas fa-bookmark text-danger"></i>
+          <span class="fw-semibold">Thư viện</span>
+        </a>
+
+        <button class="btn btn-danger btn-sm px-3 rounded-pill fw-semibold d-flex align-items-center gap-2" (click)="onLogout()">
+          <i class="fas fa-sign-out-alt"></i> Đăng xuất
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container py-2">
+    <div class="row g-4">
+      
+      <!-- Left Column: Holographic User Info Card -->
+      <div class="col-lg-4">
+        <div class="profile-side-card text-center border p-4 rounded-4 shadow-lg position-relative overflow-hidden">
+          <div class="avatar-container mb-3 position-relative d-inline-block">
+            <div class="avatar-circle rounded-circle bg-danger bg-gradient text-white d-flex align-items-center justify-content-center mx-auto fw-extrabold shadow-lg" style="width: 104px; height: 104px; font-size: 2.5rem;">
+              {{ avatarInitials() }}
+            </div>
+            <span class="badge position-absolute bottom-0 end-0 bg-primary px-3 py-1 rounded-pill text-uppercase micro-text fw-bold shadow">
+              {{ currentUser()?.role }}
+            </span>
+          </div>
+
+          <h3 class="profile-name fw-extrabold fs-4 mb-1">{{ currentUser()?.firstName }} {{ currentUser()?.lastName }}</h3>
+          <p class="profile-username text-secondary small mb-3"><i class="fas fa-at text-info me-1"></i>{{ currentUser()?.username }}</p>
+
+          <!-- System Info List -->
+          <div class="profile-quick-stats text-start border-top border-secondary pt-3 d-flex flex-column gap-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-secondary micro-text">Email Address:</span>
+              <span class="info-val-text micro-text fw-bold text-truncate" style="max-width: 170px;" [title]="currentUser()?.email">{{ currentUser()?.email }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center" *ngIf="currentUser()?.birthDate">
+              <span class="text-secondary micro-text">Date of Birth (DOB):</span>
+              <span class="info-val-text micro-text fw-bold">{{ currentUser()?.birthDate }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-secondary micro-text">Member Since:</span>
+              <span class="info-val-text micro-text fw-bold">{{ currentUser()?.createdAt | date:'longDate' }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center" *ngIf="currentUser()?.lastLogin">
+              <span class="text-secondary micro-text">Last Online:</span>
+              <span class="info-val-text micro-text fw-bold">{{ currentUser()?.lastLogin | date:'short' }}</span>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="text-secondary micro-text">Account Status:</span>
+              <span class="badge rounded-pill micro-text px-3 py-1 fw-bold shadow-sm" [ngClass]="currentUser()?.isActive ? 'badge-active-green' : 'badge-inactive-red'">
+                {{ currentUser()?.isActive ? 'Hoạt động' : 'Khóa' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Agent Upgrade Request Section for standard Users -->
+          <div *ngIf="currentUser()?.role === 'USER'" class="mt-4 p-3 border border-warning rounded-4 bg-dark bg-opacity-50 text-start">
+            <h6 class="fw-bold text-warning mb-2 d-flex align-items-center gap-2">
+              <i class="fas fa-rocket text-danger"></i>
+              <span>Trở Thành Creator / Agent</span>
+            </h6>
+
+            <!-- Case 1: Already APPROVED but JWT is not refreshed -->
+            <div *ngIf="upgradeStatus()?.status === 'APPROVED'; else standardUpgradeFlow" class="text-center p-2">
+              <p class="text-success small mb-3 fw-bold" style="line-height: 1.5;">
+                🎉 Yêu cầu nâng cấp Agent Creator đã được Admin phê duyệt!
+              </p>
+              <p class="text-secondary micro-text mb-3" style="line-height: 1.4;">
+                Vui lòng đăng xuất và đăng nhập lại để làm mới quyền hạn Agent của bạn.
+              </p>
+              <button type="button" class="btn btn-success btn-sm w-100 rounded-pill fw-bold" (click)="onLogout()">
+                <i class="fas fa-sign-out-alt me-1"></i> Đăng xuất ngay
+              </button>
+            </div>
+
+            <!-- Case 2: PENDING, REJECTED, or no request yet -->
+            <ng-template #standardUpgradeFlow>
+              <p class="text-secondary micro-text mb-3">
+                Bạn muốn đăng tải video, sáng tạo nội dung và quản lý kênh riêng? Hãy gửi phiếu đăng ký để Admin phê duyệt nâng cấp tài khoản!
+              </p>
+
+              <div *ngIf="upgradeStatus()" class="mb-3">
+                <span class="text-secondary micro-text d-block">Trạng thái phiếu nâng cấp:</span>
+                <span 
+                  class="badge rounded-pill micro-text px-3 py-1 fw-bold mt-1"
+                  [ngClass]="{
+                    'bg-warning text-dark': upgradeStatus()?.status === 'PENDING',
+                    'bg-danger text-white': upgradeStatus()?.status === 'REJECTED'
+                  }"
+                >
+                  {{ upgradeStatus()?.status }}
+                </span>
+                <small *ngIf="upgradeStatus()?.adminNote" class="text-info micro-text d-block mt-1">Phản hồi Admin: {{ upgradeStatus()?.adminNote }}</small>
+              </div>
+
+              <button type="button" class="btn btn-warning btn-sm w-100 rounded-pill fw-bold d-flex align-items-center justify-content-center gap-2" (click)="openUpgradeModal()">
+                <i class="fas fa-paper-plane"></i>
+                <span>{{ upgradeStatus() ? 'Gửi Lại Phiếu Yêu Cầu' : 'Nâng Cấp Lên AGENT' }}</span>
+              </button>
+            </ng-template>
+          </div>
+
+          <!-- Followers & Following Network Card -->
+          <div class="mt-4 p-3 followers-container-box border rounded-4 text-start">
+            <h6 class="fw-bold section-title mb-3 d-flex align-items-center gap-2">
+              <i class="fas fa-users text-danger"></i>
+              <span>Mạng lưới Theo dõi</span>
+            </h6>
+
+            <!-- Nav Tabs -->
+            <div class="d-flex gap-2 mb-3 border-bottom border-secondary pb-2">
+              <button 
+                type="button"
+                class="btn btn-sm flex-fill fw-bold rounded-pill"
+                [class.btn-danger]="activeFollowTab() === 'followers'"
+                [class.btn-outline-secondary]="activeFollowTab() !== 'followers'"
+                (click)="activeFollowTab.set('followers')"
+              >
+                <i class="fas fa-user-friends me-1"></i> Người theo dõi
+                <span class="badge bg-white text-dark ms-1 rounded-pill">{{ followersList().length }}</span>
+              </button>
+
+              <button 
+                type="button"
+                class="btn btn-sm flex-fill fw-bold rounded-pill"
+                [class.btn-danger]="activeFollowTab() === 'following'"
+                [class.btn-outline-secondary]="activeFollowTab() !== 'following'"
+                (click)="activeFollowTab.set('following')"
+              >
+                <i class="fas fa-user-check me-1"></i> Đang theo dõi
+                <span class="badge bg-white text-dark ms-1 rounded-pill">{{ followingList().length }}</span>
+              </button>
+            </div>
+
+            <!-- Followers List -->
+            <div *ngIf="activeFollowTab() === 'followers'" class="d-flex flex-column gap-2 overflow-auto custom-scroll" style="max-height: 260px;">
+              <div *ngIf="followersList().length === 0" class="text-secondary micro-text italic text-center py-3">
+                Chưa có ai theo dõi bạn.
+              </div>
+
+              <div *ngFor="let follower of followersList()" class="d-flex align-items-center justify-content-between p-2 follower-item-box rounded-3 border">
+                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                  <div class="avatar-circle-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.75rem;">
+                    {{ follower.username.charAt(0).toUpperCase() }}
+                  </div>
+                  <div class="text-truncate">
+                    <div class="fw-bold follower-name-text micro-text text-truncate">{{ follower.fullName || follower.username }}</div>
+                    <span class="text-secondary micro-text">@{{ follower.username }}</span>
+                  </div>
+                </div>
+
+                <button 
+                  type="button"
+                  class="btn btn-xs rounded-pill px-2 py-1 micro-text fw-bold"
+                  [class.btn-outline-secondary]="follower.isFollowing"
+                  [class.btn-danger]="!follower.isFollowing"
+                  (click)="toggleFollow(follower.username, !!follower.isFollowing)"
+                >
+                  {{ follower.isFollowing ? 'Bỏ theo dõi' : 'Theo dõi lại' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Following List -->
+            <div *ngIf="activeFollowTab() === 'following'" class="d-flex flex-column gap-2 overflow-auto custom-scroll" style="max-height: 260px;">
+              <div *ngIf="followingList().length === 0" class="text-secondary micro-text italic text-center py-3">
+                Bạn chưa theo dõi kênh/người dùng nào.
+              </div>
+
+              <div *ngFor="let target of followingList()" class="d-flex align-items-center justify-content-between p-2 follower-item-box rounded-3 border">
+                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                  <div class="avatar-circle-sm bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.75rem;">
+                    {{ target.username.charAt(0).toUpperCase() }}
+                  </div>
+                  <div class="text-truncate">
+                    <div class="fw-bold follower-name-text micro-text text-truncate">{{ target.fullName || target.username }}</div>
+                    <span class="text-secondary micro-text">@{{ target.username }}</span>
+                  </div>
+                </div>
+
+                <button 
+                  type="button"
+                  class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 micro-text fw-bold"
+                  (click)="toggleFollow(target.username, true)"
+                >
+                  Bỏ theo dõi
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Right Column: Profile Edit Form -->
+      <div class="col-lg-8">
+        <div class="profile-main-card border p-4 rounded-4 shadow-lg">
+          <h4 class="fw-extrabold section-title mb-1 d-flex align-items-center gap-2">
+            <i class="fas fa-user-cog text-danger"></i>
+            <span>Cập Nhật Thông Tin Cá Nhân</span>
+          </h4>
+          <p class="text-secondary small mb-4">Quản lý họ tên và thông tin liên hệ tài khoản của bạn.</p>
+
+          <!-- Alert Messages -->
+          <div *ngIf="successMessage()" class="alert alert-success bg-success bg-opacity-20 text-success border-success rounded-3 small mb-3">
+            <i class="fas fa-check-circle me-2"></i>{{ successMessage() }}
+          </div>
+          <div *ngIf="errorMessage()" class="alert alert-danger bg-danger bg-opacity-20 text-danger border-danger rounded-3 small mb-3">
+            <i class="fas fa-exclamation-circle me-2"></i>{{ errorMessage() }}
+          </div>
+
+          <form [formGroup]="profileForm" (ngSubmit)="onSubmit()">
+            <div class="row g-3 mb-3">
+              <div class="col-md-6">
+                <label class="form-label form-label-custom small fw-bold">First Name (Tên)</label>
+                <input type="text" formControlName="firstName" class="form-control rounded-3" placeholder="Nhập tên..." />
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label form-label-custom small fw-bold">Last Name (Họ)</label>
+                <input type="text" formControlName="lastName" class="form-control rounded-3" placeholder="Nhập họ..." />
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label form-label-custom small fw-bold">Username (Tên tài khoản cố định)</label>
+              <div class="input-group">
+                <span class="input-group-text readonly-addon">@</span>
+                <input type="text" [value]="currentUser()?.username" class="form-control form-control-readonly rounded-end" readonly />
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label form-label-custom small fw-bold">Email Address (Địa chỉ email đăng nhập)</label>
+              <input type="email" [value]="currentUser()?.email" class="form-control form-control-readonly rounded-3" readonly />
+            </div>
+
+            <div class="mb-4">
+              <label class="form-label form-label-custom small fw-bold">Ngày sinh (DOB)</label>
+              <div class="input-group">
+                <span class="input-group-text readonly-addon date-picker-icon-box"><i class="fas fa-birthday-cake text-danger"></i></span>
+                <input 
+                  type="date" 
+                  formControlName="birthDate" 
+                  class="form-control form-control-premium rounded-end" 
+                  placeholder="Chọn ngày sinh..."
+                />
+              </div>
+              <small class="text-secondary mt-1 d-block">Ngày sinh thực giúp hiển thị nội dung cá nhân hóa tốt hơn.</small>
+            </div>
+
+            <div class="d-flex justify-content-end">
+              <button type="submit" [disabled]="isLoading() || profileForm.invalid" class="btn btn-danger px-4 py-2 rounded-pill fw-bold d-flex align-items-center gap-2 shadow">
+                <i class="fas fa-save"></i>
+                <span>{{ isLoading() ? 'Đang lưu...' : 'Lưu thay đổi' }}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- User Upgrade Request Modal -->
+  <div class="modal fade show d-block login-modal-backdrop" *ngIf="isUpgradeModalOpen" tabindex="-1" style="background: rgba(0,0,0,0.85);">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bg-dark text-white border-secondary rounded-4 shadow-lg">
+        
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title fw-bold text-white d-flex align-items-center gap-2">
+            <i class="fas fa-rocket text-warning"></i>
+            <span>Đăng Ký Nâng Cấp Tài Khoản Agent Creator</span>
+          </h5>
+          <button type="button" class="btn-close btn-close-white" (click)="closeUpgradeModal()"></button>
+        </div>
+
+        <div class="modal-body p-4">
+          <p class="text-secondary small mb-3">Phiếu yêu cầu sẽ được gửi trực tiếp tới Admin. Sau khi Admin phê duyệt, tài khoản của bạn sẽ được chuyển sang quyền **AGENT** để tải video và quản lý kênh.</p>
+
+          <div class="mb-3">
+            <label class="form-label text-light small fw-bold">Tên Kênh Sáng Tạo (Channel Name)</label>
+            <input 
+              type="text" 
+              class="form-control bg-black text-white border-secondary rounded-3" 
+              [ngModel]="channelNameInput()" 
+              (ngModelChange)="channelNameInput.set($event)"
+              placeholder="Nhập tên kênh muốn tạo..."
+            />
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label text-light small fw-bold">Lý Do Đăng Ký Nâng Cấp</label>
+            <textarea 
+              class="form-control bg-black text-white border-secondary rounded-3" 
+              rows="3" 
+              [ngModel]="upgradeReasonInput()" 
+              (ngModelChange)="upgradeReasonInput.set($event)"
+              placeholder="Mô tả kế hoạch phát triển nội dung kênh của bạn..."
+            ></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer border-secondary justify-content-end gap-2">
+          <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="closeUpgradeModal()">Hủy</button>
+          <button 
+            type="button" 
+            class="btn btn-warning rounded-pill px-4 fw-bold d-flex align-items-center gap-2"
+            [disabled]="isSubmittingUpgrade()"
+            (click)="submitUpgradeRequest()"
+          >
+            <span *ngIf="isSubmittingUpgrade()" class="spinner-border spinner-border-sm me-1"></span>
+            <span>Gửi Phiếu Cho Admin</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>

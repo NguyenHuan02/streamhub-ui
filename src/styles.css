@@ -1,1 +1,436 @@
-/* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+/* Default Theme Variable Declarations */
+:root, [data-bs-theme="dark"], body.theme-dark {
+  --bg-main: #0f172a;
+  --bg-card: #1e293b;
+  --bg-header: #090d16;
+  --bg-sidebar: #0f172a;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --border-color: #334155;
+  --input-bg: #1e293b;
+  --input-border: #475569;
+}
+
+[data-bs-theme="light"], body.theme-light {
+  --bg-main: #f8fafc;
+  --bg-card: #ffffff;
+  --bg-header: #ffffff;
+  --bg-sidebar: #ffffff;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border-color: #e2e8f0;
+  --input-bg: #f1f5f9;
+  --input-border: #cbd5e1;
+}
+
+/* Brand Logo Styling according to Light / Dark Mode */
+.brand-text-stream {
+  transition: color 0.25s ease;
+}
+
+body.theme-light .brand-text-stream {
+  color: #0f172a !important;
+}
+
+body.theme-dark .brand-text-stream {
+  color: #ffffff !important;
+}
+
+.brand-text-hub {
+  color: #dc3545 !important;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', sans-serif;
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* ============================================================
+   DARK MODE COMPONENT STYLES
+   ============================================================ */
+body.theme-dark {
+  background-color: var(--bg-main) !important;
+  color: var(--text-main) !important;
+}
+
+body.theme-dark .sidebar,
+body.theme-dark .main-container,
+body.theme-dark .main-header {
+  background-color: var(--bg-sidebar) !important;
+  color: var(--text-main) !important;
+  border-color: var(--border-color) !important;
+}
+
+body.theme-dark .metric-card,
+body.theme-dark .chart-card,
+body.theme-dark .profile-summary-card,
+body.theme-dark .profile-side-card,
+body.theme-dark .profile-main-card {
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main) !important;
+}
+
+body.theme-dark .metric-value,
+body.theme-dark .chart-header h5,
+body.theme-dark .profile-header h2,
+body.theme-dark .page-title,
+body.theme-dark .detail-value {
+  color: #f8fafc !important;
+}
+
+body.theme-dark .metric-label,
+body.theme-dark .detail-label {
+  color: #94a3b8 !important;
+}
+
+/* ============================================================
+   LIGHT MODE UNSTOPPABLE OVERRIDES (STOREFRONT, LIBRARY, ADMIN)
+   ============================================================ */
+body.theme-light {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .stream-layout,
+body.theme-light .main-container,
+body.theme-light .content-body {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+/* Overwrite ALL dark/black background classes in Light Mode */
+body.theme-light .bg-dark,
+body.theme-light .bg-black,
+body.theme-light .bg-opacity-75,
+body.theme-light .bg-opacity-50,
+body.theme-light .bg-opacity-40,
+body.theme-light .bg-opacity-30,
+body.theme-light .card.bg-dark,
+body.theme-light .video-card {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Overwrite white text to dark text in Light Mode */
+body.theme-light .text-white,
+body.theme-light .text-light,
+body.theme-light h1,
+body.theme-light h2,
+body.theme-light h3,
+body.theme-light h4,
+body.theme-light h5,
+body.theme-light h6,
+body.theme-light .card-title,
+body.theme-light .modal-title,
+body.theme-light .page-title,
+body.theme-light .navbar-brand span {
+  color: #0f172a !important;
+}
+
+/* EXCEPTIONS: Preserve crisp white text on colored buttons, badges, and dark overlays */
+body.theme-light .btn-danger,
+body.theme-light .btn-danger *,
+body.theme-light .btn-primary,
+body.theme-light .btn-primary *,
+body.theme-light .badge.bg-danger,
+body.theme-light .badge.bg-black,
+body.theme-light .brand-icon-wrapper,
+body.theme-light .brand-icon-wrapper *,
+body.theme-light .play-circle-lg,
+body.theme-light .play-circle-lg *,
+body.theme-light .play-circle-icon,
+body.theme-light .play-circle-icon *,
+body.theme-light .podium-rank-badge.bronze-badge,
+body.theme-light .active-chip,
+body.theme-light .active-sidebar-nav,
+body.theme-light .active-sidebar-nav * {
+  color: #ffffff !important;
+}
+
+body.theme-light .text-secondary,
+body.theme-light .text-muted,
+body.theme-light .card-text,
+body.theme-light .metric-label,
+body.theme-light .detail-label {
+  color: #64748b !important;
+}
+
+body.theme-light .border-secondary,
+body.theme-light .border-bottom,
+body.theme-light .border-top,
+body.theme-light .border-start,
+body.theme-light .border {
+  border-color: #e2e8f0 !important;
+}
+
+/* Navbars & Headers in Light Mode */
+body.theme-light .navbar,
+body.theme-light nav,
+body.theme-light .main-header,
+body.theme-light .sidebar {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+body.theme-light .menu-item {
+  color: #475569 !important;
+}
+
+body.theme-light .menu-item:hover,
+body.theme-light .menu-item.active {
+  background-color: #f1f5f9 !important;
+  color: #dc3545 !important;
+}
+
+/* Form Controls in Light Mode */
+body.theme-light .form-control,
+body.theme-light .form-select,
+body.theme-light textarea {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+body.theme-light .form-control::placeholder,
+body.theme-light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Cards & Modals in Light Mode */
+body.theme-light .card,
+body.theme-light .video-card,
+body.theme-light .metric-card,
+body.theme-light .chart-card,
+body.theme-light .profile-summary-card,
+body.theme-light .profile-side-card,
+body.theme-light .profile-main-card,
+body.theme-light .table-card {
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05) !important;
+}
+
+body.theme-light .video-card:hover,
+body.theme-light .metric-card:hover {
+  box-shadow: 0 12px 28px rgba(220, 53, 69, 0.15) !important;
+}
+
+body.theme-light .dropdown-menu,
+body.theme-light .dropdown-menu-dark {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
+}
+
+body.theme-light .dropdown-item {
+  color: #0f172a !important;
+}
+
+body.theme-light .dropdown-item:hover {
+  background-color: #f1f5f9 !important;
+  color: #dc3545 !important;
+}
+
+body.theme-light .player-modal-backdrop,
+body.theme-light .login-modal-backdrop {
+  background-color: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(12px);
+}
+
+body.theme-light .modal-content,
+body.theme-light .custom-modal-content {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12) !important;
+}
+
+body.theme-light .btn-outline-light,
+body.theme-light .btn-outline-secondary {
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+}
+
+body.theme-light .btn-outline-light:hover,
+body.theme-light .btn-outline-secondary:hover {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Global Toast Container */
+.toast-global-container {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+  max-width: 380px;
+  width: 100%;
+}
+
+.toast-alert {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  color: #1e293b;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  border: 1px solid #e2e8f0;
+  animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.toast-alert.success {
+  border-left: 5px solid #10b981;
+  background-color: #f0fdf4;
+  color: #166534;
+}
+
+.toast-alert.danger {
+  border-left: 5px solid #ef4444;
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+.toast-alert.warning {
+  border-left: 5px solid #f59e0b;
+  background-color: #fffbeb;
+  color: #92400e;
+}
+
+.toast-alert.info {
+  border-left: 5px solid #3b82f6;
+  background-color: #eff6ff;
+  color: #1e40af;
+}
+
+.toast-content {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.btn-close-toast {
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  padding: 0;
+  margin-left: 12px;
+  transition: opacity 0.15s ease;
+}
+
+.btn-close-toast:hover {
+  opacity: 1;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%) scale(0.9);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* ============================================================
+   NOTIFICATION MICRO-ANIMATIONS
+   ============================================================ */
+
+/* Bell Ringing / Swinging Animation */
+.notif-bell-ring {
+  animation: bellSwing 2s infinite ease-in-out;
+  transform-origin: top center;
+  display: inline-block;
+}
+
+@keyframes bellSwing {
+  0% { transform: rotate(0deg); }
+  10% { transform: rotate(18deg); }
+  20% { transform: rotate(-15deg); }
+  30% { transform: rotate(12deg); }
+  40% { transform: rotate(-9deg); }
+  50% { transform: rotate(5deg); }
+  60% { transform: rotate(-3deg); }
+  70% { transform: rotate(0deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Badge Pulse Glow Animation */
+.notif-badge-pulse {
+  animation: badgePulse 1.6s infinite cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+@keyframes badgePulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+    transform: scale(1.18);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+    transform: scale(1);
+  }
+}
+
+/* Newly Arrived Notification Card Glow */
+.notif-card-new-glow {
+  animation: newNotifGlow 3s ease forwards;
+}
+
+@keyframes newNotifGlow {
+  0% {
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+    border-color: rgba(239, 68, 68, 0.8) !important;
+    transform: scale(1.02);
+  }
+  50% {
+    box-shadow: 0 0 12px rgba(239, 68, 68, 0.3);
+    border-color: rgba(239, 68, 68, 0.5) !important;
+  }
+  100% {
+    box-shadow: none;
+  }
+}

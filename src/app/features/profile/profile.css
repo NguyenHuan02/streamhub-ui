@@ -1,0 +1,206 @@
+.stream-layout {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+
+.brand-icon-wrapper {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+}
+
+.brand-text {
+  font-family: 'Outfit', sans-serif;
+}
+
+.glass-header {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  z-index: 1040;
+}
+
+.avatar-circle {
+  border: 4px solid rgba(239, 68, 68, 0.6);
+  box-shadow: 0 0 25px rgba(239, 68, 68, 0.4);
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: rgba(239, 68, 68, 0.4);
+  border-radius: 4px;
+}
+
+.micro-text {
+  font-size: 0.75rem;
+}
+
+.btn-xs {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+}
+
+/* Solid Green Active Badge with Pure White Text */
+.badge-active-green,
+body.theme-light .badge-active-green,
+body.theme-dark .badge-active-green {
+  background-color: #10b981 !important;
+  color: #ffffff !important;
+  border: 1px solid #059669 !important;
+  font-weight: 700 !important;
+}
+
+.badge-inactive-red,
+body.theme-light .badge-inactive-red,
+body.theme-dark .badge-inactive-red {
+  background-color: #ef4444 !important;
+  color: #ffffff !important;
+  border: 1px solid #dc2626 !important;
+  font-weight: 700 !important;
+}
+
+/* ============================================================
+   DARK MODE SPECIFIC FOR PROFILE
+   ============================================================ */
+:host-context(body.theme-dark) .stream-layout {
+  background-color: #0b0f19;
+  color: #f8fafc;
+}
+
+:host-context(body.theme-dark) .glass-header {
+  background-color: rgba(11, 15, 25, 0.85);
+  border-color: #1e293b !important;
+}
+
+:host-context(body.theme-dark) .profile-side-card,
+:host-context(body.theme-dark) .profile-main-card {
+  background-color: #111827 !important;
+  border-color: #1f2937 !important;
+  color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .profile-name,
+:host-context(body.theme-dark) .section-title,
+:host-context(body.theme-dark) .info-val-text,
+:host-context(body.theme-dark) .follower-name-text,
+:host-context(body.theme-dark) .form-label-custom {
+  color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .followers-container-box {
+  background-color: rgba(0, 0, 0, 0.4) !important;
+  border-color: #1f2937 !important;
+}
+
+:host-context(body.theme-dark) .follower-item-box {
+  background-color: #090d16 !important;
+  border-color: #1f2937 !important;
+}
+
+:host-context(body.theme-dark) .form-control {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border-color: #334155 !important;
+}
+
+:host-context(body.theme-dark) .form-control-readonly,
+:host-context(body.theme-dark) .readonly-addon {
+  background-color: #090d16 !important;
+  color: #94a3b8 !important;
+  border-color: #334155 !important;
+}
+
+/* ============================================================
+   LIGHT MODE SPECIFIC FOR PROFILE
+   ============================================================ */
+:host-context(body.theme-light) .stream-layout {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .glass-header {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+}
+
+:host-context(body.theme-light) .profile-side-card,
+:host-context(body.theme-light) .profile-main-card {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04) !important;
+}
+
+:host-context(body.theme-light) .profile-name,
+:host-context(body.theme-light) .section-title,
+:host-context(body.theme-light) .info-val-text,
+:host-context(body.theme-light) .follower-name-text,
+:host-context(body.theme-light) .form-label-custom {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .text-secondary {
+  color: #64748b !important;
+}
+
+:host-context(body.theme-light) .border-secondary {
+  border-color: #e2e8f0 !important;
+}
+
+:host-context(body.theme-light) .followers-container-box {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+:host-context(body.theme-light) .follower-item-box {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.02);
+}
+
+:host-context(body.theme-light) .form-control {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+:host-context(body.theme-light) .form-control-readonly,
+:host-context(body.theme-light) .readonly-addon {
+  background-color: #e2e8f0 !important;
+  color: #475569 !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Premium controls in Profile form */
+.form-control-premium {
+  border-radius: 10px !important;
+  padding: 10px 14px !important;
+  transition: all 0.2s ease !important;
+}
+
+:host-context(body.theme-dark) .form-control-premium {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 1px solid #334155 !important;
+}
+
+:host-context(body.theme-light) .form-control-premium {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.form-control-premium:focus {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
+  outline: none !important;
+}
+
+.date-picker-icon-box {
+  border-right: none !important;
+}
+

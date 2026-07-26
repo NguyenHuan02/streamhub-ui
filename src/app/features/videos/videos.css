@@ -1,0 +1,332 @@
+.videos-container {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.text-gradient-title {
+  background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hover-bounce {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.hover-bounce:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(239, 68, 68, 0.4) !important;
+}
+
+.micro-text {
+  font-size: 0.75rem;
+}
+
+.avatar-circle-xs {
+  width: 24px;
+  height: 24px;
+  font-size: 0.7rem;
+}
+
+.table-row-hover {
+  transition: background-color 0.2s ease;
+}
+
+/* Category Pill Badge High Contrast */
+.category-pill-badge {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+  color: #f87171 !important;
+  border: 1px solid rgba(239, 68, 68, 0.35) !important;
+}
+
+/* Slide-over Drawer Styling */
+.badge-status-published {
+  background-color: rgba(16, 185, 129, 0.2) !important;
+  color: #34d399 !important;
+  border: 1px solid rgba(52, 211, 153, 0.5) !important;
+}
+
+.badge-status-draft {
+  background-color: rgba(245, 158, 11, 0.2) !important;
+  color: #fbbf24 !important;
+  border: 1px solid rgba(251, 191, 36, 0.5) !important;
+}
+
+.badge-status-archived {
+  background-color: rgba(100, 116, 139, 0.2) !important;
+  color: #cbd5e1 !important;
+  border: 1px solid rgba(203, 213, 225, 0.5) !important;
+}
+
+.drawer-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  z-index: 1040;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  right: -420px;
+  width: 420px;
+  height: 100vh;
+  z-index: 1050;
+  transition: right 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer.open {
+  right: 0;
+}
+
+/* ============================================================
+   DARK MODE SPECIFIC FOR VIDEOS ADMIN TABLE & COMPONENTS
+   ============================================================ */
+:host-context(body.theme-dark) .videos-container {
+  color: #f8fafc;
+}
+
+:host-context(body.theme-dark) .bg-dark {
+  background-color: #111827 !important;
+  border-color: #1f2937 !important;
+}
+
+:host-context(body.theme-dark) .table {
+  color: #f8fafc !important;
+  --bs-table-bg: transparent !important;
+  --bs-table-color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .table thead {
+  background-color: #090d16 !important;
+  color: #94a3b8 !important;
+  border-bottom-color: #1f2937 !important;
+}
+
+:host-context(body.theme-dark) .table tbody tr {
+  background-color: transparent !important;
+  color: #f8fafc !important;
+  border-bottom-color: #1f2937 !important;
+}
+
+:host-context(body.theme-dark) .table-row-hover:hover {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* ============================================================
+   LIGHT MODE SPECIFIC FOR VIDEOS ADMIN TABLE & COMPONENTS
+   ============================================================ */
+:host-context(body.theme-light) .bg-dark,
+:host-context(body.theme-light) .card,
+:host-context(body.theme-light) .page-header {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04) !important;
+}
+
+:host-context(body.theme-light) .text-gradient-title {
+  background: linear-gradient(135deg, #0f172a 0%, #334155 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+:host-context(body.theme-light) .table {
+  color: #0f172a !important;
+  --bs-table-bg: #ffffff !important;
+  --bs-table-color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .table thead {
+  background-color: #f8fafc !important;
+  color: #64748b !important;
+  border-bottom-color: #e2e8f0 !important;
+}
+
+:host-context(body.theme-light) .table tbody tr {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-bottom-color: #f1f5f9 !important;
+}
+
+:host-context(body.theme-light) .table-row-hover:hover {
+  background-color: #f8fafc !important;
+}
+
+:host-context(body.theme-light) .category-pill-badge {
+  background-color: #fee2e2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fca5a5 !important;
+}
+
+:host-context(body.theme-light) .badge-status-published {
+  background-color: #dcfce7 !important;
+  color: #15803d !important;
+  border: 1px solid #86efac !important;
+}
+
+:host-context(body.theme-light) .badge-status-draft {
+  background-color: #fef3c7 !important;
+  color: #b45309 !important;
+  border: 1px solid #fde68a !important;
+}
+
+:host-context(body.theme-light) .badge-status-archived {
+  background-color: #f1f5f9 !important;
+  color: #475569 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+:host-context(body.theme-light) .table td .text-white {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .text-secondary {
+  color: #64748b !important;
+}
+
+:host-context(body.theme-light) .border-secondary {
+  border-color: #e2e8f0 !important;
+}
+
+:host-context(body.theme-light) .form-control,
+:host-context(body.theme-light) .form-select,
+:host-context(body.theme-light) .bg-black {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+:host-context(body.theme-light) .input-group-text {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+
+:host-context(body.theme-light) .btn-dark {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .btn-dark:hover {
+  background-color: #e2e8f0 !important;
+}
+
+:host-context(body.theme-light) .drawer {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .btn-close-white {
+  filter: invert(1);
+}
+
+/* ============================================================
+   PREMIUM GLASSMORPHIC POPUP MODAL STYLES
+   ============================================================ */
+.modal-blur {
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  transition: all 0.3s ease;
+}
+
+.modal-content-premium {
+  background: rgba(20, 26, 43, 0.9) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  border-radius: 28px !important;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+body.theme-light .modal-content-premium {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.15) !important;
+  color: #0f172a !important;
+}
+
+.modal.show .modal-dialog {
+  animation: modalScaleIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes modalScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Premium Form Inputs */
+.form-control-premium, .form-select-premium {
+  background: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 12px !important;
+  color: #ffffff !important;
+  padding: 11px 16px !important;
+  font-size: 0.92rem !important;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.form-control-premium::placeholder {
+  color: #64748b !important;
+  opacity: 0.7;
+}
+
+.form-control-premium:focus, .form-select-premium:focus {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.25) !important;
+  background: rgba(0, 0, 0, 0.45) !important;
+}
+
+body.theme-light .form-control-premium, 
+body.theme-light .form-select-premium {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+body.theme-light .form-control-premium:focus, 
+body.theme-light .form-select-premium:focus {
+  border-color: #ef4444 !important;
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.15) !important;
+  background: #ffffff !important;
+}
+
+/* File Upload Premium Style */
+.file-upload-card {
+  background: rgba(0, 0, 0, 0.2) !important;
+  border: 1px dashed rgba(255, 255, 255, 0.15) !important;
+  border-radius: 14px !important;
+  padding: 16px !important;
+  transition: all 0.25s ease;
+}
+
+.file-upload-card:hover {
+  border-color: rgba(239, 68, 68, 0.4) !important;
+  background: rgba(239, 68, 68, 0.02) !important;
+}
+
+body.theme-light .file-upload-card {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+
+body.theme-light .file-upload-card:hover {
+  border-color: #ef4444 !important;
+  background: rgba(239, 68, 68, 0.02) !important;
+}

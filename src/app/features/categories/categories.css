@@ -1,0 +1,287 @@
+/* General Font */
+.container-fluid {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* ============================================================
+   DARK MODE SPECIFIC FOR CATEGORIES
+   ============================================================ */
+:host-context(body.theme-dark) .table {
+  background-color: transparent !important;
+  color: #f8fafc !important;
+  --bs-table-bg: transparent !important;
+  --bs-table-color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .table-responsive {
+  border-color: #1f2937 !important;
+}
+
+:host-context(body.theme-dark) .table-secondary-dark {
+  background-color: #090d16 !important;
+  border-bottom: 2px solid #1f2937 !important;
+}
+
+:host-context(body.theme-dark) .table-secondary-dark th {
+  color: #94a3b8 !important;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  padding: 1rem 0.75rem;
+}
+
+:host-context(body.theme-dark) .table tbody tr {
+  background-color: transparent !important;
+  border-bottom: 1px solid #1f2937 !important;
+  color: #f8fafc !important;
+}
+
+:host-context(body.theme-dark) .table tbody tr:hover {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+}
+
+:host-context(body.theme-dark) .table td {
+  padding: 1.1rem 0.75rem;
+  color: #f8fafc;
+}
+
+:host-context(body.theme-dark) .modal-premium-card {
+  background: linear-gradient(135deg, rgba(20, 26, 43, 0.95) 0%, rgba(10, 14, 24, 0.98) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.65);
+}
+
+:host-context(body.theme-dark) .form-control-premium {
+  background-color: rgba(0, 0, 0, 0.3) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+:host-context(body.theme-dark) .form-control-premium::placeholder {
+  color: #64748b !important;
+}
+
+:host-context(body.theme-dark) .icon-picker-item {
+  background-color: rgba(0, 0, 0, 0.25) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+:host-context(body.theme-dark) .icon-picker-item:hover {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: #dc3545 !important;
+}
+
+:host-context(body.theme-dark) .input-group-text {
+  background-color: #090d16 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #94a3b8 !important;
+}
+
+
+/* ============================================================
+   LIGHT MODE SPECIFIC FOR CATEGORIES
+   ============================================================ */
+:host-context(body.theme-light) .table {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  --bs-table-bg: #ffffff !important;
+  --bs-table-color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .table-responsive {
+  border-color: #cbd5e1 !important;
+  background-color: #ffffff !important;
+}
+
+:host-context(body.theme-light) .table-secondary-dark {
+  background-color: #f8fafc !important;
+  border-bottom: 2px solid #e2e8f0 !important;
+}
+
+:host-context(body.theme-light) .table-secondary-dark th {
+  color: #64748b !important;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+  padding: 1rem 0.75rem;
+}
+
+:host-context(body.theme-light) .table tbody tr {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .table tbody tr:hover {
+  background-color: #f8fafc !important;
+}
+
+:host-context(body.theme-light) .table td {
+  padding: 1.1rem 0.75rem;
+  color: #0f172a;
+}
+
+:host-context(body.theme-light) .table td .text-white {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .modal-premium-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.15);
+}
+
+:host-context(body.theme-light) .modal-premium-card h4, 
+:host-context(body.theme-light) .modal-premium-card .text-light {
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .modal-premium-card .text-secondary {
+  color: #64748b !important;
+}
+
+:host-context(body.theme-light) .form-control-premium {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .form-control-premium::placeholder {
+  color: #94a3b8 !important;
+}
+
+:host-context(body.theme-light) .icon-picker-item {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+:host-context(body.theme-light) .icon-picker-item:hover {
+  background-color: rgba(220, 53, 69, 0.05) !important;
+  border-color: #dc3545 !important;
+}
+
+:host-context(body.theme-light) .input-group-text {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #475569 !important;
+}
+
+:host-context(body.theme-light) .icon-preview-box {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+:host-context(body.theme-light) .btn-outline-secondary {
+  color: #475569 !important;
+  border-color: #cbd5e1 !important;
+}
+
+:host-context(body.theme-light) .btn-outline-secondary:hover {
+  background-color: #f1f5f9 !important;
+}
+
+
+/* ============================================================
+   SHARED/COMMON STYLES
+   ============================================================ */
+/* Modal Backdrop Blur */
+.modal-backdrop-blur {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Form control premium focus */
+.form-control-premium:focus {
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.25) !important;
+  outline: none !important;
+}
+
+/* Icon box preview animation */
+.icon-preview-box i {
+  transition: transform 0.3s ease;
+}
+
+.icon-preview-box:hover i {
+  transform: scale(1.2);
+}
+
+/* Close button premium style */
+.btn-close-premium {
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.btn-close-premium:hover {
+  color: #dc3545 !important;
+  transform: rotate(90deg);
+}
+
+/* border-radii adjustments for input group elements */
+.input-group-text {
+  border-radius: 12px 0 0 12px !important;
+  padding-left: 1.25rem !important;
+  padding-right: 1.25rem !important;
+}
+
+.input-group .form-control-premium {
+  border-radius: 0 !important;
+}
+
+.input-group .btn-outline-danger {
+  border-radius: 0 12px 12px 0 !important;
+}
+
+/* z-index values for overlays */
+.z-5 {
+  z-index: 1050;
+}
+
+.z-6 {
+  z-index: 1060;
+}
+
+/* Icon picker grid layouts */
+.icon-picker-item {
+  transition: all 0.2s ease-in-out !important;
+}
+
+.icon-picker-item:hover {
+  transform: translateY(-2px);
+}
+
+.icon-picker-item i {
+  transition: transform 0.2s ease;
+}
+
+.icon-picker-item:hover i {
+  transform: scale(1.15);
+}
+
+/* Custom scrollbar for icon grid */
+.icon-picker-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.icon-picker-grid::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
+}
+
+.icon-picker-grid::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.3);
+  border-radius: 3px;
+}
+
+.icon-picker-grid::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.5);
+}

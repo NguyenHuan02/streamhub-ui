@@ -1,0 +1,229 @@
+<div class="container-fluid px-0">
+  <div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+      <h3 class="fw-extrabold text-white mb-1">Quản Lý Danh Mục</h3>
+      <p class="text-secondary small mb-0">Thêm, sửa và quản lý chuyên mục video trên StreamHub.</p>
+    </div>
+    
+    <button class="btn btn-danger rounded-pill px-4 py-2 d-flex align-items-center gap-2 shadow" (click)="openCreateModal()">
+      <i class="fas fa-plus-circle"></i>
+      <span class="fw-bold">Thêm Danh Mục</span>
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading()" class="text-center py-5">
+    <div class="spinner-border text-danger" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="!isLoading() && categories().length === 0" class="text-center py-5 text-secondary border border-secondary border-dashed rounded-4">
+    <i class="fas fa-tags fs-1 mb-3 opacity-55"></i>
+    <p class="mb-0">Chưa có danh mục nào được thiết lập.</p>
+  </div>
+
+  <!-- Category List Table -->
+  <div *ngIf="!isLoading() && categories().length > 0" class="table-responsive rounded-4 border border-secondary shadow-sm">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-secondary-dark">
+        <tr>
+          <th scope="col" class="ps-4">ID</th>
+          <th scope="col">Icon</th>
+          <th scope="col">Tên Danh Mục</th>
+          <th scope="col">Đường dẫn (Slug)</th>
+          <th scope="col">Mô tả</th>
+          <th scope="col" class="text-end pe-4">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let cat of paginatedCategories()">
+          <td class="ps-4 font-monospace text-secondary fw-semibold">{{ cat.id }}</td>
+          <td>
+            <div class="icon-preview-box rounded-3 d-flex align-items-center justify-content-center bg-black border border-secondary shadow-sm" style="width: 40px; height: 40px;">
+              <i [class]="cat.icon || 'fas fa-play text-danger'" class="fs-5"></i>
+            </div>
+          </td>
+          <td><span class="fw-bold text-white">{{ cat.name }}</span></td>
+          <td><span class="badge bg-dark text-secondary border border-secondary font-monospace rounded-pill px-2.5 py-1">{{ cat.slug }}</span></td>
+          <td>
+            <span class="text-light opacity-75 small" [title]="cat.description">{{ cat.description || 'Không có mô tả' }}</span>
+          </td>
+          <td class="text-end pe-4">
+            <div class="d-inline-flex gap-2">
+              <button class="btn btn-outline-info btn-sm rounded-pill px-3" (click)="openEditModal(cat)">
+                <i class="fas fa-edit me-1"></i> Sửa
+              </button>
+              <button class="btn btn-outline-danger btn-sm rounded-pill px-3" (click)="onDeleteCategory(cat.id, cat.name)">
+                <i class="fas fa-trash-alt me-1"></i> Xóa
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination controls -->
+  <div *ngIf="!isLoading() && paginatedCategories().length > 0" class="d-flex align-items-center justify-content-between mt-4 flex-wrap gap-3">
+    <span class="small text-secondary">
+      Hiển thị {{ paginatedCategories().length }} trên tổng số {{ categories().length }} danh mục
+    </span>
+    <div class="d-flex align-items-center gap-3">
+      <button
+        class="btn btn-outline-secondary rounded-pill px-3 py-1 btn-sm"
+        [disabled]="currentPage() === 1"
+        (click)="setPage(currentPage() - 1)"
+      >
+        Trước
+      </button>
+      <span class="small fw-bold text-white page-indicator">Trang {{ currentPage() }} / {{ totalPages() }}</span>
+      <button
+        class="btn btn-outline-secondary rounded-pill px-3 py-1 btn-sm"
+        [disabled]="currentPage() === totalPages()"
+        (click)="setPage(currentPage() + 1)"
+      >
+        Sau
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Popup for Create / Edit Category -->
+<div *ngIf="isModalOpen()" class="modal-backdrop-blur d-flex align-items-center justify-content-center z-5">
+  <div class="modal-premium-card p-4 p-md-5 rounded-4 border border-secondary shadow-2xl position-relative w-100" style="max-width: 580px;">
+    
+    <button class="btn-close-premium position-absolute top-0 end-0 m-4 border-0 bg-transparent text-secondary hover-text-white" (click)="closeModal()">
+      <i class="fas fa-times fs-4"></i>
+    </button>
+
+    <div class="mb-4">
+      <h4 class="fw-extrabold text-white mb-1">
+        {{ modalMode() === 'create' ? 'Tạo Danh Mục Mới' : 'Cập Nhật Danh Mục' }}
+      </h4>
+      <p class="text-secondary small mb-0">Thiết lập các thuộc tính và icon nhận diện chuyên mục.</p>
+    </div>
+
+    <form [formGroup]="categoryForm" (ngSubmit)="onSubmit()">
+      <!-- Category Name -->
+      <div class="mb-3">
+        <label for="catName" class="form-label text-light small fw-bold">Tên Danh Mục</label>
+        <input 
+          type="text" 
+          id="catName"
+          formControlName="name" 
+          class="form-control form-control-premium" 
+          placeholder="Ví dụ: Công nghệ, Tin tức..."
+          [ngClass]="{ 'is-invalid': isFieldInvalid('name') }"
+        />
+        <div *ngIf="isFieldInvalid('name')" class="invalid-feedback">
+          Vui lòng nhập tên danh mục hợp lệ.
+        </div>
+      </div>
+
+      <!-- Icon FontAwesome -->
+      <div class="mb-3">
+        <label for="catIcon" class="form-label text-light small fw-bold">Icon (FontAwesome Class)</label>
+        <div class="input-group">
+          <span class="input-group-text bg-dark border-secondary text-secondary ps-3">
+            <i [class]="categoryForm.get('icon')?.value || 'fas fa-question text-secondary'"></i>
+          </span>
+          <input 
+            type="text" 
+            id="catIcon"
+            formControlName="icon" 
+            class="form-control form-control-premium" 
+            placeholder="Chọn một biểu tượng từ thư viện..."
+            readonly
+            [ngClass]="{ 'is-invalid': isFieldInvalid('icon') }"
+          />
+          <button type="button" class="btn btn-outline-danger px-3 font-semibold" (click)="openIconPicker()">
+            Chọn Icon
+          </button>
+        </div>
+        <div class="form-text text-secondary micro-text mt-1">
+          Nhấn nút Chọn Icon để chọn biểu tượng tương ứng từ thư viện của hệ thống.
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="mb-4">
+        <label for="catDesc" class="form-label text-light small fw-bold">Mô tả ngắn</label>
+        <textarea 
+          id="catDesc"
+          formControlName="description" 
+          class="form-control form-control-premium" 
+          rows="3"
+          placeholder="Mô tả tóm tắt về chuyên mục..."
+          [ngClass]="{ 'is-invalid': isFieldInvalid('description') }"
+        ></textarea>
+      </div>
+
+      <!-- CTA Controls -->
+      <div class="d-flex justify-content-end gap-3">
+        <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="closeModal()">
+          Hủy bỏ
+        </button>
+        <button type="submit" class="btn btn-danger rounded-pill px-4" [disabled]="categoryForm.invalid">
+          {{ modalMode() === 'create' ? 'Tạo danh mục' : 'Lưu thay đổi' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Popup for Icon Picker library -->
+<div *ngIf="isIconPickerOpen()" class="modal-backdrop-blur d-flex align-items-center justify-content-center z-6">
+  <div class="modal-premium-card p-4 p-md-5 rounded-4 border border-secondary shadow-2xl position-relative w-100" style="max-width: 650px;">
+    
+    <button class="btn-close-premium position-absolute top-0 end-0 m-4 border-0 bg-transparent text-secondary hover-text-white" (click)="closeIconPicker()">
+      <i class="fas fa-times fs-4"></i>
+    </button>
+
+    <div class="mb-4">
+      <h4 class="fw-extrabold text-white mb-1">Thư Viện Biểu Tượng</h4>
+      <p class="text-secondary small mb-0">Tìm kiếm và chọn biểu tượng phù hợp với danh mục của bạn.</p>
+    </div>
+
+    <!-- Search Box -->
+    <div class="input-group mb-4">
+      <span class="input-group-text bg-dark border-secondary text-secondary ps-3">
+        <i class="fas fa-search"></i>
+      </span>
+      <input 
+        type="text" 
+        [ngModel]="iconSearchQuery()" 
+        (ngModelChange)="iconSearchQuery.set($event)"
+        class="form-control form-control-premium" 
+        placeholder="Tìm kiếm biểu tượng (ví dụ: code, film, book...)"
+      />
+    </div>
+
+    <!-- Icons Grid -->
+    <div class="icon-picker-grid overflow-y-auto mb-4 px-1" style="max-height: 320px;">
+      <div class="row g-2">
+        <div *ngFor="let icon of filteredIcons()" class="col-4 col-sm-3">
+          <button 
+            type="button" 
+            class="btn w-100 py-3 d-flex flex-column align-items-center justify-content-center gap-2 rounded-3 border icon-picker-item"
+            (click)="selectIcon(icon.class)"
+          >
+            <i [class]="icon.class" class="fs-4"></i>
+            <span class="micro-text text-secondary text-truncate w-100 text-center">{{ icon.name }}</span>
+          </button>
+        </div>
+      </div>
+      <div *ngIf="filteredIcons().length === 0" class="text-center py-4 text-secondary small">
+        Không tìm thấy biểu tượng nào trùng khớp.
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="d-flex justify-content-end">
+      <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="closeIconPicker()">
+        Đóng lại
+      </button>
+    </div>
+  </div>
+</div>
