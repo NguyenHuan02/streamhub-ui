@@ -30,6 +30,21 @@ Giao diện hợp nhất cho cả 3 phân hệ của nền tảng **SmartStay OT
 
 ---
 
+## Sơ đồ Use Case & Điều hướng Phân hệ Giao diện
+
+```mermaid
+flowchart LR
+    U["Khách hàng (USER)"] --> SF["Storefront & User Hub\n/, /search (Infinite Scroll 20), /listings/:id (VAT),\n/blog (Tỉnh thành), /profile, /support, Ask AI"]
+    H["Chủ cơ sở / Nhân viên\n(HOST / STAFF)"] --> AP["Agent Portal (/agent/**)\n14 Module PMS + Partner Finance Hub\nVí SSW-H tự rút NH · Gói SaaS Auto-Renew"]
+    A["Quản trị Sàn\n(7 Admin RBAC Roles)"] --> AD["Admin Portal (/admin/**)\nAnalytics · Finance Hub (Sao kê Sàn, Duyệt 2 cấp, No-Show 0% HH)\nSettings Hub (9 Box) · Jobs Hub (5 Box)"]
+
+    SF --> GW["API Gateway (:8080)"]
+    AP --> GW
+    AD --> GW
+```
+
+---
+
 ## Khởi chạy & Build
 
 ```bash
