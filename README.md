@@ -30,17 +30,39 @@ Giao diện hợp nhất cho cả 3 phân hệ của nền tảng **SmartStay OT
 
 ---
 
-## Sơ đồ Use Case & Điều hướng Phân hệ Giao diện
+## Sơ đồ Kiến trúc Giao diện & Luồng Hoạt động Các Phân hệ
 
 ```mermaid
-flowchart LR
-    U["Khách hàng (USER)"] --> SF["Storefront & User Hub\n/, /search (Infinite Scroll 20), /listings/:id (VAT),\n/blog (Tỉnh thành), /profile, /support, Ask AI"]
-    H["Chủ cơ sở / Nhân viên\n(HOST / STAFF)"] --> AP["Agent Portal (/agent/**)\n14 Module PMS + Partner Finance Hub\nVí SSW-H tự rút NH · Gói SaaS Auto-Renew"]
-    A["Quản trị Sàn\n(7 Admin RBAC Roles)"] --> AD["Admin Portal (/admin/**)\nAnalytics · Finance Hub (Sao kê Sàn, Duyệt 2 cấp, No-Show 0% HH)\nSettings Hub (9 Box) · Jobs Hub (5 Box)"]
+flowchart TB
+    classDef user fill:#eef2ff,stroke:#4f46e5,color:#1e1b4b,stroke-width:1.5px
+    classDef host fill:#ecfdf5,stroke:#059669,color:#064e3b,stroke-width:1.5px
+    classDef admin fill:#fffbeb,stroke:#d97706,color:#78350f,stroke-width:1.5px
+    classDef gw fill:#0f172a,stroke:#0f172a,color:#ffffff,stroke-width:1.5px
 
-    SF --> GW["API Gateway (:8080)"]
-    AP --> GW
-    AD --> GW
+    subgraph P_USER["1. User Storefront & User Hub (Khách hàng)"]
+        U1["Trang chủ (SmartTrend · SmartRank · CMS 5 vị trí)"]:::user
+        U2["Tìm kiếm (/search): Sticky Filter · Infinite Scroll 20 · Giữ state"]:::user
+        U3["Đặt phòng Online + VAT tự động · VIP · Ví Voucher · CSKH SSE · Ask AI"]:::user
+        U1 --> U2 --> U3
+    end
+
+    subgraph P_AGENT["2. Agent Portal (Chủ cơ sở & Nhân viên)"]
+        A1["14 Module PMS: Hạng phòng · Phòng · Lễ tân Online/Offline · Hợp đồng"]:::host
+        A2["Partner Finance Hub: Ví SSW-H · Tự rút Ngân hàng tức thì · Biên lai"]:::host
+        A3["Gói Thuê bao KS (Free/Basic/Standard/Pro) · Modal hạn mức · Auto-Renew"]:::host
+    end
+
+    subgraph P_ADMIN["3. Admin Portal (7 Vai trò RBAC: VIEW / FULL)"]
+        AD1["Analytics Đăng ký/Truy cập · Tài khoản/Host · Đơn đặt phòng lọc ngày"]:::admin
+        AD2["Finance Hub: Sao kê Sàn 1010 · Duyệt 2 cấp · No-Show sau VAT 0% HH · Phí/Thuế"]:::admin
+        AD3["Settings Hub (9 Box tập trung) · Jobs Hub (5 Box + Safe-Mode RAM)"]:::admin
+    end
+
+    GW["API Gateway (:8080) — JWT · RBAC Cache · SSE Realtime"]:::gw
+
+    P_USER --> GW
+    P_AGENT --> GW
+    P_ADMIN --> GW
 ```
 
 ---
