@@ -15,12 +15,12 @@ export const jwtInterceptor: HttpInterceptorFn = (
 
   // Skip adding token if it's a login or register endpoint
   const isPublicUrl = req.url.includes('/auth/login') || req.url.includes('/auth/register');
-  const token = authService.getAccessToken();
+  const token = authService.getAccessToken() || localStorage.getItem('accessToken');
 
   let authReq = req;
   
-  // Attach token if available and not a public URL (or if it doesn't already have Authorization header)
-  if (token && !isPublicUrl && !req.headers.has('Authorization')) {
+  // Attach token if available and not a public URL
+  if (token && !isPublicUrl) {
     authReq = req.clone({
       setHeaders: {
         Authorization: `Bearer ${token}`
@@ -30,45 +30,44 @@ export const jwtInterceptor: HttpInterceptorFn = (
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      // Handle 401 Unauthorized or 403 Forbidden errors (excluding login and refresh endpoints themselves)
-      if (
-        (error.status === 401 || error.status === 403) &&
-        !req.url.includes('/auth/login') &&
-        !req.url.includes('/auth/refresh')
-      ) {
+      // 1. Detect if API Gateway is unreachable / server not started / 503 / 502 / 504
+      // Optional auxiliary services (job-service :8085, ai-service :8088) handle their own offline UI without hijacking the whole app to /503
+      const isOptionalSubService =
+        req.url.includes('/api/v1/jobs/') ||
+        req.url.includes('/api/v1/stay-manager/ai-concierge/') ||
+        req.url.includes('/api/v1/ai/');
+      const isGatewayRequest = (req.url.includes(':8080') || req.url.includes('/api/v1/')) && !isOptionalSubService;
+      const currentUrl = router.url;
+      const isAlreadyOn503 = currentUrl.includes('/503') || currentUrl.includes('/service-unavailable');
+
+      if (isGatewayRequest && !isAlreadyOn503 && (error.status === 0 || error.status === 503 || error.status === 502 || error.status === 504)) {
+        if (!currentUrl.includes('/503')) {
+          localStorage.setItem('last_unreachable_url', currentUrl);
+        }
+        router.navigate(['/503'], { skipLocationChange: true });
+      }
+
+      // 2. Only force logout if a logged-in user's token expired, or unauthenticated user hits a protected route
+      if (error.status === 401 && !isPublicUrl) {
+        const accessToken = authService.getAccessToken();
         const refreshToken = authService.getRefreshToken();
-        // If refresh token is missing or expired, log out immediately
-        if (!refreshToken || authService.isTokenExpired(refreshToken)) {
-          authService.clearSession();
-          toastService.warning('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
-          router.navigate(['/auth/login']);
+        const isPublicStorefrontPage =
+          currentUrl === '/' ||
+          currentUrl === '' ||
+          currentUrl.startsWith('/listings') ||
+          currentUrl.startsWith('/auth/');
+
+        // Khách vãng lai trên trang chủ / trang xem phòng KHÔNG bị đá sang trang đăng nhập
+        if (!accessToken && isPublicStorefrontPage) {
           return throwError(() => error);
         }
 
-        return authService.refreshToken().pipe(
-          switchMap(response => {
-            const newAuthReq = req.clone({
-              setHeaders: {
-                Authorization: `Bearer ${response.accessToken}`
-              }
-            });
-            return next(newAuthReq);
-          }),
-          catchError(refreshError => {
-            // If refresh fails, log out and redirect to login
-            authService.clearSession();
-            toastService.warning('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
-            router.navigate(['/auth/login']);
-            return throwError(() => refreshError);
-          })
-        );
-      }
-
-      // If refresh token request itself returns an error
-      if (req.url.includes('/auth/refresh') && (error.status === 401 || error.status === 403 || error.status === 400)) {
-        authService.clearSession();
-        toastService.warning('Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.');
-        router.navigate(['/auth/login']);
+        // Nếu đã đăng nhập mà token hết hạn, hoặc chưa đăng nhập nhưng cố vào trang bảo vệ -> chuyển sang login
+        if (!accessToken || authService.isTokenExpired(accessToken) || authService.isTokenExpired(refreshToken)) {
+          authService.clearSession();
+          toastService.warning('Phiên làm việc không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.');
+          router.navigate(['/auth/login']);
+        }
       }
 
       return throwError(() => error);

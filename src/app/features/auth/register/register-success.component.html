@@ -1,0 +1,55 @@
+<div class="reg-success-wrap reg-step-fade">
+  <div class="reg-success-card text-center">
+
+    <div class="reg-success-ico mx-auto mb-4">
+      <i class="fas fa-check"></i>
+    </div>
+
+    <div class="reg-success-tag mb-3">Đăng ký hồ sơ thành công</div>
+
+    <h2 class="reg-success-title mb-2">Chào mừng bạn gia nhập SmartStay</h2>
+    <p class="reg-success-sub mx-auto mb-4">
+      Hồ sơ đăng ký của bạn đã được tiếp nhận. Đội ngũ SmartStay sẽ xác minh và gửi thông báo kích hoạt đến bạn trong thời gian sớm nhất.
+    </p>
+
+    <!-- Email Confirmation Row -->
+    <div class="reg-success-email-box mb-4">
+      <div class="d-flex align-items-center gap-3 text-start min-w-0">
+        <span class="reg-success-email-ico"><i class="fas fa-envelope"></i></span>
+        <div class="min-w-0">
+          <div class="reg-success-email-lbl">Email tiếp nhận thông báo</div>
+          <div class="reg-success-email-val text-break">{{ state.registeredEmail() || 'email@domain.com' }}</div>
+        </div>
+      </div>
+      <span class="reg-pending-pill">
+        <span class="reg-pending-dot"></span>
+        <span>Chờ duyệt</span>
+      </span>
+    </div>
+
+    <!-- Next Steps -->
+    <div class="reg-success-steps text-start mb-4">
+      <div class="reg-success-step-row">
+        <span class="reg-success-step-num">1</span>
+        <span>Kiểm tra hộp thư đến (hoặc Spam) để nhận email xác nhận và hướng dẫn thiết lập ban đầu.</span>
+      </div>
+      <div class="reg-success-step-row">
+        <span class="reg-success-step-num">2</span>
+        <span>Đăng nhập vào Agent Portal để cập nhật hình ảnh phòng, giá bán và chính sách lưu trú.</span>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="d-flex flex-wrap align-items-center justify-content-center gap-2">
+      <a routerLink="/auth/login" class="reg-btn-primary text-decoration-none">
+        <i class="fas fa-right-to-bracket"></i>
+        <span>Đến trang Đăng nhập</span>
+      </a>
+      <a routerLink="/" class="reg-btn-outline text-decoration-none">
+        <i class="fas fa-house"></i>
+        <span>Về Trang chủ</span>
+      </a>
+    </div>
+
+  </div>
+</div>

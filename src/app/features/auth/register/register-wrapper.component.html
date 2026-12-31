@@ -1,0 +1,151 @@
+<div class="register-master-container">
+  <ng-container *ngIf="isSuccessPage() || isIndexPage(); else formLayout">
+    <router-outlet></router-outlet>
+  </ng-container>
+
+  <ng-template #formLayout>
+    <div class="reg-shell-wrap">
+      <div class="reg-shell-card row g-0 mx-auto">
+
+        <!-- LEFT RAIL: CALM EXECUTIVE SHOWCASE + VERTICAL STEPPER -->
+        <aside class="col-lg-4 d-none d-lg-flex flex-column justify-content-between reg-left-rail">
+          <div class="reg-rail-bg" [ngStyle]="{'background-image': getStepHeroImage()}"></div>
+          <div class="reg-rail-scrim"></div>
+
+          <div class="position-relative z-2">
+            <!-- Brand + Role Pill -->
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-4">
+              <a routerLink="/" class="reg-rail-brand text-decoration-none">
+                <span class="reg-rail-brand-ico"><i class="fas fa-hotel"></i></span>
+                <span>SmartStay</span>
+              </a>
+              <span class="reg-rail-role-pill">
+                {{ state.accountType() === 'AGENT' ? 'Host Partner' : 'Khách hàng' }}
+              </span>
+            </div>
+
+            <!-- Dynamic Step Title -->
+            <h2 class="reg-rail-title mb-2">{{ getStepHeroTitle() }}</h2>
+            <p class="reg-rail-sub mb-4">{{ getStepHeroSubtitle() }}</p>
+
+            <!-- Vertical 4-Step Progress Rail (For Agent) -->
+            <div class="reg-v-stepper mb-4" *ngIf="state.accountType() === 'AGENT'">
+              <div class="reg-v-step" [class.done]="currentStep() > 1" [class.current]="currentStep() === 1">
+                <span class="reg-v-dot">
+                  <i *ngIf="currentStep() > 1" class="fas fa-check"></i>
+                  <span *ngIf="currentStep() <= 1">1</span>
+                </span>
+                <div>
+                  <div class="reg-v-title">Người đại diện</div>
+                  <div class="reg-v-desc">Tài khoản quản trị Agent Portal</div>
+                </div>
+              </div>
+
+              <div class="reg-v-step" [class.done]="currentStep() > 2" [class.current]="currentStep() === 2">
+                <span class="reg-v-dot">
+                  <i *ngIf="currentStep() > 2" class="fas fa-check"></i>
+                  <span *ngIf="currentStep() <= 2">2</span>
+                </span>
+                <div>
+                  <div class="reg-v-title">Hồ sơ cơ sở</div>
+                  <div class="reg-v-desc">Loại hình, tên, địa chỉ &amp; quy mô</div>
+                </div>
+              </div>
+
+              <div class="reg-v-step" [class.done]="currentStep() > 3" [class.current]="currentStep() === 3">
+                <span class="reg-v-dot">
+                  <i *ngIf="currentStep() > 3" class="fas fa-check"></i>
+                  <span *ngIf="currentStep() <= 3">3</span>
+                </span>
+                <div>
+                  <div class="reg-v-title">Trang bị &amp; Tiện ích</div>
+                  <div class="reg-v-desc">Dịch vụ nổi bật hiển thị trên sàn</div>
+                </div>
+              </div>
+
+              <div class="reg-v-step" [class.current]="currentStep() === 4">
+                <span class="reg-v-dot"><span>4</span></span>
+                <div>
+                  <div class="reg-v-title">Xác nhận &amp; Kích hoạt</div>
+                  <div class="reg-v-desc">Kiểm tra hồ sơ &amp; thỏa thuận hợp tác</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Highlights (For User Registration) -->
+            <div class="d-flex flex-column gap-2" *ngIf="state.accountType() === 'USER'">
+              <div class="reg-rail-perk" *ngFor="let item of getStepHighlights()">
+                <i class="fas fa-check"></i>
+                <span>{{ item.text }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Minimalist Trust Footer -->
+          <div class="position-relative z-2 reg-rail-quote mt-4">
+            <p class="mb-3">
+              "{{ state.accountType() === 'AGENT'
+                ? 'SmartStay giúp chúng tôi vận hành 40 phòng tự động, đối soát minh bạch và tăng 45% đơn đặt trực tuyến.'
+                : 'Tìm kiếm và đặt phòng nhanh chóng, giá niêm yết rõ ràng và hỗ trợ tận tâm 24/7.' }}"
+            </p>
+            <div class="d-flex align-items-center gap-2">
+              <div class="reg-rail-avatar">{{ state.accountType() === 'AGENT' ? 'MT' : 'LN' }}</div>
+              <div>
+                <div class="reg-rail-author">{{ state.accountType() === 'AGENT' ? 'Mường Thanh Luxury Hotel' : 'Lan Ngọc' }}</div>
+                <div class="reg-rail-meta">{{ state.accountType() === 'AGENT' ? 'Đà Nẵng · Đối tác SmartStay' : 'Hà Nội · Hội viên VIP' }}</div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- RIGHT WORKSPACE: CLEAN FORM PANE -->
+        <section class="col-12 col-lg-8 form-content-panel">
+          <div class="reg-form-inner">
+
+            <!-- Top Navigation Bar -->
+            <div class="reg-top-bar">
+              <button type="button" class="reg-back-link" (click)="backToSegmentSelection()">
+                <i class="fas fa-arrow-left"></i>
+                <span>Chọn lại vai trò</span>
+              </button>
+
+              <div class="d-flex align-items-center gap-2">
+                <span *ngIf="state.accountType() === 'AGENT'" class="reg-step-pill">
+                  Bước {{ currentStep() }} / 4
+                </span>
+                <a routerLink="/auth/login" class="reg-top-login text-decoration-none d-none d-sm-inline">
+                  Đăng nhập
+                </a>
+              </div>
+            </div>
+
+            <!-- Mobile Horizontal Progress Bar -->
+            <div class="reg-mobile-progress d-lg-none mb-4" *ngIf="state.accountType() === 'AGENT'">
+              <div class="reg-mobile-progress-fill" [style.width.%]="currentStep() * 25"></div>
+            </div>
+
+            <!-- Error Alert -->
+            <div *ngIf="state.errorMessage()" class="reg-error-banner mb-4">
+              <i class="fas fa-circle-exclamation"></i>
+              <span>{{ state.errorMessage() }}</span>
+            </div>
+
+            <!-- Routed Step Content -->
+            <form [formGroup]="state.registerForm" (ngSubmit)="state.submitRegistration()">
+              <router-outlet></router-outlet>
+            </form>
+
+            <!-- Footer Link -->
+            <div class="reg-footer-note">
+              {{ state.accountType() === 'AGENT' ? 'Đã có tài khoản đối tác?' : 'Đã có tài khoản SmartStay?' }}
+              <a routerLink="/auth/login" class="reg-footer-link">
+                {{ state.accountType() === 'AGENT' ? 'Đăng nhập vào Agent Portal' : 'Đăng nhập ngay' }}
+              </a>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </ng-template>
+</div>

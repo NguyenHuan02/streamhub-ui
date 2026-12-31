@@ -1,0 +1,1256 @@
+<div class="st-shell">
+  <!-- ===== 1. MAIN HUB HEADER (SHOWN ONLY ON HUB) ===== -->
+  <header class="st-hub-header" *ngIf="activeSection() === 'HUB'">
+    <div>
+      <div class="st-title-row">
+        <h5 class="st-title">Trung tâm Cấu hình Hệ thống Sàn &amp; Phí Nền tảng</h5>
+        <span class="st-pill is-ok st-num">
+          <i class="fas fa-code-branch"></i> DB v{{ settings.version || 1 }} · Đang hoạt động
+        </span>
+        <span class="st-pill is-accent">{{ canEdit ? 'Toàn quyền' : 'Chỉ xem' }}</span>
+      </div>
+      <p class="st-subtitle">
+        Quản trị tập trung toàn bộ cấu hình sàn, ma trận phí &amp; thuế VAT, hoa hồng Host, gói thuê bao khách sạn, AI Engine và tài nguyên cụm.
+      </p>
+    </div>
+
+    <div class="st-top-actions">
+      <button type="button" class="st-btn st-btn-ghost" (click)="openSection('VERSIONS')">
+        <i class="fas fa-clock-rotate-left"></i>
+        <span>Lịch sử phiên bản ({{ historyList().length }})</span>
+      </button>
+      <button *ngIf="canEdit" type="button" class="st-btn st-btn-ghost" (click)="resetDefaults()">
+        <i class="fas fa-rotate-left"></i>
+        <span>Khôi phục mặc định</span>
+      </button>
+      <button type="button" class="st-btn st-btn-ghost" [disabled]="loading()" (click)="refreshAll()">
+        <i class="fas fa-rotate" [class.fa-spin]="loading()"></i>
+        <span>Làm mới</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== 2. DEDICATED SUB-PAGE BREADCRUMB HEADER ===== -->
+  <header class="st-subbar" *ngIf="activeSection() !== 'HUB'">
+    <div class="st-subbar-left">
+      <button type="button" class="st-back-btn" (click)="backToHub()">
+        <i class="fas fa-arrow-left"></i>
+        <span>Cấu hình Sàn</span>
+      </button>
+      <span class="st-crumb-sep">/</span>
+      <div class="st-subbar-heading">
+        <div class="st-subbar-title">
+          <i class="fas" [ngClass]="getActiveSectionMeta().icon"></i>
+          <strong>{{ getActiveSectionMeta().title }}</strong>
+        </div>
+        <div class="st-subbar-sub">{{ getActiveSectionMeta().subtitle }}</div>
+      </div>
+    </div>
+
+    <div class="st-subbar-right">
+      <button *ngIf="activeSection() === 'PAYOUT_POLICY' || activeSection() === 'GATEWAYS' || activeSection() === 'BOOKING_SUPPORT'"
+              type="button" class="st-btn st-btn-primary st-btn-sm"
+              [disabled]="!canEdit || savingSettings()" (click)="saveSettings()">
+        <i class="fas" [ngClass]="savingSettings() ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+        <span>Lưu thiết lập sàn</span>
+      </button>
+
+      <button *ngIf="activeSection() === 'FEE_TAX_MATRIX' || activeSection() === 'COMMISSION_TAX_RULES' || activeSection() === 'SUBSCRIPTION_PLANS'"
+              type="button" class="st-btn st-btn-ghost st-btn-sm" (click)="onOpenFinance.emit()">
+        <i class="fas fa-arrow-up-right-from-square"></i>
+        <span>Mở phân hệ Tài chính</span>
+      </button>
+
+      <button *ngIf="activeSection() !== 'AI_ENGINE' && activeSection() !== 'JOB_SYSTEM'"
+              type="button" class="st-btn st-btn-ghost st-btn-sm" [disabled]="loading()" (click)="refreshAll()">
+        <i class="fas fa-rotate" [class.fa-spin]="loading()"></i>
+        <span>Làm mới</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       HUB VIEW: 4-METRIC PULSE STRIP + 3 GROUPED CONFIGURATION SECTIONS
+       ====================================================================== -->
+  <ng-container *ngIf="activeSection() === 'HUB'">
+    <!-- 4-Metric Executive Pulse Strip -->
+    <section class="st-pulse-4">
+      <button type="button" class="st-pulse-card" (click)="openSection('FEE_TAX_MATRIX')">
+        <span class="st-pulse-lbl">Hoa hồng &amp; Thuế VAT sàn</span>
+        <strong class="st-num st-text-accent">{{ settings.defaultCommissionRate }}% HH · {{ settings.vatTaxRate }}% VAT</strong>
+        <small class="st-num">{{ activeFeeTaxCount() }}/{{ adminFinanceService.feeTaxConfigs().length }} loại tiền &amp; chi phí đang kích hoạt</small>
+      </button>
+
+      <button type="button" class="st-pulse-card" (click)="openSection('GATEWAYS')">
+        <span class="st-pulse-lbl">Cổng Thanh toán &amp; Payout</span>
+        <strong class="st-num st-text-success">{{ activeGatewaysCount() }} / 4 cổng bật</strong>
+        <small class="st-num">Auto-Payout {{ settings.autoPayoutEnabled ? (settings.hostPayoutTime || '18:00') : 'Tắt' }} · No-Show Host {{ settings.noShowCancelHostPayoutPercent ?? 40 }}%</small>
+      </button>
+
+      <button type="button" class="st-pulse-card" (click)="openSection('SUBSCRIPTION_PLANS')">
+        <span class="st-pulse-lbl">Gói Thuê bao Khách sạn</span>
+        <strong class="st-num">{{ adminFinanceService.subscriptionPlans().length }} gói SaaS</strong>
+        <small class="st-num">{{ adminFinanceService.subscriptionMeta().activeCount }} Active · MRR {{ adminFinanceService.subscriptionMeta().mrr | number:'1.0-0' }}đ/th</small>
+      </button>
+
+      <button type="button" class="st-pulse-card" (click)="openSection('VERSIONS')">
+        <span class="st-pulse-lbl">Phiên bản &amp; Ngưỡng duyệt</span>
+        <strong class="st-num">DB v{{ settings.version || 1 }} · {{ historyList().length }} bản</strong>
+        <small class="st-num">Ngưỡng Cấp cao: {{ (settings.seniorApprovalThreshold || 5000000) | number:'1.0-0' }}đ</small>
+      </button>
+    </section>
+
+    <!-- GROUP 1: VẬN HÀNH SÀN, THANH TOÁN & HOÀN HỦY (4 BOXES — 2x2) -->
+    <div class="st-hub-section">
+      <div class="st-hub-section-head">
+        <span class="st-hub-section-title">Vận hành Sàn, Thanh toán &amp; Chính sách</span>
+        <span class="st-hub-section-hint">Lưu phiên bản tự động trong bảng platform_system_settings (Database Table Versioning)</span>
+      </div>
+
+      <section class="st-hub-grid st-hub-grid-2">
+        <!-- Box 1: Payout, No-Show & 2-Tier Approval Policy -->
+        <button type="button" class="st-hub-box" (click)="openSection('PAYOUT_POLICY')">
+          <div class="st-hub-top">
+            <span class="st-hub-ico is-accent"><i class="fas fa-hand-holding-dollar"></i></span>
+            <span class="st-pill st-num" [class.is-ok]="settings.autoPayoutEnabled" [class.is-warn]="!settings.autoPayoutEnabled">
+              {{ settings.autoPayoutEnabled ? ('Auto ' + (settings.hostPayoutTime || '18:00')) : 'Auto-Payout Tắt' }}
+            </span>
+          </div>
+          <h6 class="st-hub-title">Chính sách Chi trả Host, No-Show &amp; Duyệt 2 cấp</h6>
+          <p class="st-hub-desc">
+            Cấu hình giờ Auto-Job chi trả tiền phòng vào Ví Host, tỷ lệ ăn chia đơn Hủy / No-Show, số ngày giữ tiền payout, đơn vị tiền tệ và ngưỡng Cấp cao phê duyệt.
+          </p>
+          <div class="st-hub-foot st-num">
+            <span>No-Show Host: <strong>{{ settings.noShowCancelHostPayoutPercent ?? 40 }}%</strong> · Giữ: <strong>{{ settings.payoutHoldDays }} ngày</strong></span>
+            <span class="st-hub-cta">Cấu hình <i class="fas fa-arrow-right st-hub-arrow"></i></span>
+          </div>
+        </button>
+
+        <!-- Box 2: Online Payment Gateways -->
+        <button type="button" class="st-hub-box" (click)="openSection('GATEWAYS')">
+          <div class="st-hub-top">
+            <span class="st-hub-ico is-success"><i class="fas fa-credit-card"></i></span>
+            <span class="st-pill is-ok st-num">{{ activeGatewaysCount() }} / 4 Đang bật</span>
+          </div>
+          <h6 class="st-hub-title">Cổng Thanh toán Trực tuyến</h6>
+          <p class="st-hub-desc">
+            Bật/tắt các phương thức thanh toán trên toàn sàn: VNPay QR &amp; ATM nội địa, Ví điện tử MoMo, ZaloPay và Thẻ Quốc tế Visa/Mastercard (Stripe).
+          </p>
+          <div class="st-hub-foot">
+            <span>{{ activeGatewayNamesLabel() }}</span>
+            <span class="st-hub-cta">Cấu hình <i class="fas fa-arrow-right st-hub-arrow"></i></span>
+          </div>
+        </button>
+
+        <!-- Box 3: Booking, Cancellation & CSKH -->
+        <button type="button" class="st-hub-box" (click)="openSection('BOOKING_SUPPORT')">
+          <div class="st-hub-top">
+            <span class="st-hub-ico is-info"><i class="fas fa-calendar-check"></i></span>
+            <span class="st-pill st-num">Hủy miễn phí {{ settings.cancellationPolicy.freeCancelHoursBeforeCheckin }}h</span>
+          </div>
+          <h6 class="st-hub-title">Quy chuẩn Đặt phòng, Hoàn hủy &amp; CSKH</h6>
+          <p class="st-hub-desc">
+            Thiết lập mốc thời gian miễn phí hủy, tỷ lệ phạt hủy muộn, tự động duyệt khách sạn mới đăng ký, hotline/email CSKH và trần chiết khấu voucher sàn.
+          </p>
+          <div class="st-hub-foot st-num">
+            <span>Trần Voucher: <strong>{{ settings.maxVoucherDiscountRate }}%</strong> · Hotline: <strong>{{ settings.supportHotline }}</strong></span>
+            <span class="st-hub-cta">Cấu hình <i class="fas fa-arrow-right st-hub-arrow"></i></span>
+          </div>
+        </button>
+
+        <!-- Box 4: Config Version History -->
+        <button type="button" class="st-hub-box" (click)="openSection('VERSIONS')">
+          <div class="st-hub-top">
+            <span class="st-hub-ico is-warn"><i class="fas fa-code-branch"></i></span>
+            <span class="st-pill is-accent st-num">Phiên bản v{{ settings.version || 1 }}</span>
+          </div>
+          <h6 class="st-hub-title">Lịch sử Phiên bản Cấu hình Sàn</h6>
+          <p class="st-hub-desc">
+            Theo dõi toàn bộ nhật ký bất biến mỗi lần thay đổi thiết lập sàn (ACTIVE Flag 1 vs INVALIDATED Flag 2) và khôi phục nhanh về cấu hình chuẩn.
+          </p>
+          <div class="st-hub-foot st-num">
+            <span>Tổng cộng: <strong>{{ historyList().length }}</strong> phiên bản trong DB</span>
+            <span class="st-hub-cta">Xem lịch sử <i class="fas fa-arrow-right st-hub-arrow"></i></span>
+          </div>
+        </button>
+      </section>
+    </div>
+
+    <!-- GROUP 2: PHÍ NỀN TẢNG, THUẾ VAT, HOA HỒNG & GÓI THUÊ BAO (3 BOXES) -->
+    <div class="st-hub-section">
+      <div class="st-hub-section-head">
+        <span class="st-hub-section-title">Phí Nền tảng, Thuế VAT, Hoa hồng &amp; Gói Thuê bao</span>
+        <span class="st-hub-section-hint">Đồng bộ 2 chiều trực tiếp với phân hệ Tài chính — dữ liệu nguồn duy nhất (Single Source of Truth)</span>
+      </div>
+
+      <section class="st-hub-grid st-hub-grid-3">
+        <!-- Box 5: Fee & Tax Matrix -->
+        <button type="button" class="st-hub-box" (click)="openSection('FEE_TAX_MATRIX')">
+          <div class="st-hub-top">
+            <span class="st-hub-ico is-accent"><i class="fas fa-table-list"></i></span>
+            <span class="st-pill is-ok st-num">{{ adminFinanceService.feeTaxConfigs().length }} danh mục</span>
+          </div>
+          <h6 class="st-hub-title">Ma trận Nguồn thu, Chi phí &amp; Thuế ON/OFF</h6>
+          <p class="st-hub-desc">
+            Bật/tắt thuế (0% hoặc X%) và cấu hình hoa hồng/phí cố định cho từng loại nguồn thu và chi phí sàn kèm công cụ mô phỏng tính phí.
+          </p>
+          <div class="st-hub-foot st-num">
+            <span>Đang chịu thuế: <strong>{{ taxedFeeConfigsCount() }}</strong> mục</span>
+            <i class="fas fa-arrow-right st-hub-arrow"></i>
+          </div>
+        </button>
+
+        <!-- Box 6: Commission & Legal Entity Tax Rules -->
+        <button type="button" class="st-hub-box" (click)="openSection('COMMISSION_TAX_RULES')">
+          <div class="st-hub-top">
+            <span class="st-hub-ico is-success"><i class="fas fa-percent"></i></span>
+            <span class="st-pill st-num">{{ adminFinanceService.commissionRules().length }} HH · {{ adminFinanceService.taxRules().length }} VAT</span>
+          </div>
+          <h6 class="st-hub-title">Hoa hồng theo Host &amp; Thuế Pháp nhân</h6>
+          <p class="st-hub-desc">
+            Thiết lập tỷ lệ hoa hồng riêng cho từng đối tác Host và quy tắc thuế VAT áp dụng theo pháp nhân (Doanh nghiệp, Hộ KD, Cá nhân).
+          </p>
+          <div class="st-hub-foot st-num">
+            <span>Mặc định: <strong>{{ settings.defaultCommissionRate }}% HH</strong> · <strong>{{ settings.vatTaxRate }}% VAT</strong></span>
+            <i class="fas fa-arrow-right st-hub-arrow"></i>
+          </div>
+        </button>
+
+        <!-- Box 7: Hotel SaaS Subscription Plans -->
+        <button type="button" class="st-hub-box" (click)="openSection('SUBSCRIPTION_PLANS')">
+          <div class="st-hub-top">
+            <span class="st-hub-ico is-info"><i class="fas fa-layer-group"></i></span>
+            <span class="st-pill is-info st-num">{{ adminFinanceService.subscriptionPlans().length }} gói SaaS</span>
+          </div>
+          <h6 class="st-hub-title">Cấu hình Gói Thuê bao Khách sạn</h6>
+          <p class="st-hub-desc">
+            Chỉnh giá tháng, giới hạn số phòng, giới hạn nhân sự cho các gói Free / Basic / Standard / Pro và đồng bộ tự động tới toàn bộ Host.
+          </p>
+          <div class="st-hub-foot st-num">
+            <span>Đang dùng: <strong>{{ adminFinanceService.subscriptionMeta().totalHosts }}</strong> Host</span>
+            <i class="fas fa-arrow-right st-hub-arrow"></i>
+          </div>
+        </button>
+      </section>
+    </div>
+
+    <!-- GROUP 3: HẠ TẦNG, AI ENGINE & TỰ ĐỘNG HÓA CỤM (2 BOXES) -->
+    <div class="st-hub-section">
+      <div class="st-hub-section-head">
+        <span class="st-hub-section-title">Hạ tầng, AI Bot &amp; Điều tiết Tài nguyên Cụm</span>
+        <span class="st-hub-section-hint">Truy cập nhanh các cấu hình lõi AI Engine và Job Service ngay tại trung tâm cấu hình</span>
+      </div>
+
+      <section class="st-hub-grid st-hub-grid-2">
+        <!-- Box 8: AI Bot & LLM Engine -->
+        <button type="button" class="st-hub-box" (click)="openSection('AI_ENGINE')">
+          <div class="st-hub-top">
+            <span class="st-hub-ico is-accent"><i class="fas fa-robot"></i></span>
+            <span class="st-pill is-info">Ollama / Gemini</span>
+          </div>
+          <h6 class="st-hub-title">Cấu hình AI Bot &amp; LLM Engine</h6>
+          <p class="st-hub-desc">
+            Chọn nhà cung cấp AI (Ollama nội bộ hoặc Google Gemini), cấu hình model, API key, temperature, max tokens, fallback và kiểm thử trực tiếp.
+          </p>
+          <div class="st-hub-foot">
+            <span>Điều khiển tập trung AI Chatbot toàn sàn</span>
+            <span class="st-hub-cta">Mở cấu hình <i class="fas fa-arrow-right st-hub-arrow"></i></span>
+          </div>
+        </button>
+
+        <!-- Box 9: Job Service & Cluster Resources -->
+        <button type="button" class="st-hub-box" (click)="openSection('JOB_SYSTEM')">
+          <div class="st-hub-top">
+            <span class="st-hub-ico is-danger"><i class="fas fa-microchip"></i></span>
+            <span class="st-pill is-accent">8 Microservices · Auto-Jobs</span>
+          </div>
+          <h6 class="st-hub-title">Cấu hình Job Service, RAM Cụm &amp; Auto-Job</h6>
+          <p class="st-hub-desc">
+            Điều tiết giới hạn RAM Min/Max cho từng microservice, bật/tắt các luồng Auto-Job định kỳ, cấu hình ngưỡng Safe-Mode và kiểm toán hệ thống.
+          </p>
+          <div class="st-hub-foot">
+            <span>Đồng bộ trực tiếp với cổng Job Service (:8085)</span>
+            <span class="st-hub-cta">Mở cấu hình <i class="fas fa-arrow-right st-hub-arrow"></i></span>
+          </div>
+        </button>
+      </section>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       SUB-PAGE 1: CHÍNH SÁCH CHI TRẢ HOST, NO-SHOW & DUYỆT 2 CẤP
+       ====================================================================== -->
+  <ng-container *ngIf="activeSection() === 'PAYOUT_POLICY'">
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Tỷ lệ Hoa hồng &amp; Thuế VAT cốt lõi (Đồng bộ Protected)</h6>
+          <div class="st-panel-sub">Hai thông số lõi này được bảo vệ chỉ đọc tại đây và đồng bộ tự động từ Ma trận Phí &amp; Thuế.</div>
+        </div>
+        <button type="button" class="st-btn st-btn-ghost st-btn-sm" (click)="openSection('FEE_TAX_MATRIX')">
+          <i class="fas fa-table-list"></i>
+          <span>Chỉnh tại Ma trận Phí &amp; Thuế</span>
+        </button>
+      </div>
+      <div class="st-panel-body">
+        <div class="st-form-grid-2">
+          <div class="st-field">
+            <label>
+              <span>Hoa hồng sàn mặc định (%)</span>
+              <span class="st-pill is-accent"><i class="fas fa-lock"></i> Protected</span>
+            </label>
+            <div class="st-num-group is-protected">
+              <span class="st-num-addon st-num-addon-left"><i class="fas fa-lock"></i></span>
+              <input type="number" [ngModel]="settings.defaultCommissionRate" disabled readonly />
+              <span class="st-num-addon">%</span>
+            </div>
+            <div class="st-hint">Đồng bộ chỉ đọc từ Ma trận Phí &amp; Quy tắc hoa hồng mặc định.</div>
+          </div>
+
+          <div class="st-field">
+            <label>
+              <span>Thuế GTGT / VAT (%)</span>
+              <span class="st-pill is-accent"><i class="fas fa-lock"></i> Protected</span>
+            </label>
+            <div class="st-num-group is-protected">
+              <span class="st-num-addon st-num-addon-left"><i class="fas fa-lock"></i></span>
+              <input type="number" [ngModel]="settings.vatTaxRate" disabled readonly />
+              <span class="st-num-addon">%</span>
+            </div>
+            <div class="st-hint">Đồng bộ chỉ đọc từ Quy tắc thuế VAT &amp; áp dụng cho đơn đặt phòng.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Lịch Chi trả Ví Host, Ăn chia No-Show &amp; Ngưỡng Phê duyệt 2 cấp</h6>
+          <div class="st-panel-sub">Áp dụng trực tiếp cho luồng Auto-Job chi trả hàng ngày và phiếu quyết toán chi quỹ sàn.</div>
+        </div>
+      </div>
+      <div class="st-panel-body">
+        <fieldset [disabled]="!canEdit" class="border-0 p-0 m-0">
+          <div class="st-form-grid-3">
+            <div class="st-field">
+              <label>Giờ Auto-Job trả tiền Host hàng ngày</label>
+              <div class="st-num-group">
+                <span class="st-num-addon st-num-addon-left"><i class="fas fa-clock"></i></span>
+                <input type="time" [(ngModel)]="settings.hostPayoutTime" />
+              </div>
+              <div class="st-hint">Trả 100% tiền sau thuế &amp; hoa hồng cho đơn khách đã nhận phòng vào Ví Host.</div>
+            </div>
+
+            <div class="st-field">
+              <label>Trả Host khi Hủy / No-Show (%)</label>
+              <div class="st-num-group">
+                <input type="number" [(ngModel)]="settings.noShowCancelHostPayoutPercent" min="0" max="100" step="1" />
+                <span class="st-num-addon">%</span>
+              </div>
+              <div class="st-hint">Tính trên tiền sau thuế VAT (không trừ hoa hồng sàn). Sàn hưởng phần còn lại ({{ 100 - (settings.noShowCancelHostPayoutPercent ?? 40) }}%).</div>
+            </div>
+
+            <div class="st-field">
+              <label>Số ngày giữ tiền Payout</label>
+              <div class="st-num-group">
+                <input type="number" [(ngModel)]="settings.payoutHoldDays" min="0" max="30" />
+                <span class="st-num-addon">ngày</span>
+              </div>
+              <div class="st-hint">Thời gian đối soát dự phòng trước khi chốt kỳ quyết toán.</div>
+            </div>
+
+            <div class="st-field">
+              <label>Đơn vị tiền tệ cơ sở</label>
+              <select [(ngModel)]="settings.currency" class="st-select">
+                <option value="VND">VND (Việt Nam Đồng)</option>
+                <option value="USD">USD (Đô la Mỹ)</option>
+              </select>
+              <div class="st-hint">Tiền tệ mặc định hiển thị trên sổ cái và báo cáo tài chính.</div>
+            </div>
+
+            <div class="st-field">
+              <label>Ngưỡng yêu cầu Cấp cao duyệt (VND)</label>
+              <div class="st-num-group">
+                <input type="number" [(ngModel)]="settings.seniorApprovalThreshold" min="0" step="500000" />
+                <span class="st-num-addon">đ</span>
+              </div>
+              <div class="st-hint">Phiếu chi từ quỹ sàn ≥ ngưỡng này cần chữ ký Cấp cao (CFO / Super Admin).</div>
+            </div>
+          </div>
+
+          <div class="st-form-grid-2 mt-3">
+            <label class="st-switch-card" for="stAutoPayoutSwitch">
+              <div>
+                <strong>Bật Auto-Job chi trả Ví điện tử Host hàng ngày</strong>
+                <span>Tự động chi trả tiền phòng cho đơn đã check-in và đơn No-Show vào lúc {{ settings.hostPayoutTime || '18:00' }}.</span>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="stAutoPayoutSwitch" [(ngModel)]="settings.autoPayoutEnabled" />
+              </div>
+            </label>
+
+            <label class="st-switch-card" for="stSeniorApprovalSwitch">
+              <div>
+                <strong>Bật quy trình duyệt 2 cấp cho phiếu chi quỹ sàn</strong>
+                <span>Kế toán lập &amp; duyệt cấp 1, Bộ phận Cấp cao phê duyệt giải ngân khi vượt ngưỡng.</span>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="stSeniorApprovalSwitch" [(ngModel)]="settings.requireSeniorApprovalForBankPayout" />
+              </div>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+      <div *ngIf="canEdit" class="st-panel-foot">
+        <span class="st-hint">Mỗi lần lưu sẽ tự động sinh phiên bản cấu hình mới (v{{ (settings.version || 1) + 1 }}) trong bảng platform_system_settings.</span>
+        <button type="button" class="st-btn st-btn-primary" [disabled]="savingSettings()" (click)="saveSettings()">
+          <i class="fas" [ngClass]="savingSettings() ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+          <span>Lưu &amp; Áp dụng Chính sách</span>
+        </button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       SUB-PAGE 2: CỔNG THANH TOÁN TRỰC TUYẾN
+       ====================================================================== -->
+  <ng-container *ngIf="activeSection() === 'GATEWAYS'">
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Cổng Thanh toán Trực tuyến ({{ activeGatewaysCount() }} / 4 đang kích hoạt)</h6>
+          <div class="st-panel-sub">Bật hoặc tắt phương thức thanh toán hiển thị cho khách hàng tại bước đặt phòng &amp; thanh toán online.</div>
+        </div>
+      </div>
+
+      <div class="st-panel-body">
+        <fieldset [disabled]="!canEdit" class="border-0 p-0 m-0">
+          <div class="st-gateway-grid">
+            <div class="st-gw-card" [class.is-on]="settings.paymentGateways.vnpay">
+              <div class="st-gw-left">
+                <span class="st-gw-ico"><i class="fas fa-building-columns"></i></span>
+                <div>
+                  <div class="st-gw-title">VNPay QR &amp; Thẻ ATM Nội địa</div>
+                  <div class="st-gw-sub">Thanh toán quét mã VietQR / VNPay qua 40+ ngân hàng nội địa</div>
+                </div>
+              </div>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" [(ngModel)]="settings.paymentGateways.vnpay" />
+              </div>
+            </div>
+
+            <div class="st-gw-card" [class.is-on]="settings.paymentGateways.momo">
+              <div class="st-gw-left">
+                <span class="st-gw-ico"><i class="fas fa-wallet"></i></span>
+                <div>
+                  <div class="st-gw-title">Ví Điện tử MoMo</div>
+                  <div class="st-gw-sub">Thanh toán tức thì qua ứng dụng ví điện tử MoMo</div>
+                </div>
+              </div>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" [(ngModel)]="settings.paymentGateways.momo" />
+              </div>
+            </div>
+
+            <div class="st-gw-card" [class.is-on]="settings.paymentGateways.zalopay">
+              <div class="st-gw-left">
+                <span class="st-gw-ico"><i class="fas fa-mobile-screen-button"></i></span>
+                <div>
+                  <div class="st-gw-title">Ví Điện tử ZaloPay</div>
+                  <div class="st-gw-sub">Thanh toán một chạm qua ZaloPay QR &amp; tài khoản liên kết</div>
+                </div>
+              </div>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" [(ngModel)]="settings.paymentGateways.zalopay" />
+              </div>
+            </div>
+
+            <div class="st-gw-card" [class.is-on]="settings.paymentGateways.stripe">
+              <div class="st-gw-left">
+                <span class="st-gw-ico"><i class="fas fa-globe"></i></span>
+                <div>
+                  <div class="st-gw-title">Thẻ Quốc tế (Visa / Mastercard - Stripe)</div>
+                  <div class="st-gw-sub">Cổng thẻ thanh toán quốc tế dành cho khách ngoại quốc</div>
+                </div>
+              </div>
+              <div class="form-check form-switch m-0">
+                <input class="form-check-input" type="checkbox" [(ngModel)]="settings.paymentGateways.stripe" />
+              </div>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+
+      <div *ngIf="canEdit" class="st-panel-foot">
+        <span class="st-hint">Trạng thái cổng thanh toán sẽ có hiệu lực ngay sau khi bấm Lưu thiết lập.</span>
+        <button type="button" class="st-btn st-btn-primary" [disabled]="savingSettings()" (click)="saveSettings()">
+          <i class="fas" [ngClass]="savingSettings() ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+          <span>Lưu Cấu hình Cổng Thanh toán</span>
+        </button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       SUB-PAGE 3: QUY CHUẨN ĐẶT PHÒNG, HOÀN HỦY & CSKH
+       ====================================================================== -->
+  <ng-container *ngIf="activeSection() === 'BOOKING_SUPPORT'">
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Quy chuẩn Đặt phòng, Hoàn hủy &amp; Phê duyệt Khách sạn</h6>
+          <div class="st-panel-sub">Áp dụng làm quy chuẩn mặc định trên toàn sàn SmartStay.</div>
+        </div>
+      </div>
+      <div class="st-panel-body">
+        <fieldset [disabled]="!canEdit" class="border-0 p-0 m-0">
+          <div class="st-form-grid-3">
+            <div class="st-field">
+              <label>Miễn phí hủy trước giờ nhận phòng</label>
+              <div class="st-num-group">
+                <input type="number" [(ngModel)]="settings.cancellationPolicy.freeCancelHoursBeforeCheckin" min="0" />
+                <span class="st-num-addon">giờ</span>
+              </div>
+              <div class="st-hint">Khách được hoàn 100% nếu hủy trước mốc thời gian này.</div>
+            </div>
+
+            <div class="st-field">
+              <label>Phí phạt khi hủy muộn</label>
+              <div class="st-num-group">
+                <input type="number" [(ngModel)]="settings.cancellationPolicy.penaltyPercentAfterDeadline" min="0" max="100" />
+                <span class="st-num-addon">%</span>
+              </div>
+              <div class="st-hint">Tỷ lệ giữ lại khi khách hủy quá hạn miễn phí.</div>
+            </div>
+
+            <div class="st-field">
+              <label>Trần chiết khấu Voucher sàn tối đa</label>
+              <div class="st-num-group">
+                <input type="number" [(ngModel)]="settings.maxVoucherDiscountRate" min="5" max="80" />
+                <span class="st-num-addon">%</span>
+              </div>
+              <div class="st-hint">Giới hạn trần để kiểm soát ngân sách khuyến mãi toàn sàn.</div>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <label class="st-switch-card" for="stAutoApproveHotelSwitch">
+              <div>
+                <strong>Tự động phê duyệt khách sạn mới đăng ký</strong>
+                <span>Nếu tắt, mọi hồ sơ khách sạn mới từ đối tác Host đều cần Admin xét duyệt trước khi hiển thị công khai.</span>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="stAutoApproveHotelSwitch" [(ngModel)]="settings.autoApproveHotelRegistration" />
+              </div>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Thông tin Liên hệ &amp; Chăm sóc Khách hàng (CSKH 24/7)</h6>
+          <div class="st-panel-sub">Hiển thị trên biên lai đặt phòng, email xác nhận và trung tâm trợ giúp khách hàng.</div>
+        </div>
+      </div>
+      <div class="st-panel-body">
+        <fieldset [disabled]="!canEdit" class="border-0 p-0 m-0">
+          <div class="st-form-grid-2">
+            <div class="st-field">
+              <label>Hotline CSKH (24/7)</label>
+              <input type="text" [(ngModel)]="settings.supportHotline" class="st-input" placeholder="1900 8899" />
+            </div>
+            <div class="st-field">
+              <label>Email Hỗ trợ &amp; Khiếu nại Sàn</label>
+              <input type="email" [(ngModel)]="settings.supportEmail" class="st-input" placeholder="support@smartstay.vn" />
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      <div *ngIf="canEdit" class="st-panel-foot">
+        <span class="st-hint">Thông tin CSKH &amp; hoàn hủy được lưu có đánh dấu phiên bản trong Database.</span>
+        <button type="button" class="st-btn st-btn-primary" [disabled]="savingSettings()" (click)="saveSettings()">
+          <i class="fas" [ngClass]="savingSettings() ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+          <span>Lưu Thiết lập Vận hành</span>
+        </button>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       SUB-PAGE 4: LỊCH SỬ PHIÊN BẢN CẤU HÌNH SÀN (DB TABLE VERSIONING)
+       ====================================================================== -->
+  <ng-container *ngIf="activeSection() === 'VERSIONS'">
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Lịch sử Phiên bản Cấu hình Sàn ({{ historyList().length }})</h6>
+          <div class="st-panel-sub">Nhật ký bất biến bảng platform_system_settings (Status Flag 1 = Đang hiệu lực, Flag 2 = Đã vô hiệu hóa).</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button *ngIf="canEdit" type="button" class="st-btn st-btn-danger-soft st-btn-sm" (click)="resetDefaults()">
+            <i class="fas fa-rotate-left"></i>
+            <span>Khôi phục mặc định</span>
+          </button>
+          <button type="button" class="st-btn st-btn-ghost st-btn-sm" (click)="loadHistory()">
+            <i class="fas fa-rotate"></i>
+            <span>Tải lại</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="st-table-wrap">
+        <table class="st-table">
+          <thead>
+            <tr>
+              <th>Phiên bản</th>
+              <th>Hoa hồng</th>
+              <th>Thuế VAT</th>
+              <th>Auto-Payout &amp; No-Show</th>
+              <th>Thời gian tạo</th>
+              <th>Thời gian vô hiệu</th>
+              <th class="text-center">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let h of paginatedHistory()">
+              <td class="font-monospace fw-bold">v{{ h.version }}</td>
+              <td class="st-num fw-bold st-text-accent">{{ h.defaultCommissionRate }}%</td>
+              <td class="st-num fw-semibold">{{ h.vatTaxRate }}%</td>
+              <td class="st-num" style="font-size: 0.77rem;">
+                {{ h.autoPayoutEnabled ? (h.hostPayoutTime || '18:00') : 'OFF' }} · Host {{ h.noShowCancelHostPayoutPercent ?? 40 }}%
+              </td>
+              <td class="st-num st-muted" style="font-size: 0.77rem;">{{ h.createdAt ? (h.createdAt | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+              <td class="st-num st-muted" style="font-size: 0.77rem;">{{ h.invalidatedAt ? (h.invalidatedAt | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+              <td class="text-center">
+                <span class="st-pill" [class.is-ok]="h.statusFlag === 1">
+                  {{ h.statusFlag === 1 ? 'ACTIVE (1)' : 'INVALIDATED (2)' }}
+                </span>
+              </td>
+            </tr>
+            <tr *ngIf="historyList().length === 0">
+              <td colspan="7">
+                <div class="st-empty">
+                  <i class="fas fa-code-branch"></i>
+                  <span>Chưa có lịch sử phiên bản cấu hình nào.</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <app-table-pagination
+        [totalItems]="historyList().length"
+        [pageIndex]="historyPageIndex()"
+        [pageSize]="historyPageSize()"
+        itemLabel="phiên bản"
+        (pageIndexChange)="historyPageIndex.set($event)"
+        (pageSizeChange)="historyPageSize.set($event); historyPageIndex.set(0)">
+      </app-table-pagination>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       SUB-PAGE 5: MA TRẬN NGUỒN THU, CHI PHÍ & THUẾ ON/OFF
+       ====================================================================== -->
+  <ng-container *ngIf="activeSection() === 'FEE_TAX_MATRIX'">
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Ma trận Nguồn thu Sàn, Chi phí &amp; Cấu hình Thuế ({{ filteredFeeTaxConfigs().length }})</h6>
+          <div class="st-panel-sub">Bật/tắt thuế ngay tại từng dòng (0% hoặc X%) · Tự động đồng bộ 2 chiều với phân hệ Tài chính.</div>
+        </div>
+        <button *ngIf="canEdit" type="button" class="st-btn st-btn-primary st-btn-sm" (click)="openFeeTaxModal()">
+          <i class="fas fa-plus"></i>
+          <span>Thêm loại tiền / chi phí</span>
+        </button>
+      </div>
+
+      <div class="st-toolbar">
+        <div class="st-search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" class="st-input" [(ngModel)]="feeTaxSearch" placeholder="Tìm mã, tên nguồn thu, chi phí, tài khoản..." />
+        </div>
+        <div class="st-seg-group">
+          <button type="button" class="st-seg-btn" [class.active]="feeTaxGroupFilter === 'ALL'" (click)="feeTaxGroupFilter = 'ALL'">
+            Tất cả ({{ adminFinanceService.feeTaxConfigs().length }})
+          </button>
+          <button type="button" class="st-seg-btn" [class.active]="feeTaxGroupFilter === 'REVENUE'" (click)="feeTaxGroupFilter = 'REVENUE'">
+            Nguồn thu sàn
+          </button>
+          <button type="button" class="st-seg-btn" [class.active]="feeTaxGroupFilter === 'COST_FEE'" (click)="feeTaxGroupFilter = 'COST_FEE'">
+            Chi phí &amp; Phí
+          </button>
+        </div>
+      </div>
+
+      <div class="st-table-wrap">
+        <table class="st-table">
+          <thead>
+            <tr>
+              <th>Danh mục &amp; Mã</th>
+              <th>Nhóm &amp; TK</th>
+              <th>Bên chịu</th>
+              <th>Hoa hồng / Phí</th>
+              <th>Thuế (ON/OFF)</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of filteredFeeTaxConfigs()">
+              <td>
+                <div class="st-cell-primary">{{ item.itemName }}</div>
+                <div class="st-cell-sub font-monospace">{{ item.itemCode }}</div>
+              </td>
+              <td>
+                <span class="st-pill" [class.is-ok]="item.itemGroup === 'REVENUE'" [class.is-warn]="item.itemGroup !== 'REVENUE'">
+                  {{ item.itemGroup === 'REVENUE' ? 'Nguồn thu' : 'Chi phí / Phí' }}
+                </span>
+                <div *ngIf="item.accountCode" class="st-cell-sub font-monospace">TK {{ item.accountCode }}</div>
+              </td>
+              <td style="font-size: 0.78rem;">{{ getPayerLabel(item.payerType) }}</td>
+              <td class="st-num" style="font-size: 0.79rem;">
+                <span *ngIf="item.commissionEnabled">{{ item.commissionRatePercent }}%</span>
+                <span *ngIf="!item.commissionEnabled && !item.fixedFeeAmount" class="st-muted">0%</span>
+                <span *ngIf="item.fixedFeeAmount > 0"> + {{ item.fixedFeeAmount | number:'1.0-0' }}đ</span>
+              </td>
+              <td>
+                <button type="button" class="st-tax-toggle st-num"
+                        [class.is-on]="item.taxEnabled"
+                        [disabled]="!canEdit || busyFeeTaxId() === item.id"
+                        (click)="toggleFeeTaxItem(item)"
+                        title="Bấm để bật/tắt áp dụng thuế cho danh mục này">
+                  <span class="st-dot"></span>
+                  <span>{{ item.taxEnabled ? (item.taxType + ' ' + item.taxRatePercent + '%') : 'Miễn thuế (0%)' }}</span>
+                </button>
+              </td>
+              <td>
+                <span class="st-pill" [class.is-ok]="item.status === 'ACTIVE'">
+                  {{ item.status === 'ACTIVE' ? 'Đang áp dụng' : 'Tạm ngưng' }}
+                </span>
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  <button *ngIf="canEdit" type="button" class="st-ico-btn" (click)="openFeeTaxModal(item)" title="Chỉnh sửa">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                  <button *ngIf="canEdit && !item.isSystemCore" type="button" class="st-ico-btn is-danger" (click)="deleteFeeTaxItem(item)" title="Xóa">
+                    <i class="fas fa-trash"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="filteredFeeTaxConfigs().length === 0">
+              <td colspan="7">
+                <div class="st-empty">
+                  <i class="fas fa-table-list"></i>
+                  <span>Chưa có cấu hình phí &amp; thuế nào khớp bộ lọc.</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Quick Live Fee & Tax Simulator -->
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Mô phỏng Tính phí &amp; Thuế Trực tiếp</h6>
+          <div class="st-panel-sub">Kiểm thử ngay công thức tính hoa hồng, phí cố định và thuế của từng loại giao dịch.</div>
+        </div>
+        <button type="button" class="st-btn st-btn-primary st-btn-sm" (click)="runFeeTaxSimulation()">
+          <i class="fas fa-calculator"></i>
+          <span>Tính thử ngay</span>
+        </button>
+      </div>
+      <div class="st-panel-body">
+        <div class="st-form-grid-3">
+          <div class="st-field">
+            <label>Loại giao dịch / Nguồn thu</label>
+            <select [(ngModel)]="simItemCode" (ngModelChange)="runFeeTaxSimulation()" class="st-select">
+              <option *ngFor="let c of adminFinanceService.feeTaxConfigs()" [value]="c.itemCode">
+                {{ c.itemName }} ({{ c.itemCode }})
+              </option>
+            </select>
+          </div>
+          <div class="st-field">
+            <label>Giá trị cơ sở (VND)</label>
+            <div class="st-num-group">
+              <input type="number" [(ngModel)]="simBaseAmount" (ngModelChange)="runFeeTaxSimulation()" min="0" step="100000" />
+              <span class="st-num-addon">đ</span>
+            </div>
+          </div>
+          <div class="st-field">
+            <label>Giảm giá / Voucher (VND)</label>
+            <div class="st-num-group">
+              <input type="number" [(ngModel)]="simDiscountAmount" (ngModelChange)="runFeeTaxSimulation()" min="0" step="50000" />
+              <span class="st-num-addon">đ</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="st-sim-grid st-num" *ngIf="simFeeTaxResult() as r">
+          <div class="st-sim-box">
+            <span>Giá trị tính phí</span>
+            <strong>{{ r.eligibleBaseAmount | number:'1.0-0' }}đ</strong>
+          </div>
+          <div class="st-sim-box">
+            <span>Hoa hồng / Phí ({{ r.commissionRatePercent }}%)</span>
+            <strong class="st-text-accent">{{ r.feeAmount | number:'1.0-0' }}đ</strong>
+          </div>
+          <div class="st-sim-box">
+            <span>Thuế {{ r.taxEnabled ? (r.taxType + ' ' + r.taxRatePercent + '%') : '0%' }}</span>
+            <strong class="st-text-warn">{{ r.taxAmount | number:'1.0-0' }}đ</strong>
+          </div>
+          <div class="st-sim-box">
+            <span>Thực nhận / Còn lại</span>
+            <strong class="st-text-success">{{ r.netRemaining | number:'1.0-0' }}đ</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       SUB-PAGE 6: HOA HỒNG THEO HOST & QUY TẮC THUẾ PHÁP NHÂN
+       ====================================================================== -->
+  <ng-container *ngIf="activeSection() === 'COMMISSION_TAX_RULES'">
+    <!-- Commission Rules Panel -->
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Quy tắc Hoa hồng Sàn &amp; Riêng theo Host ({{ adminFinanceService.commissionRules().length }})</h6>
+          <div class="st-panel-sub">Quy tắc không gắn Host ID sẽ là mức mặc định toàn sàn và tự động đồng bộ sang platform_system_settings.</div>
+        </div>
+        <button *ngIf="canEdit" type="button" class="st-btn st-btn-primary st-btn-sm" (click)="openCommissionModal()">
+          <i class="fas fa-plus"></i>
+          <span>Thêm quy tắc hoa hồng</span>
+        </button>
+      </div>
+
+      <div class="st-table-wrap">
+        <table class="st-table">
+          <thead>
+            <tr>
+              <th>Tên quy tắc</th>
+              <th>Áp dụng</th>
+              <th>Loại tính</th>
+              <th>Tỷ lệ / Phí cố định</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let r of adminFinanceService.commissionRules()">
+              <td class="st-cell-primary">{{ r.name }}</td>
+              <td style="font-size: 0.78rem;">{{ r.hostId ? ('Host #' + r.hostId) : 'Mặc định toàn sàn' }}</td>
+              <td style="font-size: 0.78rem;">{{ r.commissionType }}</td>
+              <td class="st-num fw-bold st-text-accent">
+                {{ r.ratePercent }}%
+                <span *ngIf="r.fixedFee" class="st-muted"> + {{ r.fixedFee | number:'1.0-0' }}đ</span>
+              </td>
+              <td>
+                <span class="st-pill" [class.is-ok]="r.status === 'ACTIVE'">
+                  {{ r.status === 'ACTIVE' ? 'Đang áp dụng' : 'Tạm ngưng' }}
+                </span>
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1" *ngIf="canEdit">
+                  <button type="button" class="st-ico-btn" (click)="openCommissionModal(r)" title="Sửa"><i class="fas fa-pen"></i></button>
+                  <button type="button" class="st-ico-btn is-danger" (click)="deleteCommissionRule(r)" title="Xóa"><i class="fas fa-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="adminFinanceService.commissionRules().length === 0">
+              <td colspan="6"><div class="st-empty"><i class="fas fa-percent"></i><span>Chưa có quy tắc hoa hồng nào.</span></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tax Rules Panel -->
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Quy tắc Thuế VAT theo Pháp nhân ({{ adminFinanceService.taxRules().length }})</h6>
+          <div class="st-panel-sub">Cấu hình thuế suất, cơ chế bao gồm/chưa gồm thuế và khấu trừ tại nguồn theo từng loại pháp nhân Host.</div>
+        </div>
+        <button *ngIf="canEdit" type="button" class="st-btn st-btn-primary st-btn-sm" (click)="openTaxModal()">
+          <i class="fas fa-plus"></i>
+          <span>Thêm quy tắc thuế</span>
+        </button>
+      </div>
+
+      <div class="st-table-wrap">
+        <table class="st-table">
+          <thead>
+            <tr>
+              <th>Loại thuế</th>
+              <th>Phạm vi dịch vụ</th>
+              <th>Pháp nhân áp dụng</th>
+              <th>Thuế suất</th>
+              <th>Cơ chế</th>
+              <th>Trạng thái</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of adminFinanceService.taxRules()">
+              <td class="st-cell-primary">{{ t.taxType }}</td>
+              <td style="font-size: 0.78rem;">{{ getServiceScopeLabel(t.applicableService) }}</td>
+              <td style="font-size: 0.78rem;">{{ getEntityTypeLabel(t.entityType) }}</td>
+              <td class="st-num fw-bold st-text-success">{{ t.ratePercent }}%</td>
+              <td style="font-size: 0.76rem;">
+                {{ t.isInclusive ? 'Đã bao gồm trong giá' : 'Cộng thêm vào hóa đơn' }}
+                <span *ngIf="t.withholdingRequired" class="st-pill is-warn ms-1">Khấu trừ tại nguồn</span>
+              </td>
+              <td>
+                <span class="st-pill" [class.is-ok]="t.status === 'ACTIVE'">
+                  {{ t.status === 'ACTIVE' ? 'Đang áp dụng' : 'Tạm ngưng' }}
+                </span>
+              </td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1" *ngIf="canEdit">
+                  <button type="button" class="st-ico-btn" (click)="openTaxModal(t)" title="Sửa"><i class="fas fa-pen"></i></button>
+                  <button type="button" class="st-ico-btn is-danger" (click)="deleteTaxRule(t)" title="Xóa"><i class="fas fa-trash"></i></button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="adminFinanceService.taxRules().length === 0">
+              <td colspan="7"><div class="st-empty"><i class="fas fa-receipt"></i><span>Chưa có quy tắc thuế nào.</span></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       SUB-PAGE 7: CẤU HÌNH GÓI THUÊ BAO KHÁCH SẠN (SAAS)
+       ====================================================================== -->
+  <ng-container *ngIf="activeSection() === 'SUBSCRIPTION_PLANS'">
+    <div class="st-panel">
+      <div class="st-panel-head">
+        <div>
+          <h6 class="st-panel-title">Danh mục Gói Thuê bao Khách sạn ({{ adminFinanceService.subscriptionPlans().length }} gói)</h6>
+          <div class="st-panel-sub">Quản lý giá tháng, hạn mức phòng và hạn mức nhân sự cho từng gói SaaS của Host.</div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button *ngIf="canEdit" type="button" class="st-btn st-btn-ghost st-btn-sm"
+                  [disabled]="syncingHosts()" (click)="syncHostsWithPlans()">
+            <i class="fas" [ngClass]="syncingHosts() ? 'fa-spinner fa-spin' : 'fa-arrows-rotate'"></i>
+            <span>Đồng bộ Host với gói</span>
+          </button>
+          <button *ngIf="canEdit" type="button" class="st-btn st-btn-primary st-btn-sm" (click)="openPlanModal()">
+            <i class="fas fa-plus"></i>
+            <span>Thêm gói mới</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="st-plans-grid">
+        <div class="st-plan-card" *ngFor="let plan of adminFinanceService.subscriptionPlans()">
+          <div class="st-plan-top">
+            <h6 class="st-plan-name">{{ plan.name }}</h6>
+            <span class="st-pill" [class.is-ok]="plan.status === 'ACTIVE'">{{ plan.planCode }}</span>
+          </div>
+          <div class="st-plan-price st-num">
+            {{ plan.monthlyPrice === 0 ? 'Miễn phí' : ((plan.monthlyPrice | number:'1.0-0') + 'đ') }}
+            <span *ngIf="plan.monthlyPrice > 0">/tháng</span>
+          </div>
+          <div class="st-plan-limits st-num">
+            <span><i class="fas fa-bed me-1"></i>Tối đa {{ plan.maxRooms ?? 'Không giới hạn' }} phòng</span>
+            <span><i class="fas fa-users me-1"></i>Tối đa {{ plan.maxStaff ?? 'Không giới hạn' }} nhân sự</span>
+          </div>
+          <p class="st-plan-feat">{{ plan.features || 'Đầy đủ tính năng vận hành khách sạn SmartStay.' }}</p>
+          <div class="d-flex justify-content-end pt-2" style="border-top: 1px solid var(--st-border);" *ngIf="canEdit">
+            <button type="button" class="st-btn st-btn-ghost st-btn-sm" (click)="openPlanModal(plan)">
+              <i class="fas fa-pen"></i>
+              <span>Chỉnh sửa gói</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       SUB-PAGE 8: AI BOT & LLM ENGINE (EMBEDDED LIVE COMPONENT)
+       ====================================================================== -->
+  <ng-container *ngIf="activeSection() === 'AI_ENGINE'">
+    <app-admin-ai-engine [canEdit]="canEdit"></app-admin-ai-engine>
+  </ng-container>
+
+  <!-- ======================================================================
+       SUB-PAGE 9: JOB SERVICE, RAM CỤM & AUTO-JOB (EMBEDDED LIVE COMPONENT)
+       ====================================================================== -->
+  <ng-container *ngIf="activeSection() === 'JOB_SYSTEM'">
+    <app-admin-job-service [canEdit]="canEdit"></app-admin-job-service>
+  </ng-container>
+</div>
+
+<!-- ======================================================================
+     MODAL 1: THÊM / SỬA LOẠI TIỀN, CHI PHÍ & THUẾ (FEE_TAX_CONFIG)
+     ====================================================================== -->
+<div class="st-modal-backdrop" *ngIf="showFeeTaxModal()" (click)="showFeeTaxModal.set(false)">
+  <div class="st-modal-dialog" (click)="$event.stopPropagation()">
+    <div class="st-modal-head">
+      <h6>{{ editingFeeTax().id ? 'Chỉnh sửa Danh mục Phí & Thuế' : 'Thêm Danh mục Nguồn thu / Chi phí mới' }}</h6>
+      <button type="button" class="st-ico-btn" (click)="showFeeTaxModal.set(false)"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="st-modal-body">
+      <div class="st-form-grid-2">
+        <div class="st-field">
+          <label>Mã danh mục *</label>
+          <input type="text" class="st-input font-monospace" [(ngModel)]="editingFeeTax().itemCode" [disabled]="!!editingFeeTax().isSystemCore" placeholder="VD: VIP_UPGRADE_FEE" />
+        </div>
+        <div class="st-field">
+          <label>Tên hiển thị *</label>
+          <input type="text" class="st-input" [(ngModel)]="editingFeeTax().itemName" placeholder="VD: Phí nâng hạng phòng VIP" />
+        </div>
+        <div class="st-field">
+          <label>Nhóm hạch toán</label>
+          <select class="st-select" [(ngModel)]="editingFeeTax().itemGroup">
+            <option value="REVENUE">Nguồn thu sàn (REVENUE)</option>
+            <option value="COST_FEE">Chi phí &amp; Phí (COST_FEE)</option>
+          </select>
+        </div>
+        <div class="st-field">
+          <label>Bên chịu phí</label>
+          <select class="st-select" [(ngModel)]="editingFeeTax().payerType">
+            <option value="CUSTOMER">Khách hàng (CUSTOMER)</option>
+            <option value="HOST">Đối tác Host (HOST)</option>
+            <option value="PLATFORM">Sàn chịu (PLATFORM)</option>
+            <option value="SHARED">Chia sẻ (SHARED)</option>
+          </select>
+        </div>
+        <div class="st-field">
+          <label>Tỷ lệ hoa hồng / phí (%)</label>
+          <input type="number" class="st-input" [(ngModel)]="editingFeeTax().commissionRatePercent" min="0" max="100" step="0.5" />
+        </div>
+        <div class="st-field">
+          <label>Phí cố định (VND)</label>
+          <input type="number" class="st-input" [(ngModel)]="editingFeeTax().fixedFeeAmount" min="0" step="1000" />
+        </div>
+        <div class="st-field">
+          <label>Loại thuế</label>
+          <select class="st-select" [(ngModel)]="editingFeeTax().taxType">
+            <option value="VAT">VAT</option>
+            <option value="NONE">NONE (Miễn thuế)</option>
+            <option value="CIT">CIT</option>
+            <option value="PIT">PIT</option>
+            <option value="WHT">WHT</option>
+            <option value="CUSTOM">CUSTOM</option>
+          </select>
+        </div>
+        <div class="st-field">
+          <label>Thuế suất (%)</label>
+          <input type="number" class="st-input" [(ngModel)]="editingFeeTax().taxRatePercent" min="0" max="100" step="0.5" />
+        </div>
+      </div>
+
+      <div class="st-form-grid-2">
+        <label class="st-switch-card">
+          <div><strong>Áp dụng hoa hồng / phí %</strong></div>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" [(ngModel)]="editingFeeTax().commissionEnabled" />
+          </div>
+        </label>
+        <label class="st-switch-card">
+          <div><strong>Bật tính thuế</strong></div>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" [(ngModel)]="editingFeeTax().taxEnabled" />
+          </div>
+        </label>
+      </div>
+
+      <div class="st-field">
+        <label>Ghi chú / Mô tả</label>
+        <textarea rows="2" class="st-input" [(ngModel)]="editingFeeTax().description" placeholder="Mô tả cách áp dụng cho danh mục này..."></textarea>
+      </div>
+    </div>
+    <div class="st-modal-foot">
+      <button type="button" class="st-btn st-btn-ghost" (click)="showFeeTaxModal.set(false)">Hủy</button>
+      <button type="button" class="st-btn st-btn-primary" (click)="saveFeeTaxModal()">Lưu cấu hình</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================
+     MODAL 2: THÊM / SỬA QUY TẮC HOA HỒNG
+     ====================================================================== -->
+<div class="st-modal-backdrop" *ngIf="showCommissionModal()" (click)="showCommissionModal.set(false)">
+  <div class="st-modal-dialog" (click)="$event.stopPropagation()">
+    <div class="st-modal-head">
+      <h6>{{ editingCommission().id ? 'Chỉnh sửa Quy tắc Hoa hồng' : 'Thêm Quy tắc Hoa hồng mới' }}</h6>
+      <button type="button" class="st-ico-btn" (click)="showCommissionModal.set(false)"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="st-modal-body">
+      <div class="st-form-grid-2">
+        <div class="st-field">
+          <label>Tên quy tắc *</label>
+          <input type="text" class="st-input" [(ngModel)]="editingCommission().name" placeholder="VD: Hoa hồng mặc định toàn sàn" />
+        </div>
+        <div class="st-field">
+          <label>Host ID (để trống = toàn sàn)</label>
+          <input type="text" class="st-input" [(ngModel)]="editingCommission().hostId" placeholder="VD: 2" />
+        </div>
+        <div class="st-field">
+          <label>Loại hoa hồng</label>
+          <select class="st-select" [(ngModel)]="editingCommission().commissionType">
+            <option value="PERCENTAGE">Phần trăm (%)</option>
+            <option value="FIXED">Phí cố định</option>
+            <option value="TIERED">Bậc thang</option>
+          </select>
+        </div>
+        <div class="st-field">
+          <label>Tỷ lệ hoa hồng (%)</label>
+          <input type="number" class="st-input" [(ngModel)]="editingCommission().ratePercent" min="0" max="50" step="0.5" />
+        </div>
+        <div class="st-field">
+          <label>Phí cố định kèm theo (VND)</label>
+          <input type="number" class="st-input" [(ngModel)]="editingCommission().fixedFee" min="0" step="1000" />
+        </div>
+        <div class="st-field">
+          <label>Trạng thái</label>
+          <select class="st-select" [(ngModel)]="editingCommission().status">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="INACTIVE">INACTIVE</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="st-modal-foot">
+      <button type="button" class="st-btn st-btn-ghost" (click)="showCommissionModal.set(false)">Hủy</button>
+      <button type="button" class="st-btn st-btn-primary" (click)="saveCommissionModal()">Lưu quy tắc</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================
+     MODAL 3: THÊM / SỬA QUY TẮC THUẾ VAT
+     ====================================================================== -->
+<div class="st-modal-backdrop" *ngIf="showTaxModal()" (click)="showTaxModal.set(false)">
+  <div class="st-modal-dialog" (click)="$event.stopPropagation()">
+    <div class="st-modal-head">
+      <h6>{{ editingTax().id ? 'Chỉnh sửa Quy tắc Thuế VAT' : 'Thêm Quy tắc Thuế VAT mới' }}</h6>
+      <button type="button" class="st-ico-btn" (click)="showTaxModal.set(false)"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="st-modal-body">
+      <div class="st-form-grid-2">
+        <div class="st-field">
+          <label>Loại thuế *</label>
+          <input type="text" class="st-input" [(ngModel)]="editingTax().taxType" placeholder="VAT" />
+        </div>
+        <div class="st-field">
+          <label>Thuế suất (%)</label>
+          <input type="number" class="st-input" [(ngModel)]="editingTax().ratePercent" min="0" max="50" step="0.5" />
+        </div>
+        <div class="st-field">
+          <label>Phạm vi dịch vụ</label>
+          <select class="st-select" [(ngModel)]="editingTax().applicableService">
+            <option value="PLATFORM_COMMISSION">Hoa hồng sàn</option>
+            <option value="ROOM_SERVICE">Dịch vụ lưu trú</option>
+            <option value="SUBSCRIPTION">Gói thuê bao KS</option>
+            <option value="ALL">Tất cả dịch vụ</option>
+          </select>
+        </div>
+        <div class="st-field">
+          <label>Pháp nhân áp dụng</label>
+          <select class="st-select" [(ngModel)]="editingTax().entityType">
+            <option value="ALL">Tất cả pháp nhân</option>
+            <option value="COMPANY">Doanh nghiệp (Công ty)</option>
+            <option value="HOUSEHOLD">Hộ kinh doanh</option>
+            <option value="INDIVIDUAL">Cá nhân cho thuê</option>
+          </select>
+        </div>
+        <div class="st-field">
+          <label>Trạng thái</label>
+          <select class="st-select" [(ngModel)]="editingTax().status">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="INACTIVE">INACTIVE</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="st-form-grid-2">
+        <label class="st-switch-card">
+          <div><strong>Đã bao gồm trong giá</strong></div>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" [(ngModel)]="editingTax().isInclusive" />
+          </div>
+        </label>
+        <label class="st-switch-card">
+          <div><strong>Khấu trừ tại nguồn</strong></div>
+          <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" [(ngModel)]="editingTax().withholdingRequired" />
+          </div>
+        </label>
+      </div>
+    </div>
+    <div class="st-modal-foot">
+      <button type="button" class="st-btn st-btn-ghost" (click)="showTaxModal.set(false)">Hủy</button>
+      <button type="button" class="st-btn st-btn-primary" (click)="saveTaxModal()">Lưu quy tắc thuế</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================
+     MODAL 4: THÊM / SỬA GÓI THUÊ BAO KHÁCH SẠN
+     ====================================================================== -->
+<div class="st-modal-backdrop" *ngIf="showPlanModal()" (click)="showPlanModal.set(false)">
+  <div class="st-modal-dialog" (click)="$event.stopPropagation()">
+    <div class="st-modal-head">
+      <h6>{{ editingPlan().id ? 'Chỉnh sửa Gói Thuê bao Khách sạn' : 'Thêm Gói Thuê bao mới' }}</h6>
+      <button type="button" class="st-ico-btn" (click)="showPlanModal.set(false)"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="st-modal-body">
+      <div class="st-form-grid-2">
+        <div class="st-field">
+          <label>Mã gói *</label>
+          <input type="text" class="st-input font-monospace" [(ngModel)]="editingPlan().planCode" [disabled]="!!editingPlan().id" placeholder="VD: BASIC" />
+        </div>
+        <div class="st-field">
+          <label>Tên gói *</label>
+          <input type="text" class="st-input" [(ngModel)]="editingPlan().name" placeholder="VD: Gói Cơ bản (Basic)" />
+        </div>
+        <div class="st-field">
+          <label>Giá mỗi tháng (VND)</label>
+          <input type="number" class="st-input" [(ngModel)]="editingPlan().monthlyPrice" min="0" step="50000" />
+        </div>
+        <div class="st-field">
+          <label>Trạng thái</label>
+          <select class="st-select" [(ngModel)]="editingPlan().status">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="INACTIVE">INACTIVE</option>
+          </select>
+        </div>
+        <div class="st-field">
+          <label>Hạn mức số phòng</label>
+          <input type="number" class="st-input" [(ngModel)]="editingPlan().maxRooms" min="1" />
+        </div>
+        <div class="st-field">
+          <label>Hạn mức nhân sự</label>
+          <input type="number" class="st-input" [(ngModel)]="editingPlan().maxStaff" min="1" />
+        </div>
+      </div>
+
+      <div class="st-field">
+        <label>Mô tả tính năng gói</label>
+        <textarea rows="3" class="st-input" [(ngModel)]="editingPlan().features" placeholder="Các quyền lợi & tính năng của gói..."></textarea>
+      </div>
+    </div>
+    <div class="st-modal-foot">
+      <button type="button" class="st-btn st-btn-ghost" (click)="showPlanModal.set(false)">Hủy</button>
+      <button type="button" class="st-btn st-btn-primary" (click)="savePlanModal()">Lưu gói thuê bao</button>
+    </div>
+  </div>
+</div>

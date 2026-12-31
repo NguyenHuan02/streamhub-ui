@@ -1,0 +1,110 @@
+<div class="reg-step-fade w-100" [formGroup]="state.registerForm">
+  <!-- Step Heading -->
+  <div class="reg-step-head mb-4">
+    <h3 class="reg-step-title mb-1">
+      {{ state.accountType() === 'AGENT' ? 'Thông tin người đại diện' : 'Thông tin tài khoản cá nhân' }}
+    </h3>
+    <p class="reg-step-sub mb-0">
+      {{ state.accountType() === 'AGENT'
+        ? 'Thiết lập tài khoản quản trị viên để truy cập cổng Agent Portal sau khi hồ sơ cơ sở được phê duyệt.'
+        : 'Nhập thông tin cá nhân để tạo tài khoản và đặt phòng ngay trên SmartStay.' }}
+    </p>
+  </div>
+
+  <!-- Name -->
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6">
+      <label class="reg-label">Họ &amp; Tên đệm <span class="reg-req">*</span></label>
+      <input type="text" class="reg-input" formControlName="lastName" placeholder="VD: Nguyễn Văn"
+        [class.is-invalid]="isFieldInvalid('lastName') || state.getFieldError('lastName')">
+      <div class="reg-field-err" *ngIf="state.getFieldError('lastName')">
+        <i class="fas fa-circle-exclamation"></i> {{ state.getFieldError('lastName') }}
+      </div>
+    </div>
+
+    <div class="col-sm-6">
+      <label class="reg-label">Tên <span class="reg-req">*</span></label>
+      <input type="text" class="reg-input" formControlName="firstName" placeholder="VD: Hoàng Long"
+        [class.is-invalid]="isFieldInvalid('firstName') || state.getFieldError('firstName')">
+      <div class="reg-field-err" *ngIf="state.getFieldError('firstName')">
+        <i class="fas fa-circle-exclamation"></i> {{ state.getFieldError('firstName') }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact -->
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6">
+      <label class="reg-label">Số điện thoại liên hệ <span class="reg-req">*</span></label>
+      <input type="tel" class="reg-input" formControlName="phoneNumber" placeholder="VD: 0901234567"
+        [class.is-invalid]="isFieldInvalid('phoneNumber') || state.getFieldError('phoneNumber')">
+      <div class="reg-field-err" *ngIf="state.getFieldError('phoneNumber')">
+        <i class="fas fa-circle-exclamation"></i> {{ state.getFieldError('phoneNumber') }}
+      </div>
+    </div>
+
+    <div class="col-sm-6">
+      <label class="reg-label">Email nhận thông báo <span class="reg-req">*</span></label>
+      <input type="email" class="reg-input" formControlName="email"
+        [placeholder]="state.accountType() === 'AGENT' ? 'host@hotel.vn' : 'user@gmail.com'"
+        [class.is-invalid]="isFieldInvalid('email') || state.getFieldError('email')">
+      <div class="reg-field-err" *ngIf="state.getFieldError('email')">
+        <i class="fas fa-circle-exclamation"></i> {{ state.getFieldError('email') }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Credentials -->
+  <div class="row g-3 mb-3">
+    <div class="col-sm-6">
+      <label class="reg-label">Tên đăng nhập (Username) <span class="reg-req">*</span></label>
+      <div class="reg-input-wrap">
+        <span class="reg-input-prefix">&#64;</span>
+        <input type="text" class="reg-input reg-input-has-prefix" formControlName="username"
+          [placeholder]="state.accountType() === 'AGENT' ? 'host_muongthanh' : 'nguyenvana'"
+          [class.is-invalid]="isFieldInvalid('username') || state.getFieldError('username')">
+      </div>
+      <div class="reg-field-err" *ngIf="state.getFieldError('username')">
+        <i class="fas fa-circle-exclamation"></i> {{ state.getFieldError('username') }}
+      </div>
+    </div>
+
+    <div class="col-sm-6">
+      <label class="reg-label">Mật khẩu tài khoản <span class="reg-req">*</span></label>
+      <div class="reg-input-wrap">
+        <input [type]="state.showPassword() ? 'text' : 'password'" class="reg-input reg-input-has-suffix"
+          formControlName="password" placeholder="Tối thiểu 6 ký tự..."
+          [class.is-invalid]="isFieldInvalid('password') || state.getFieldError('password')">
+        <button type="button" class="reg-pwd-eye" (click)="togglePasswordVisibility()" tabindex="-1" title="Hiện / Ẩn mật khẩu">
+          <i class="far" [ngClass]="state.showPassword() ? 'fa-eye-slash' : 'fa-eye'"></i>
+        </button>
+      </div>
+      <div class="reg-field-err" *ngIf="state.getFieldError('password')">
+        <i class="fas fa-circle-exclamation"></i> {{ state.getFieldError('password') }}
+      </div>
+
+      <!-- Password Strength -->
+      <div class="mt-2" *ngIf="state.registerForm.get('password')?.value">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span class="reg-hint">Độ mạnh mật khẩu</span>
+          <span class="reg-hint fw-semibold" [style.color]="getPasswordStrength().color">{{ getPasswordStrength().label }}</span>
+        </div>
+        <div class="reg-strength-track">
+          <div class="reg-strength-fill" [style.width]="getPasswordStrength().width" [style.background-color]="getPasswordStrength().color"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 1 Actions -->
+  <div class="reg-actions-bar justify-content-end">
+    <button *ngIf="state.accountType() === 'AGENT'" type="button" class="reg-btn-primary" (click)="goToNextStep()">
+      <span>Tiếp tục: Thông tin cơ sở</span>
+      <i class="fas fa-arrow-right"></i>
+    </button>
+    <button *ngIf="state.accountType() === 'USER'" type="button" class="reg-btn-primary" [disabled]="state.isLoading()" (click)="goToNextStep()">
+      <i class="fas" [ngClass]="state.isLoading() ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+      <span>{{ state.isLoading() ? 'Đang khởi tạo...' : 'Hoàn tất đăng ký' }}</span>
+    </button>
+  </div>
+</div>

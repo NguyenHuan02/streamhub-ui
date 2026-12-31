@@ -1,0 +1,430 @@
+<div class="rt-page">
+
+  <!-- ================================================================
+       1. TOP EXECUTIVE HEADER BAR
+       ================================================================ -->
+  <div class="rt-topbar">
+    <div class="rt-title-block">
+      <div class="rt-eyebrow">
+        <i class="fas fa-layer-group"></i>
+        <span>MASTER DATA HẠNG PHÒNG</span>
+      </div>
+      <h2 class="rt-heading">Quản Lý Hạng Phòng</h2>
+      <p class="rt-subheading">
+        Thiết lập hạng phòng chuẩn, đơn giá cơ bản, chính sách thuế VAT và đồng bộ đăng bán trực tiếp lên sàn SmartStay OTA.
+      </p>
+    </div>
+
+    <div class="rt-top-actions">
+      <button
+        *ngIf="hasPermission('ROOM_TYPE_CREATE')"
+        type="button"
+        class="rt-btn rt-btn-primary"
+        (click)="onOpenRoomTypeBatch.emit()">
+        <i class="fas fa-plus"></i>
+        <span>Tạo hạng phòng mới</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       2. 4 MONOCHROME KPI TILES
+       ================================================================ -->
+  <div class="rt-kpi-grid">
+    <div class="rt-kpi-card">
+      <div class="rt-kpi-ico"><i class="fas fa-layer-group"></i></div>
+      <div class="rt-kpi-meta">
+        <span class="rt-kpi-label">Tổng Hạng Phòng</span>
+        <strong class="rt-kpi-val">{{ totalScopedCount() }}</strong>
+        <span class="rt-kpi-sub">đang cấu hình trong phạm vi chọn</span>
+      </div>
+    </div>
+
+    <div class="rt-kpi-card">
+      <div class="rt-kpi-ico"><i class="fas fa-coins"></i></div>
+      <div class="rt-kpi-meta">
+        <span class="rt-kpi-label">Giá Cơ Bản Trung Bình</span>
+        <strong class="rt-kpi-val">{{ averagePrice() | number }}<small>đ</small></strong>
+        <span class="rt-kpi-sub">mức giá niêm yết trung bình / đêm</span>
+      </div>
+    </div>
+
+    <div class="rt-kpi-card">
+      <div class="rt-kpi-ico"><i class="fas fa-globe"></i></div>
+      <div class="rt-kpi-meta">
+        <span class="rt-kpi-label">Đang Bán Sàn OTA</span>
+        <strong class="rt-kpi-val">{{ listedOnlineCount() }}<small>/{{ totalScopedCount() }}</small></strong>
+        <span class="rt-kpi-sub">
+          <ng-container *ngIf="pausedOtaCount() > 0">{{ pausedOtaCount() }} tạm ẩn · </ng-container>
+          {{ unlistedOtaCount() }} chưa đăng bán
+        </span>
+      </div>
+    </div>
+
+    <div class="rt-kpi-card">
+      <div class="rt-kpi-ico"><i class="fas fa-percent"></i></div>
+      <div class="rt-kpi-meta">
+        <span class="rt-kpi-label">Thuế &amp; Phí Sàn OTA</span>
+        <strong class="rt-kpi-val">{{ vatRate || 10 }}% <small>VAT</small></strong>
+        <span class="rt-kpi-sub">Phí hoa hồng sàn mặc định: {{ commissionRate || 10 }}%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       3. UNIFIED SEARCH, FILTER, SORT & VIEW TOOLBAR
+       ================================================================ -->
+  <div class="rt-toolbar">
+    <div class="rt-toolbar-left">
+      <div class="rt-search-box">
+        <i class="fas fa-magnifying-glass"></i>
+        <input
+          type="text"
+          placeholder="Tìm tên hạng phòng, mã hạng, cơ sở..."
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)" />
+        <button *ngIf="searchQuery()" type="button" class="rt-search-clear" (click)="searchQuery.set('')" aria-label="Xóa tìm kiếm">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="rt-filter-pills">
+        <button type="button" class="rt-pill" [class.active]="filterMode() === 'ALL'" (click)="filterMode.set('ALL')">
+          Tất cả <span class="rt-pill-num">{{ totalScopedCount() }}</span>
+        </button>
+        <button type="button" class="rt-pill" [class.active]="filterMode() === 'OTA_LIVE'" (click)="filterMode.set('OTA_LIVE')">
+          Đang bán OTA <span class="rt-pill-num">{{ listedOnlineCount() }}</span>
+        </button>
+        <button type="button" class="rt-pill" [class.active]="filterMode() === 'OTA_UNLISTED'" (click)="filterMode.set('OTA_UNLISTED')">
+          Chưa / Tạm ẩn <span class="rt-pill-num">{{ totalScopedCount() - listedOnlineCount() }}</span>
+        </button>
+        <button type="button" class="rt-pill" [class.active]="filterMode() === 'PROMO'" (click)="filterMode.set('PROMO')">
+          Có ưu đãi <span class="rt-pill-num" *ngIf="promoCount() > 0">{{ promoCount() }}</span>
+        </button>
+        <button type="button" class="rt-pill" [class.active]="filterMode() === 'VAT_IN'" (click)="filterMode.set('VAT_IN')">
+          Đã gồm VAT
+        </button>
+        <button type="button" class="rt-pill" [class.active]="filterMode() === 'VAT_EX'" (click)="filterMode.set('VAT_EX')">
+          Chưa gồm VAT
+        </button>
+      </div>
+    </div>
+
+    <div class="rt-toolbar-right">
+      <select class="rt-select" [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)" aria-label="Sắp xếp hạng phòng">
+        <option value="DEFAULT">Sắp xếp: Mặc định</option>
+        <option value="PRICE_ASC">Giá: Thấp → Cao</option>
+        <option value="PRICE_DESC">Giá: Cao → Thấp</option>
+        <option value="AREA_DESC">Diện tích: Lớn nhất</option>
+      </select>
+
+      <div class="rt-view-toggle" role="group" aria-label="Chế độ hiển thị">
+        <button type="button" [class.active]="viewMode() === 'GRID'" (click)="viewMode.set('GRID')" title="Dạng thẻ lưới">
+          <i class="fas fa-grip"></i>
+        </button>
+        <button type="button" [class.active]="viewMode() === 'LIST'" (click)="viewMode.set('LIST')" title="Dạng danh sách">
+          <i class="fas fa-list"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       4. EMPTY STATE
+       ================================================================ -->
+  <div *ngIf="getFilteredRoomTypes().length === 0" class="rt-empty">
+    <div class="rt-empty-ico">
+      <i class="fas fa-bed"></i>
+    </div>
+    <h4>{{ totalScopedCount() === 0 ? 'Chưa có hạng phòng nào' : 'Không tìm thấy hạng phòng phù hợp' }}</h4>
+    <p>
+      {{ totalScopedCount() === 0
+        ? 'Hãy tạo hạng phòng master đầu tiên để thiết lập sơ đồ phòng vật lý và đăng bán trên sàn SmartStay OTA.'
+        : 'Thử thay đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc để xem toàn bộ hạng phòng.' }}
+    </p>
+    <div class="rt-empty-actions">
+      <button *ngIf="totalScopedCount() > 0" type="button" class="rt-btn rt-btn-ghost" (click)="resetFilters()">
+        Đặt lại bộ lọc
+      </button>
+      <button *ngIf="hasPermission('ROOM_TYPE_CREATE')" type="button" class="rt-btn rt-btn-primary" (click)="onOpenRoomTypeBatch.emit()">
+        <i class="fas fa-plus"></i>
+        <span>Tạo hạng phòng mới</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       5A. EDGE-TO-EDGE FULL-BLEED CARD GRID (ZERO EXCESS OUTER PADDING)
+       ================================================================ -->
+  <div *ngIf="getFilteredRoomTypes().length > 0 && viewMode() === 'GRID'" class="rt-grid">
+    <article *ngFor="let rt of getFilteredRoomTypes()" class="rt-card">
+      <!-- Edge-to-Edge Cover Photo -->
+      <div class="rt-media">
+        <div class="rt-media-fallback">
+          <i class="fas fa-bed"></i>
+          <span>{{ rt.name }}</span>
+        </div>
+        <img
+          *ngIf="rt.imageUrl"
+          [src]="rt.imageUrl"
+          [alt]="rt.name"
+          class="rt-media-img"
+          (error)="onImageError($event)" />
+
+        <!-- Subtle Floating Badges -->
+        <div class="rt-media-top">
+          <span
+            class="rt-ota-chip"
+            [class.is-live]="getOtaStatus(rt) === 'LIVE'"
+            [class.is-paused]="getOtaStatus(rt) === 'PAUSED'">
+            <span class="rt-ota-dot"></span>
+            {{ getOtaStatus(rt) === 'LIVE' ? 'Đang bán OTA' : (getOtaStatus(rt) === 'PAUSED' ? 'Tạm ẩn OTA' : 'Chưa mở bán') }}
+          </span>
+          <span class="rt-area-chip">
+            <i class="fas fa-ruler-combined"></i>
+            {{ rt.areaSquareMeter ? rt.areaSquareMeter + ' m²' : 'Tiêu chuẩn' }}
+          </span>
+        </div>
+
+        <ng-container *ngIf="getPromoInfo(rt) as promo">
+          <span *ngIf="promo.hasDiscount" class="rt-promo-chip">
+            <i class="fas fa-tag"></i> -{{ promo.discountPercent }}%
+          </span>
+        </ng-container>
+      </div>
+
+      <!-- Compact, Balanced Card Body -->
+      <div class="rt-body">
+        <div class="rt-card-head">
+          <h3 class="rt-card-title" [title]="rt.name">{{ rt.name }}</h3>
+          <div class="rt-card-prop">
+            <i class="fas fa-building"></i>
+            <span>{{ getPropertyName(rt.propertyId) }}</span>
+          </div>
+        </div>
+
+        <!-- Clean Specs Row -->
+        <div class="rt-specs">
+          <span class="rt-spec-item">
+            <i class="fas fa-user-group"></i>
+            {{ rt.maxOccupants || 2 }} khách
+          </span>
+          <span class="rt-spec-sep">·</span>
+          <span class="rt-spec-item">
+            <i class="fas fa-circle-check"></i>
+            {{ amenityList(rt).length }} tiện ích
+          </span>
+          <span class="rt-spec-sep">·</span>
+          <span class="rt-spec-item">
+            Phí sàn {{ commissionRate || 10 }}%
+          </span>
+        </div>
+
+        <!-- Tax Status Line -->
+        <div class="rt-tax-line" [class.is-inclusive]="rt.vatInclusive !== false">
+          <i class="fas" [ngClass]="rt.vatInclusive !== false ? 'fa-circle-check' : 'fa-circle-info'"></i>
+          <span>
+            {{ rt.vatInclusive !== false
+              ? 'Giá đã bao gồm VAT (' + (vatRate || 10) + '%)'
+              : 'Giá chưa gồm VAT (+' + (vatRate || 10) + '% khi xuất hóa đơn)' }}
+          </span>
+        </div>
+
+        <!-- Price & Actions Footer -->
+        <div class="rt-footer">
+          <div class="rt-price-block">
+            <span class="rt-price-lbl">Giá cơ bản / đêm</span>
+            <ng-container *ngIf="getPromoInfo(rt) as promo">
+              <div *ngIf="promo.hasDiscount" class="rt-price-old-row">
+                <del>{{ rt.basePrice | number }}đ</del>
+                <span *ngIf="promo.voucherCode" class="rt-voucher-tag">{{ promo.voucherCode }}</span>
+              </div>
+              <div class="rt-price-val">
+                {{ (promo.hasDiscount ? promo.discountedPrice : rt.basePrice) | number }}<small>đ</small>
+              </div>
+            </ng-container>
+          </div>
+
+          <div class="rt-card-actions">
+            <ng-container *ngIf="hasPermission('ROOM_MARKETPLACE_POST')">
+              <ng-container *ngIf="getOtaListing(rt) as listing; else notListedAction">
+                <button
+                  *ngIf="listing.isListedOnline"
+                  type="button"
+                  class="rt-btn-ota is-live"
+                  title="Hạng phòng đang mở bán trên sàn SmartStay OTA — bấm để chỉnh sửa tin đăng"
+                  (click)="onEditMarketplaceListing.emit(listing)">
+                  <i class="fas fa-circle-check"></i>
+                  <span>Quản lý OTA</span>
+                </button>
+                <button
+                  *ngIf="!listing.isListedOnline"
+                  type="button"
+                  class="rt-btn-ota is-paused"
+                  title="Tin đăng đang tạm ẩn — bấm để mở bán lại ngay"
+                  (click)="onToggleMarketplaceListing.emit(listing)">
+                  <i class="fas fa-play"></i>
+                  <span>Mở bán lại</span>
+                </button>
+              </ng-container>
+              <ng-template #notListedAction>
+                <button
+                  type="button"
+                  class="rt-btn-ota"
+                  title="Đăng bán hạng phòng này lên sàn SmartStay OTA"
+                  (click)="onOpenPostMarketplace.emit(rt)">
+                  <i class="fas fa-cloud-arrow-up"></i>
+                  <span>Bán OTA</span>
+                </button>
+              </ng-template>
+            </ng-container>
+            <button
+              *ngIf="hasPermission('ROOM_TYPE_EDIT')"
+              type="button"
+              class="rt-icon-btn"
+              title="Chỉnh sửa hạng phòng"
+              (click)="onEditRoomType.emit(rt)">
+              <i class="fas fa-pen"></i>
+            </button>
+            <button
+              *ngIf="hasPermission('ROOM_TYPE_DELETE')"
+              type="button"
+              class="rt-icon-btn rt-icon-btn-danger"
+              title="Xóa hạng phòng"
+              (click)="deleteRoomType(rt)">
+              <i class="fas fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+
+  <!-- ================================================================
+       5B. COMPACT LIST / TABLE VIEW
+       ================================================================ -->
+  <div *ngIf="getFilteredRoomTypes().length > 0 && viewMode() === 'LIST'" class="rt-table-card">
+    <div class="rt-table-wrap">
+      <table class="rt-table">
+        <thead>
+          <tr>
+            <th>Hạng phòng</th>
+            <th>Trạng thái sàn</th>
+            <th>Thông số</th>
+            <th>Thuế &amp; Phí sàn</th>
+            <th class="text-end">Giá cơ bản / đêm</th>
+            <th class="text-end">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let rt of getFilteredRoomTypes()">
+            <td>
+              <div class="rt-list-room">
+                <div class="rt-list-thumb">
+                  <i class="fas fa-bed"></i>
+                  <img *ngIf="rt.imageUrl" [src]="rt.imageUrl" [alt]="rt.name" (error)="onImageError($event)" />
+                </div>
+                <div class="rt-list-info">
+                  <div class="rt-list-name">
+                    {{ rt.name }}
+                    <span *ngIf="rt.code" class="rt-list-code">{{ rt.code }}</span>
+                  </div>
+                  <div class="rt-list-prop">
+                    <i class="fas fa-building"></i> {{ getPropertyName(rt.propertyId) }}
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <span
+                class="rt-ota-status-pill"
+                [class.is-live]="getOtaStatus(rt) === 'LIVE'"
+                [class.is-paused]="getOtaStatus(rt) === 'PAUSED'">
+                <span class="rt-ota-dot"></span>
+                {{ getOtaStatus(rt) === 'LIVE' ? 'Đang bán OTA' : (getOtaStatus(rt) === 'PAUSED' ? 'Tạm ẩn OTA' : 'Chưa mở bán') }}
+              </span>
+            </td>
+            <td>
+              <div class="rt-list-specs">
+                <span>{{ rt.areaSquareMeter ? rt.areaSquareMeter + ' m²' : 'N/A' }}</span>
+                <span>·</span>
+                <span>{{ rt.maxOccupants || 2 }} khách</span>
+                <span>·</span>
+                <span>{{ amenityList(rt).length }} tiện ích</span>
+              </div>
+            </td>
+            <td>
+              <div class="rt-list-tax">
+                <span class="rt-tax-pill" [class.is-inclusive]="rt.vatInclusive !== false">
+                  {{ rt.vatInclusive !== false ? 'Gồm VAT ' + (vatRate || 10) + '%' : '+' + (vatRate || 10) + '% VAT' }}
+                </span>
+                <span class="rt-fee-lbl">Phí sàn {{ commissionRate || 10 }}%</span>
+              </div>
+            </td>
+            <td class="text-end">
+              <ng-container *ngIf="getPromoInfo(rt) as promo">
+                <div *ngIf="promo.hasDiscount" class="rt-list-old">
+                  <del>{{ rt.basePrice | number }}đ</del>
+                  <span class="rt-list-disc">-{{ promo.discountPercent }}%</span>
+                </div>
+                <div class="rt-list-price">
+                  {{ (promo.hasDiscount ? promo.discountedPrice : rt.basePrice) | number }}đ
+                </div>
+              </ng-container>
+            </td>
+            <td class="text-end">
+              <div class="rt-card-actions justify-content-end">
+                <ng-container *ngIf="hasPermission('ROOM_MARKETPLACE_POST')">
+                  <ng-container *ngIf="getOtaListing(rt) as listing; else notListedRowAction">
+                    <button
+                      *ngIf="listing.isListedOnline"
+                      type="button"
+                      class="rt-btn-ota is-live"
+                      (click)="onEditMarketplaceListing.emit(listing)">
+                      <i class="fas fa-circle-check"></i>
+                      <span>Quản lý OTA</span>
+                    </button>
+                    <button
+                      *ngIf="!listing.isListedOnline"
+                      type="button"
+                      class="rt-btn-ota is-paused"
+                      (click)="onToggleMarketplaceListing.emit(listing)">
+                      <i class="fas fa-play"></i>
+                      <span>Mở bán lại</span>
+                    </button>
+                  </ng-container>
+                  <ng-template #notListedRowAction>
+                    <button
+                      type="button"
+                      class="rt-btn-ota"
+                      (click)="onOpenPostMarketplace.emit(rt)">
+                      <i class="fas fa-cloud-arrow-up"></i>
+                      <span>Bán OTA</span>
+                    </button>
+                  </ng-template>
+                </ng-container>
+                <button
+                  *ngIf="hasPermission('ROOM_TYPE_EDIT')"
+                  type="button"
+                  class="rt-icon-btn"
+                  title="Chỉnh sửa"
+                  (click)="onEditRoomType.emit(rt)">
+                  <i class="fas fa-pen"></i>
+                </button>
+                <button
+                  *ngIf="hasPermission('ROOM_TYPE_DELETE')"
+                  type="button"
+                  class="rt-icon-btn rt-icon-btn-danger"
+                  title="Xóa"
+                  (click)="deleteRoomType(rt)">
+                  <i class="fas fa-trash-can"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

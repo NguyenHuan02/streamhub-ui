@@ -1,0 +1,445 @@
+<div class="rtm-backdrop" *ngIf="isOpen" (click)="onClose.emit()">
+  <div class="rtm-dialog" (click)="$event.stopPropagation()">
+
+    <!-- ================================================================
+         1. CLEAN MODAL HEADER
+         ================================================================ -->
+    <header class="rtm-header">
+      <div class="rtm-head-left">
+        <span class="rtm-head-ico">
+          <i class="fas fa-layer-group"></i>
+        </span>
+        <div class="rtm-head-text">
+          <h5 class="rtm-title">{{ isEditMode ? 'Chỉnh sửa hạng phòng' : 'Tạo hạng phòng mới' }}</h5>
+          <p class="rtm-sub">
+            {{ isEditMode
+              ? 'Cập nhật thông tin Master Data, chính sách giá VAT và hình ảnh đồng bộ sàn OTA.'
+              : 'Thiết lập Master Data hạng phòng để quản lý sơ đồ phòng và mở bán trên SmartStay OTA.' }}
+          </p>
+        </div>
+      </div>
+      <button type="button" class="rtm-close" (click)="onClose.emit()" aria-label="Đóng">
+        <i class="fas fa-xmark"></i>
+      </button>
+    </header>
+
+    <!-- ================================================================
+         2. COMPACT 3-STEP SEGMENTED STEPPER
+         ================================================================ -->
+    <nav class="rtm-stepper" aria-label="Các bước cấu hình hạng phòng">
+      <button
+        type="button"
+        class="rtm-step"
+        [class.is-active]="currentStep === 1"
+        [class.is-done]="currentStep > 1"
+        (click)="goToStep(1)">
+        <span class="rtm-step-num">
+          <i *ngIf="currentStep > 1" class="fas fa-check"></i>
+          <span *ngIf="currentStep <= 1">1</span>
+        </span>
+        <span class="rtm-step-lbl">Thông tin &amp; Giá</span>
+      </button>
+
+      <span class="rtm-step-sep"></span>
+
+      <button
+        type="button"
+        class="rtm-step"
+        [class.is-active]="currentStep === 2"
+        [class.is-done]="currentStep > 2"
+        [disabled]="!canGoToStep(2)"
+        (click)="goToStep(2)">
+        <span class="rtm-step-num">
+          <i *ngIf="currentStep > 2" class="fas fa-check"></i>
+          <span *ngIf="currentStep <= 2">2</span>
+        </span>
+        <span class="rtm-step-lbl">Tiện ích phòng</span>
+        <span class="rtm-step-badge" *ngIf="getSelectedCount() > 0">{{ getSelectedCount() }}</span>
+      </button>
+
+      <span class="rtm-step-sep"></span>
+
+      <button
+        type="button"
+        class="rtm-step"
+        [class.is-active]="currentStep === 3"
+        [disabled]="!canGoToStep(3)"
+        (click)="goToStep(3)">
+        <span class="rtm-step-num">3</span>
+        <span class="rtm-step-lbl">Hình ảnh &amp; Video</span>
+        <span class="rtm-step-badge is-ok" *ngIf="form.imageUrl"><i class="fas fa-check"></i></span>
+      </button>
+    </nav>
+
+    <!-- ================================================================
+         3. SCROLLABLE STEP BODY
+         ================================================================ -->
+    <div class="rtm-body">
+
+      <!-- ==================== STEP 1: THÔNG TIN & GIÁ ==================== -->
+      <div *ngIf="currentStep === 1" class="rtm-section">
+        <!-- Core Info Card -->
+        <div class="rtm-card">
+          <div class="rtm-card-head">
+            <span class="rtm-card-title">Thông tin cơ bản</span>
+            <span class="rtm-req-note"><span class="rtm-req">*</span> Bắt buộc</span>
+          </div>
+
+          <div class="rtm-form-grid">
+            <div class="rtm-field">
+              <label class="rtm-label">Thuộc cơ sở <span class="rtm-req">*</span></label>
+              <div class="rtm-input-wrap is-disabled">
+                <i class="fas fa-building"></i>
+                <select [(ngModel)]="form.propertyId" required disabled>
+                  <option value="" disabled>-- Chọn Khách sạn / Homestay --</option>
+                  <option *ngFor="let p of properties" [value]="p.id">{{ p.name }}</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="rtm-field">
+              <label class="rtm-label">Tên hạng phòng <span class="rtm-req">*</span></label>
+              <div class="rtm-input-wrap">
+                <i class="fas fa-bed"></i>
+                <input
+                  type="text"
+                  [(ngModel)]="form.name"
+                  placeholder="VD: Deluxe King Hướng Biển"
+                  required />
+              </div>
+            </div>
+          </div>
+
+          <div class="rtm-form-grid-3">
+            <div class="rtm-field">
+              <label class="rtm-label">Giá gốc niêm yết / đêm <span class="rtm-req">*</span></label>
+              <div class="rtm-input-wrap rtm-price-wrap">
+                <i class="fas fa-coins"></i>
+                <input
+                  type="text"
+                  class="rtm-price-input"
+                  [value]="getFormattedPrice()"
+                  (input)="onPriceInput($event)"
+                  placeholder="850,000"
+                  required />
+                <span class="rtm-unit-suffix">VNĐ</span>
+              </div>
+            </div>
+
+            <div class="rtm-field">
+              <label class="rtm-label">Diện tích</label>
+              <div class="rtm-input-wrap">
+                <i class="fas fa-ruler-combined"></i>
+                <input
+                  type="number"
+                  class="rtm-num-input"
+                  [(ngModel)]="form.areaSquareMeter"
+                  placeholder="35" />
+                <span class="rtm-unit-suffix">m²</span>
+              </div>
+            </div>
+
+            <div class="rtm-field">
+              <label class="rtm-label">Sức chứa tối đa</label>
+              <div class="rtm-input-wrap">
+                <i class="fas fa-user-group"></i>
+                <input
+                  type="number"
+                  class="rtm-num-input"
+                  [(ngModel)]="form.maxOccupants"
+                  placeholder="2" />
+                <span class="rtm-unit-suffix">khách</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="rtm-field">
+            <label class="rtm-label">Mô tả chi tiết hạng phòng</label>
+            <textarea
+              class="rtm-textarea"
+              [(ngModel)]="form.description"
+              rows="3"
+              placeholder="Giới thiệu không gian, tầm nhìn, loại giường và điểm nổi bật để thu hút du khách..."></textarea>
+          </div>
+        </div>
+
+        <!-- Platform Tax & Commission Card -->
+        <div class="rtm-card">
+          <div class="rtm-card-head">
+            <span class="rtm-card-title">Chính sách thuế VAT &amp; hoa hồng sàn</span>
+            <div class="rtm-rate-pills">
+              <span class="rtm-rate-pill"><i class="fas fa-lock"></i> Phí sàn {{ commissionRate || 10 }}%</span>
+              <span class="rtm-rate-pill"><i class="fas fa-lock"></i> VAT {{ vatRate || 10 }}%</span>
+            </div>
+          </div>
+
+          <!-- Clean 2-Option VAT Mode Selector -->
+          <div class="rtm-vat-choices">
+            <button
+              type="button"
+              class="rtm-vat-card"
+              [class.is-selected]="form.vatInclusive"
+              (click)="form.vatInclusive = true">
+              <div class="rtm-vat-card-top">
+                <span class="rtm-radio-dot"></span>
+                <strong>Giá đã bao gồm VAT ({{ vatRate || 10 }}%)</strong>
+                <span class="rtm-tag-sm">Inclusive</span>
+              </div>
+              <p>Giá niêm yết là số tiền cuối cùng khách trả. VAT được khấu trừ trực tiếp từ giá phòng.</p>
+            </button>
+
+            <button
+              type="button"
+              class="rtm-vat-card"
+              [class.is-selected]="!form.vatInclusive"
+              (click)="form.vatInclusive = false">
+              <div class="rtm-vat-card-top">
+                <span class="rtm-radio-dot"></span>
+                <strong>Giá chưa gồm VAT (+{{ vatRate || 10 }}%)</strong>
+                <span class="rtm-tag-sm">Exclusive</span>
+              </div>
+              <p>Hệ thống tự động cộng thêm +{{ vatRate || 10 }}% VAT vào tổng hóa đơn khi khách thanh toán.</p>
+            </button>
+          </div>
+
+          <!-- Live 4-Column Payout Simulation -->
+          <div class="rtm-sim-box" *ngIf="form.basePrice">
+            <div class="rtm-sim-head">
+              <i class="fas fa-calculator"></i>
+              <span>Dự tính dòng tiền 1 đêm phòng (giá gốc {{ form.basePrice | number }}đ)</span>
+            </div>
+            <div class="rtm-sim-grid">
+              <div class="rtm-sim-item">
+                <span class="rtm-sim-lbl">Khách thanh toán</span>
+                <strong class="rtm-sim-val">{{ getCustomerPayAmount() | number }}đ</strong>
+              </div>
+              <div class="rtm-sim-item">
+                <span class="rtm-sim-lbl">Thuế VAT ({{ vatRate || 10 }}%)</span>
+                <strong class="rtm-sim-val">
+                  {{ form.vatInclusive ? (getVatAmount() | number) + 'đ (gồm)' : '+' + (getVatAmount() | number) + 'đ' }}
+                </strong>
+              </div>
+              <div class="rtm-sim-item">
+                <span class="rtm-sim-lbl">Phí sàn ({{ commissionRate || 10 }}%)</span>
+                <strong class="rtm-sim-val is-deduct">-{{ getCommissionAmount() | number }}đ</strong>
+              </div>
+              <div class="rtm-sim-item">
+                <span class="rtm-sim-lbl">Chủ cơ sở thực nhận</span>
+                <strong class="rtm-sim-val is-net">{{ getHostReceivableAmount() | number }}đ</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 2: TIỆN ÍCH PHÒNG ==================== -->
+      <div *ngIf="currentStep === 2" class="rtm-section">
+        <div class="rtm-card">
+          <div class="rtm-am-toolbar">
+            <div>
+              <div class="rtm-card-title">Trang bị &amp; tiện ích trong phòng</div>
+              <div class="rtm-card-sub">Chọn các tiện ích đi kèm để khách dễ dàng so sánh giữa các hạng phòng.</div>
+            </div>
+
+            <div class="rtm-am-controls">
+              <div class="rtm-mini-search" *ngIf="getAmenitiesList().length > 0">
+                <i class="fas fa-magnifying-glass"></i>
+                <input
+                  type="text"
+                  [(ngModel)]="amenitySearch"
+                  placeholder="Tìm tiện ích..." />
+              </div>
+              <span class="rtm-count-pill">{{ getSelectedCount() }}/{{ getAmenitiesList().length }} đã chọn</span>
+              <button *ngIf="getAmenitiesList().length > 0" type="button" class="rtm-link-btn" (click)="selectAllAmenities()">Chọn hết</button>
+              <button *ngIf="getSelectedCount() > 0" type="button" class="rtm-link-btn" (click)="clearAllAmenities()">Bỏ hết</button>
+            </div>
+          </div>
+
+          <div class="rtm-am-grid" *ngIf="getFilteredAmenitiesList().length > 0">
+            <button
+              type="button"
+              *ngFor="let am of getFilteredAmenitiesList()"
+              class="rtm-am-tile"
+              [class.is-selected]="isAmenitySelected(am.name)"
+              (click)="toggleAmenity(am.name)">
+              <span class="rtm-am-tile-ico">
+                <i class="fas" [ngClass]="getAmenityIcon(am.name, am.icon)"></i>
+              </span>
+              <span class="rtm-am-tile-name" [title]="am.name">{{ am.name }}</span>
+              <span class="rtm-am-tile-check">
+                <i class="fas" [ngClass]="isAmenitySelected(am.name) ? 'fa-check' : 'fa-plus'"></i>
+              </span>
+            </button>
+          </div>
+
+          <div class="rtm-empty" *ngIf="getAmenitiesList().length === 0">
+            <span class="rtm-empty-ico"><i class="fas fa-sliders"></i></span>
+            <h6>Cơ sở lưu trú chưa có danh mục tiện ích</h6>
+            <p>Hãy thiết lập tiện ích trong mục <strong>Menu &amp; Tiện ích</strong> trước khi gán cho hạng phòng.</p>
+          </div>
+
+          <div class="rtm-empty" *ngIf="getAmenitiesList().length > 0 && getFilteredAmenitiesList().length === 0">
+            <span class="rtm-empty-ico"><i class="fas fa-magnifying-glass"></i></span>
+            <h6>Không tìm thấy tiện ích khớp "{{ amenitySearch }}"</h6>
+            <button type="button" class="rtm-link-btn" (click)="amenitySearch = ''">Xóa từ khóa</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 3: HÌNH ẢNH & VIDEO ==================== -->
+      <div *ngIf="currentStep === 3" class="rtm-section">
+        <div class="rtm-media-layout">
+
+          <!-- Left: Cover Photo -->
+          <div class="rtm-card">
+            <div class="rtm-card-head">
+              <span class="rtm-card-title">Ảnh bìa đại diện <span class="rtm-req">*</span></span>
+              <span class="rtm-card-sub">Tỷ lệ chuẩn 16:9</span>
+            </div>
+
+            <input type="file" #coverInput (change)="onCoverFileSelected($event)" accept="image/*" class="d-none" />
+
+            <div *ngIf="!form.imageUrl" class="rtm-upload-zone rtm-upload-cover" (click)="coverInput.click()">
+              <span class="rtm-upload-ico">
+                <i class="fas" [ngClass]="isUploadingCover ? 'fa-spinner fa-spin' : 'fa-image'"></i>
+              </span>
+              <strong>{{ isUploadingCover ? 'Đang tải ảnh lên...' : 'Chọn ảnh bìa hạng phòng' }}</strong>
+              <span>Hỗ trợ JPG, PNG, WEBP · Hiển thị nổi bật trên sàn OTA</span>
+            </div>
+
+            <div *ngIf="form.imageUrl" class="rtm-cover-preview">
+              <img [src]="form.imageUrl" alt="Ảnh bìa hạng phòng" />
+              <div class="rtm-cover-overlay">
+                <span class="rtm-cover-tag">Ảnh bìa chính</span>
+                <div class="rtm-cover-btns">
+                  <button type="button" class="rtm-overlay-btn" (click)="coverInput.click()" title="Đổi ảnh bìa">
+                    <i class="fas fa-arrows-rotate"></i>
+                    <span>Đổi ảnh</span>
+                  </button>
+                  <button type="button" class="rtm-overlay-btn is-danger" (click)="form.imageUrl = ''" title="Xóa ảnh bìa">
+                    <i class="fas fa-trash-can"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Video + Gallery -->
+          <div class="rtm-media-right">
+            <!-- Video Tour -->
+            <div class="rtm-card">
+              <div class="rtm-card-head">
+                <span class="rtm-card-title">Video trải nghiệm (Tuỳ chọn)</span>
+                <span class="rtm-card-sub">MP4 / MOV</span>
+              </div>
+
+              <input type="file" #videoInput (change)="onVideoFileSelected($event)" accept="video/*" class="d-none" />
+
+              <div class="rtm-video-row">
+                <button type="button" class="rtm-upload-zone rtm-upload-video" (click)="videoInput.click()">
+                  <i class="fas" [ngClass]="isUploadingVideo ? 'fa-spinner fa-spin' : 'fa-video'"></i>
+                  <span>{{ isUploadingVideo ? 'Đang tải...' : (form.videoUrl ? 'Đổi video' : 'Chọn video') }}</span>
+                </button>
+
+                <div *ngIf="form.videoUrl" class="rtm-video-preview">
+                  <video [src]="form.videoUrl" muted autoplay loop></video>
+                  <button type="button" class="rtm-thumb-del" (click)="form.videoUrl = ''" title="Xóa video">
+                    <i class="fas fa-xmark"></i>
+                  </button>
+                </div>
+
+                <div *ngIf="!form.videoUrl" class="rtm-video-hint">
+                  Thêm video ngắn quay toàn cảnh phòng giúp tăng tỷ lệ đặt phòng trên sàn SmartStay.
+                </div>
+              </div>
+            </div>
+
+            <!-- Photo Gallery -->
+            <div class="rtm-card">
+              <div class="rtm-card-head">
+                <span class="rtm-card-title">Bộ sưu tập ảnh phòng</span>
+                <span class="rtm-count-pill">{{ getGalleryArray().length }} ảnh</span>
+              </div>
+
+              <input type="file" #galleryInput (change)="onGalleryFilesSelected($event)" multiple accept="image/*" class="d-none" />
+
+              <div class="rtm-gallery-grid">
+                <button type="button" class="rtm-upload-zone rtm-gallery-add" (click)="galleryInput.click()">
+                  <i class="fas" [ngClass]="isUploadingGallery ? 'fa-spinner fa-spin' : 'fa-plus'"></i>
+                  <span>Thêm ảnh</span>
+                </button>
+
+                <div *ngFor="let img of getGalleryArray(); let i = index" class="rtm-gallery-thumb">
+                  <img [src]="img" [alt]="'Ảnh phòng ' + (i + 1)" />
+                  <button type="button" class="rtm-thumb-del" (click)="removeGalleryImage(i)" title="Xóa ảnh">
+                    <i class="fas fa-xmark"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ================================================================
+         4. STICKY MODAL FOOTER
+         ================================================================ -->
+    <footer class="rtm-footer">
+      <div class="rtm-footer-left">
+        <button
+          *ngIf="currentStep > 1"
+          type="button"
+          class="rtm-btn rtm-btn-ghost"
+          (click)="prevStep()"
+          [disabled]="isSubmitting">
+          <i class="fas fa-arrow-left"></i>
+          <span>Quay lại</span>
+        </button>
+        <button
+          *ngIf="currentStep === 1"
+          type="button"
+          class="rtm-btn rtm-btn-ghost"
+          (click)="onClose.emit()">
+          Hủy bỏ
+        </button>
+      </div>
+
+      <div class="rtm-footer-right">
+        <!-- Quick Save in Edit Mode from Step 1 or 2 -->
+        <button
+          *ngIf="isEditMode && currentStep < 3 && form.imageUrl"
+          type="button"
+          class="rtm-btn rtm-btn-soft"
+          (click)="submitForm()"
+          [disabled]="isSubmitting || !canGoToStep(2)">
+          <i class="fas" [ngClass]="isSubmitting ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+          <span>{{ isSubmitting ? 'Đang lưu...' : 'Lưu thay đổi' }}</span>
+        </button>
+
+        <button
+          *ngIf="currentStep < 3"
+          type="button"
+          class="rtm-btn rtm-btn-primary"
+          (click)="nextStep()"
+          [disabled]="!canGoToStep(currentStep + 1)">
+          <span>Tiếp tục</span>
+          <i class="fas fa-arrow-right"></i>
+        </button>
+
+        <button
+          *ngIf="currentStep === 3"
+          type="button"
+          class="rtm-btn rtm-btn-primary"
+          (click)="submitForm()"
+          [disabled]="isSubmitting || !form.imageUrl">
+          <i class="fas" [ngClass]="isSubmitting ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+          <span>{{ isSubmitting ? 'Đang lưu...' : (isEditMode ? 'Cập nhật & Lưu' : 'Hoàn tất & Lưu') }}</span>
+        </button>
+      </div>
+    </footer>
+
+  </div>
+</div>

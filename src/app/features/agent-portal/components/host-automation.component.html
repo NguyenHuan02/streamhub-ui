@@ -1,0 +1,692 @@
+<div class="auto-page">
+
+  <!-- =================================================================
+       TOP BAR: SEGMENTED NAVIGATION + LIVE AUTO-SAVE STATUS & CTA
+       ================================================================= -->
+  <div class="auto-topbar">
+    <div class="auto-seg-tabs" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="auto-seg-btn"
+        [class.active]="activeSubTab() === 'CONFIG'"
+        (click)="activeSubTab.set('CONFIG')">
+        <i class="fas fa-sliders"></i>
+        <span>Cấu hình Auto-Job &amp; Giờ phòng</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="auto-seg-btn"
+        [class.active]="activeSubTab() === 'AUDIT_HISTORY'"
+        (click)="hasDirtyChanges() ? saveConfig(false) : null; activeSubTab.set('AUDIT_HISTORY'); loadAuditLogs()">
+        <i class="fas fa-clock-rotate-left"></i>
+        <span>Lịch sử thay đổi</span>
+        <span class="auto-seg-count">{{ auditLogs().length }}</span>
+      </button>
+    </div>
+
+    <div class="auto-topbar-right">
+      <span *ngIf="activeSubTab() === 'CONFIG' && isSavingConfig()" class="auto-save-pill saving">
+        <i class="fas fa-spinner fa-spin"></i>
+        <span>Đang lưu tự động...</span>
+      </span>
+
+      <span *ngIf="activeSubTab() === 'CONFIG' && !isSavingConfig() && !hasDirtyChanges() && lastSavedAt()" class="auto-save-pill saved">
+        <span class="auto-dot auto-dot-success"></span>
+        <span>Đã đồng bộ · {{ lastSavedAt() | date:'HH:mm:ss' }}</span>
+      </span>
+
+      <button
+        *ngIf="activeSubTab() === 'CONFIG'"
+        type="button"
+        class="auto-btn-primary"
+        [disabled]="isSavingConfig()"
+        (click)="saveConfig(true)">
+        <i class="fas" [ngClass]="isSavingConfig() ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+        <span>{{ isSavingConfig() ? 'Đang lưu...' : 'Lưu cấu hình' }}</span>
+      </button>
+
+      <button
+        *ngIf="activeSubTab() === 'AUDIT_HISTORY'"
+        type="button"
+        class="auto-btn-secondary"
+        (click)="loadAuditLogs()">
+        <i class="fas fa-rotate" [class.fa-spin]="isLoadingLogs()"></i>
+        <span>Làm mới</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       KPI SUMMARY STRIP (4 CALM ENTERPRISE METRIC TILES)
+       ================================================================= -->
+  <div class="auto-kpi-grid">
+    <div class="auto-kpi-card">
+      <div class="auto-kpi-ico"><i class="fas fa-clock"></i></div>
+      <div class="auto-kpi-body">
+        <div class="auto-kpi-label">Khung giờ chuẩn</div>
+        <div class="auto-kpi-value">{{ config().defaultCheckInTime }} → {{ config().defaultCheckOutTime }}</div>
+        <div class="auto-kpi-sub">Nhận phòng · Trả phòng</div>
+      </div>
+    </div>
+
+    <div class="auto-kpi-card">
+      <div class="auto-kpi-ico"><i class="fas fa-user-clock"></i></div>
+      <div class="auto-kpi-body">
+        <div class="auto-kpi-label">Auto hủy No-Show</div>
+        <div class="auto-kpi-value">
+          <span class="auto-dot" [ngClass]="config().autoCancelNoShowEnabled ? 'auto-dot-success' : 'auto-dot-muted'"></span>
+          <span>{{ config().autoCancelNoShowEnabled ? ('Bật · +' + config().lateCheckInGraceMinutes + 'p') : 'Đang tắt' }}</span>
+        </div>
+        <div class="auto-kpi-sub">Tự động nhả phòng về Trống</div>
+      </div>
+    </div>
+
+    <div class="auto-kpi-card">
+      <div class="auto-kpi-ico"><i class="fas fa-broom"></i></div>
+      <div class="auto-kpi-body">
+        <div class="auto-kpi-label">Quá giờ Check-out</div>
+        <div class="auto-kpi-value">
+          <span class="auto-dot" [ngClass]="config().autoCheckoutEnabled ? 'auto-dot-indigo' : 'auto-dot-muted'"></span>
+          <span>{{ config().autoCheckoutEnabled ? ('Bật · +' + config().lateCheckOutGraceMinutes + 'p') : 'Đang tắt' }}</span>
+        </div>
+        <div class="auto-kpi-sub">
+          {{ config().lateCheckOutAction === 'AUTO_CHECKOUT_AND_CLEANING' ? 'Tự trả phòng & dọn dẹp' : 'Chỉ cảnh báo Lễ tân' }}
+        </div>
+      </div>
+    </div>
+
+    <div class="auto-kpi-card">
+      <div class="auto-kpi-ico"><i class="fas fa-shield-halved"></i></div>
+      <div class="auto-kpi-body">
+        <div class="auto-kpi-label">Nhật ký vận hành</div>
+        <div class="auto-kpi-value">{{ auditLogs().length }} bản ghi</div>
+        <div class="auto-kpi-sub">Auto-Job: {{ systemJobCount() }} · Nhân sự: {{ staffActionCount() }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       SUB-TAB 1: CẤU HÌNH AUTO-JOB & GIỜ CHECK-IN / CHECK-OUT
+       ================================================================= -->
+  <ng-container *ngIf="activeSubTab() === 'CONFIG'">
+
+    <!-- SECTION 1: KHUNG GIỜ TIÊU CHUẨN & GIỮ CHỖ CHƯA CỌC -->
+    <section class="auto-panel">
+      <div class="auto-panel-head">
+        <div class="auto-panel-head-left">
+          <div class="auto-section-ico"><i class="fas fa-calendar-day"></i></div>
+          <div>
+            <h5 class="auto-panel-title">
+              Khung giờ tiêu chuẩn &amp; Giữ chỗ · <span class="auto-accent-text">{{ propertyName || 'Cơ sở hiện tại' }}</span>
+            </h5>
+            <p class="auto-panel-desc">
+              Hiển thị trực tiếp trên trang đặt phòng của khách và làm mốc chuẩn cho các luồng quét tự động.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="auto-triple-grid">
+        <!-- Check-in -->
+        <div class="auto-field-card">
+          <div class="auto-field-top">
+            <span class="auto-field-label">Giờ nhận phòng chuẩn</span>
+            <span class="auto-tag">Check-in</span>
+          </div>
+          <input
+            type="time"
+            class="auto-time-input"
+            [ngModel]="config().defaultCheckInTime"
+            (ngModelChange)="updateConfigField('defaultCheckInTime', $event)" />
+          <div class="auto-field-hint">Mặc định khuyến nghị: 14:00</div>
+        </div>
+
+        <!-- Check-out -->
+        <div class="auto-field-card">
+          <div class="auto-field-top">
+            <span class="auto-field-label">Giờ trả phòng chuẩn</span>
+            <span class="auto-tag">Check-out</span>
+          </div>
+          <input
+            type="time"
+            class="auto-time-input"
+            [ngModel]="config().defaultCheckOutTime"
+            (ngModelChange)="updateConfigField('defaultCheckOutTime', $event)" />
+          <div class="auto-field-hint">Mặc định khuyến nghị: 12:00</div>
+        </div>
+
+        <!-- Unpaid Hold -->
+        <div class="auto-field-card" [class.is-enabled]="config().autoCancelUnpaidEnabled">
+          <div class="auto-field-top">
+            <span class="auto-field-label">Giữ chỗ đơn chưa cọc</span>
+            <label class="auto-switch" title="Bật/tắt tự hủy đơn quá hạn thanh toán">
+              <input
+                type="checkbox"
+                [ngModel]="config().autoCancelUnpaidEnabled"
+                (ngModelChange)="updateConfigField('autoCancelUnpaidEnabled', $event)" />
+              <span class="auto-switch-track"></span>
+            </label>
+          </div>
+          <div class="auto-inline-num" [class.is-disabled]="!config().autoCancelUnpaidEnabled">
+            <input
+              type="number"
+              min="5"
+              max="1440"
+              class="auto-num-input"
+              [disabled]="!config().autoCancelUnpaidEnabled"
+              [ngModel]="config().unpaidHoldMinutes"
+              (ngModelChange)="updateConfigField('unpaidHoldMinutes', +$event)" />
+            <span class="auto-num-unit">phút giữ phòng</span>
+          </div>
+          <div class="auto-field-hint">Quá hạn chưa thanh toán cọc sẽ tự hủy và nhả phòng.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: TỰ ĐỘNG GÁN PHÒNG KHI KHÁCH ĐẶT TRÊN SÀN OTA -->
+    <section class="auto-panel" [class.is-active-rule]="config().autoAssignOnlineBookingEnabled !== false">
+      <div class="auto-panel-head">
+        <div class="auto-panel-head-left">
+          <div class="auto-section-ico"><i class="fas fa-globe"></i></div>
+          <div>
+            <div class="auto-title-row">
+              <h5 class="auto-panel-title">Tự động gán phòng trống khi có đơn đặt trên sàn OTA</h5>
+              <span class="auto-status-pill" [ngClass]="config().autoAssignOnlineBookingEnabled !== false ? 'is-on' : 'is-off'">
+                <span class="auto-dot" [ngClass]="config().autoAssignOnlineBookingEnabled !== false ? 'auto-dot-success' : 'auto-dot-muted'"></span>
+                {{ config().autoAssignOnlineBookingEnabled !== false ? 'Đang bật' : 'Đang tắt' }}
+              </span>
+            </div>
+            <p class="auto-panel-desc">
+              Tự động chọn 1 phòng trống phù hợp thuộc hạng phòng khách đặt, cập nhật trạng thái và gắn sẵn hồ sơ khách lên Sơ đồ phòng.
+            </p>
+          </div>
+        </div>
+
+        <label class="auto-switch">
+          <input
+            type="checkbox"
+            [ngModel]="config().autoAssignOnlineBookingEnabled !== false"
+            (ngModelChange)="updateConfigField('autoAssignOnlineBookingEnabled', $event)" />
+          <span class="auto-switch-track"></span>
+        </label>
+      </div>
+
+      <div class="auto-rule-body" [class.is-disabled]="config().autoAssignOnlineBookingEnabled === false">
+        <div class="auto-sub-label">Chế độ chuyển trạng thái phòng sau khi nhận đơn Online</div>
+        <div class="auto-choice-grid">
+          <button
+            type="button"
+            class="auto-choice-card"
+            [class.selected]="(config().onlineBookingTargetRoomState || 'BOOKED_READY_CHECKIN') === 'BOOKED_READY_CHECKIN'"
+            [disabled]="config().autoAssignOnlineBookingEnabled === false"
+            (click)="updateConfigField('onlineBookingTargetRoomState', 'BOOKED_READY_CHECKIN', 180)">
+            <div class="auto-choice-radio"></div>
+            <div class="auto-choice-content">
+              <div class="auto-choice-title">Chờ nhận phòng (BOOKED) · Khuyến nghị</div>
+              <div class="auto-choice-desc">
+                Giữ phòng từ Trống sang Chờ nhận phòng, gắn thông tin khách &amp; hiển thị sẵn nút “Nhận phòng” cho Lễ tân xác nhận khi khách tới.
+              </div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="auto-choice-card"
+            [class.selected]="config().onlineBookingTargetRoomState === 'AUTO_CHECKIN_OCCUPIED'"
+            [disabled]="config().autoAssignOnlineBookingEnabled === false"
+            (click)="updateConfigField('onlineBookingTargetRoomState', 'AUTO_CHECKIN_OCCUPIED', 180)">
+            <div class="auto-choice-radio"></div>
+            <div class="auto-choice-content">
+              <div class="auto-choice-title">Tự động nhận phòng ngay (OCCUPIED)</div>
+              <div class="auto-choice-desc">
+                Phù hợp mô hình tự check-in / khóa thông minh: tự chuyển thẳng sang Đang có khách ở ngay khi đơn xác nhận thành công.
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <div class="auto-flow-strip">
+          <div class="auto-flow-step">
+            <span class="auto-step-num">1</span>
+            <span>Quét phòng đang <strong>Trống</strong> không trùng lịch</span>
+          </div>
+          <i class="fas fa-chevron-right auto-flow-arrow"></i>
+          <div class="auto-flow-step">
+            <span class="auto-step-num">2</span>
+            <span>Cập nhật thẻ phòng &amp; điền sẵn hồ sơ khách</span>
+          </div>
+          <i class="fas fa-chevron-right auto-flow-arrow"></i>
+          <div class="auto-flow-step">
+            <span class="auto-step-num">3</span>
+            <span>Ghi nhật ký bất biến vào Lịch sử vận hành</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 2 QUY TẮC XỬ LÝ TRỄ CHECK-IN & QUÁ GIỜ CHECK-OUT -->
+    <div class="auto-dual-grid">
+
+      <!-- Card Left: No-Show Auto Cancel -->
+      <section class="auto-panel" [class.is-active-rule]="config().autoCancelNoShowEnabled">
+        <div class="auto-panel-head">
+          <div class="auto-panel-head-left">
+            <div class="auto-section-ico"><i class="fas fa-user-slash"></i></div>
+            <div>
+              <div class="auto-title-row">
+                <h5 class="auto-panel-title">Tự động hủy đơn No-Show</h5>
+                <span class="auto-status-pill" [ngClass]="config().autoCancelNoShowEnabled ? 'is-on' : 'is-off'">
+                  <span class="auto-dot" [ngClass]="config().autoCancelNoShowEnabled ? 'auto-dot-success' : 'auto-dot-muted'"></span>
+                  {{ config().autoCancelNoShowEnabled ? 'Đang bật' : 'Đang tắt' }}
+                </span>
+              </div>
+              <p class="auto-panel-desc">
+                Quá giờ Check-in chuẩn + thời gian chờ mà khách chưa đến sẽ tự hủy đơn và trả phòng về Trống.
+              </p>
+            </div>
+          </div>
+
+          <label class="auto-switch">
+            <input
+              type="checkbox"
+              [ngModel]="config().autoCancelNoShowEnabled"
+              (ngModelChange)="updateConfigField('autoCancelNoShowEnabled', $event)" />
+            <span class="auto-switch-track"></span>
+          </label>
+        </div>
+
+        <div class="auto-rule-body" [class.is-disabled]="!config().autoCancelNoShowEnabled">
+          <div class="auto-sub-label">Thời gian chờ cho phép sau {{ config().defaultCheckInTime }}</div>
+          <div class="auto-chip-group">
+            <button
+              *ngFor="let g of gracePresets"
+              type="button"
+              class="auto-chip"
+              [class.active]="config().lateCheckInGraceMinutes === g.value"
+              [disabled]="!config().autoCancelNoShowEnabled"
+              (click)="updateConfigField('lateCheckInGraceMinutes', g.value, 180)">
+              +{{ g.label }}
+            </button>
+          </div>
+
+          <div class="auto-custom-row">
+            <span class="auto-custom-label">Hoặc nhập số phút tùy chỉnh</span>
+            <div class="auto-custom-input-wrap">
+              <input
+                type="number"
+                min="0"
+                max="1440"
+                class="auto-num-input auto-num-sm"
+                [disabled]="!config().autoCancelNoShowEnabled"
+                [ngModel]="config().lateCheckInGraceMinutes"
+                (ngModelChange)="updateConfigField('lateCheckInGraceMinutes', +$event)" />
+              <span class="auto-num-unit">phút</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card Right: Expired Check-out -->
+      <section class="auto-panel" [class.is-active-rule]="config().autoCheckoutEnabled">
+        <div class="auto-panel-head">
+          <div class="auto-panel-head-left">
+            <div class="auto-section-ico"><i class="fas fa-right-from-bracket"></i></div>
+            <div>
+              <div class="auto-title-row">
+                <h5 class="auto-panel-title">Xử lý phòng quá giờ Check-out</h5>
+                <span class="auto-status-pill" [ngClass]="config().autoCheckoutEnabled ? 'is-on' : 'is-off'">
+                  <span class="auto-dot" [ngClass]="config().autoCheckoutEnabled ? 'auto-dot-success' : 'auto-dot-muted'"></span>
+                  {{ config().autoCheckoutEnabled ? 'Đang bật' : 'Đang tắt' }}
+                </span>
+              </div>
+              <p class="auto-panel-desc">
+                Quét các phòng đang lưu trú vượt quá giờ Check-out chuẩn cộng thời gian gia hạn.
+              </p>
+            </div>
+          </div>
+
+          <label class="auto-switch">
+            <input
+              type="checkbox"
+              [ngModel]="config().autoCheckoutEnabled"
+              (ngModelChange)="updateConfigField('autoCheckoutEnabled', $event)" />
+            <span class="auto-switch-track"></span>
+          </label>
+        </div>
+
+        <div class="auto-rule-body" [class.is-disabled]="!config().autoCheckoutEnabled">
+          <div class="auto-sub-label">Thời gian gia hạn sau {{ config().defaultCheckOutTime }}</div>
+          <div class="auto-chip-group">
+            <button
+              *ngFor="let g of checkoutGracePresets"
+              type="button"
+              class="auto-chip"
+              [class.active]="config().lateCheckOutGraceMinutes === g.value"
+              [disabled]="!config().autoCheckoutEnabled"
+              (click)="updateConfigField('lateCheckOutGraceMinutes', g.value, 180)">
+              {{ g.value === 0 ? 'Đúng giờ' : ('+' + g.label) }}
+            </button>
+          </div>
+
+          <div class="auto-custom-row">
+            <span class="auto-custom-label">Hoặc nhập số phút gia hạn</span>
+            <div class="auto-custom-input-wrap">
+              <input
+                type="number"
+                min="0"
+                max="720"
+                class="auto-num-input auto-num-sm"
+                [disabled]="!config().autoCheckoutEnabled"
+                [ngModel]="config().lateCheckOutGraceMinutes"
+                (ngModelChange)="updateConfigField('lateCheckOutGraceMinutes', +$event)" />
+              <span class="auto-num-unit">phút</span>
+            </div>
+          </div>
+
+          <div class="auto-sub-label mt-3">Hành động tự động khi quá giờ</div>
+          <div class="auto-mode-stack">
+            <button
+              type="button"
+              class="auto-choice-card compact"
+              [class.selected]="config().lateCheckOutAction === 'AUTO_CHECKOUT_AND_CLEANING'"
+              [disabled]="!config().autoCheckoutEnabled"
+              (click)="updateConfigField('lateCheckOutAction', 'AUTO_CHECKOUT_AND_CLEANING', 180)">
+              <div class="auto-choice-radio"></div>
+              <div class="auto-choice-content">
+                <div class="auto-choice-title">Tự chốt Check-out &amp; Chuyển phòng sang Dọn dẹp</div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="auto-choice-card compact"
+              [class.selected]="config().lateCheckOutAction === 'NOTIFY_OVERSTAY_ONLY'"
+              [disabled]="!config().autoCheckoutEnabled"
+              (click)="updateConfigField('lateCheckOutAction', 'NOTIFY_OVERSTAY_ONLY', 180)">
+              <div class="auto-choice-radio"></div>
+              <div class="auto-choice-content">
+                <div class="auto-choice-title">Chỉ gửi cảnh báo Realtime nhắc Lễ tân thu phụ thu</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- SECTION 4: CÁC LUỒNG CHẠY NGẦM (BACKGROUND WORKERS) -->
+    <section class="auto-panel">
+      <div class="auto-panel-head">
+        <div class="auto-panel-head-left">
+          <div class="auto-section-ico"><i class="fas fa-microchip"></i></div>
+          <div>
+            <h5 class="auto-panel-title">Luồng quét tự động chạy ngầm</h5>
+            <p class="auto-panel-desc">
+              Theo dõi tiến độ các tác vụ định kỳ từ <strong>Job Service</strong> và kích hoạt quét tức thì cho cơ sở hiện tại khi cần.
+            </p>
+          </div>
+        </div>
+
+        <button type="button" class="auto-btn-secondary" (click)="loadScheduledJobs()">
+          <i class="fas fa-rotate"></i>
+          <span>Đồng bộ trạng thái</span>
+        </button>
+      </div>
+
+      <div class="auto-table-wrap">
+        <table class="auto-table">
+          <thead>
+            <tr>
+              <th>Tác vụ chạy ngầm</th>
+              <th class="text-center">Chu kỳ</th>
+              <th class="text-center">Trạng thái</th>
+              <th>Lần quét gần nhất</th>
+              <th class="text-end">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let j of paginatedJobs()">
+              <td>
+                <div class="auto-cell-title">{{ j.displayName }}</div>
+                <div class="auto-cell-code">{{ j.jobType }}</div>
+              </td>
+              <td class="text-center">
+                <span class="auto-mono-pill">{{ j.intervalSeconds }}s</span>
+              </td>
+              <td class="text-center">
+                <span class="auto-status-pill" [ngClass]="j.enabled ? 'is-on' : 'is-off'">
+                  <span class="auto-dot" [ngClass]="j.enabled ? 'auto-dot-success' : 'auto-dot-muted'"></span>
+                  {{ j.enabled ? 'Đang chạy' : 'Tạm dừng' }}
+                </span>
+              </td>
+              <td>
+                <div class="auto-cell-summary">{{ j.lastMessage || j.description }}</div>
+                <div class="auto-cell-meta" *ngIf="j.lastRunAt">
+                  <span><i class="fas fa-clock"></i> {{ j.lastRunAt | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+                  <span>Quét: <strong>{{ j.lastScannedCount || 0 }}</strong></span>
+                  <span>Xử lý: <strong>{{ j.lastAffectedCount || 0 }}</strong></span>
+                  <span>{{ j.lastDurationMs || 0 }}ms</span>
+                </div>
+              </td>
+              <td class="text-end">
+                <button
+                  type="button"
+                  class="auto-btn-run"
+                  [disabled]="runningJobType() === j.jobType"
+                  (click)="runJobNowForProperty(j.jobType)">
+                  <i class="fas" [ngClass]="runningJobType() === j.jobType ? 'fa-spinner fa-spin' : 'fa-play'"></i>
+                  <span>Quét ngay</span>
+                </button>
+              </td>
+            </tr>
+
+            <tr *ngIf="scheduledJobs().length === 0">
+              <td colspan="5" class="auto-empty-cell">
+                <i class="fas fa-server auto-empty-ico"></i>
+                <div class="auto-empty-title">Chưa có luồng Job nào đang hoạt động</div>
+                <div class="auto-empty-desc">
+                  Dịch vụ <strong>Job Service</strong> có thể đang tạm tắt. Khi được khởi chạy, danh sách tác vụ quét tự động sẽ hiển thị tại đây.
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <app-table-pagination
+          *ngIf="scheduledJobs().length > 0"
+          [totalItems]="scheduledJobs().length"
+          [pageIndex]="jobPageIndex()"
+          [pageSize]="jobPageSize()"
+          itemLabel="luồng job"
+          (pageIndexChange)="jobPageIndex.set($event)"
+          (pageSizeChange)="jobPageSize.set($event)">
+        </app-table-pagination>
+      </div>
+    </section>
+
+  </ng-container>
+
+  <!-- =================================================================
+       SUB-TAB 2: LỊCH SỬ HOẠT ĐỘNG & THAY ĐỔI HỆ THỐNG (READ-ONLY)
+       ================================================================= -->
+  <ng-container *ngIf="activeSubTab() === 'AUDIT_HISTORY'">
+    <section class="auto-panel">
+
+      <!-- Audit Header + Search -->
+      <div class="auto-panel-head">
+        <div class="auto-panel-head-left">
+          <div class="auto-section-ico"><i class="fas fa-shield-halved"></i></div>
+          <div>
+            <div class="auto-title-row">
+              <h5 class="auto-panel-title">
+                Lịch sử thay đổi · <span class="auto-accent-text">{{ propertyName || 'Cơ sở hiện tại' }}</span>
+              </h5>
+              <span class="auto-lock-pill">
+                <i class="fas fa-lock"></i> Chỉ xem · Bất biến
+              </span>
+            </div>
+            <p class="auto-panel-desc">
+              Lưu vết toàn bộ thao tác vận hành (Phòng, Đơn đặt, Hóa đơn, Sàn OTA, Giá, Dịch vụ, Sổ quỹ, Bảo trì &amp; Auto-Job) để đối soát minh bạch.
+            </p>
+          </div>
+        </div>
+
+        <div class="auto-search-wrap">
+          <i class="fas fa-magnifying-glass auto-search-ico"></i>
+          <input
+            type="text"
+            class="auto-search-input"
+            [ngModel]="searchKeyword()"
+            (ngModelChange)="searchKeyword.set($event); auditPageIndex.set(0)"
+            placeholder="Tìm tài khoản, phòng, mã đơn, thao tác..." />
+        </div>
+      </div>
+
+      <!-- Structured 2-Group Filter Bar -->
+      <div class="auto-filter-toolbar">
+        <div class="auto-filter-group">
+          <span class="auto-filter-label">Đối tượng</span>
+          <div class="auto-chip-group compact">
+            <button type="button" class="auto-chip" [class.active]="actorFilter() === 'ALL'" (click)="actorFilter.set('ALL'); auditPageIndex.set(0)">
+              Tất cả ({{ auditLogs().length }})
+            </button>
+            <button type="button" class="auto-chip" [class.active]="actorFilter() === 'STAFF'" (click)="actorFilter.set('STAFF'); auditPageIndex.set(0)">
+              Nhân sự ({{ staffActionCount() }})
+            </button>
+            <button type="button" class="auto-chip" [class.active]="actorFilter() === 'SYSTEM_JOB'" (click)="actorFilter.set('SYSTEM_JOB'); auditPageIndex.set(0)">
+              Auto-Job ({{ systemJobCount() }})
+            </button>
+            <button type="button" class="auto-chip" [class.active]="actorFilter() === 'CUSTOMER'" (click)="actorFilter.set('CUSTOMER'); auditPageIndex.set(0)">
+              Khách hàng
+            </button>
+          </div>
+        </div>
+
+        <div class="auto-filter-group">
+          <span class="auto-filter-label">Phân hệ</span>
+          <div class="auto-chip-group compact">
+            <button type="button" class="auto-chip" [class.active]="moduleFilter() === 'ALL'" (click)="moduleFilter.set('ALL'); auditPageIndex.set(0)">
+              Tất cả
+            </button>
+            <button type="button" class="auto-chip" [class.active]="moduleFilter() === 'ROOM'" (click)="moduleFilter.set('ROOM'); auditPageIndex.set(0)">
+              Phòng
+            </button>
+            <button type="button" class="auto-chip" [class.active]="moduleFilter() === 'BOOKING'" (click)="moduleFilter.set('BOOKING'); auditPageIndex.set(0)">
+              Đặt phòng &amp; HĐ
+            </button>
+            <button type="button" class="auto-chip" [class.active]="moduleFilter() === 'OTA_PRICE'" (click)="moduleFilter.set('OTA_PRICE'); auditPageIndex.set(0)">
+              Sàn OTA &amp; Giá
+            </button>
+            <button type="button" class="auto-chip" [class.active]="moduleFilter() === 'FINANCE_OPS'" (click)="moduleFilter.set('FINANCE_OPS'); auditPageIndex.set(0)">
+              Sổ quỹ &amp; Vận hành
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Clean Audit Table -->
+      <div class="auto-table-wrap">
+        <table class="auto-table">
+          <thead>
+            <tr>
+              <th>Thời gian</th>
+              <th>Phân hệ &amp; Đối tượng</th>
+              <th>Thao tác</th>
+              <th class="text-center">Biến động trạng thái</th>
+              <th>Người thực hiện</th>
+              <th>Chi tiết thay đổi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let log of paginatedAuditLogs()">
+              <td class="text-nowrap">
+                <div class="auto-cell-title font-monospace">{{ log.createdAt | date:'dd/MM/yyyy' }}</div>
+                <div class="auto-cell-code">{{ log.createdAt | date:'HH:mm:ss' }}</div>
+              </td>
+
+              <td class="text-nowrap">
+                <div class="auto-module-tag">
+                  <i class="fas" [ngClass]="getModuleBadge(log).icon"></i>
+                  <span>{{ getModuleBadge(log).label }}</span>
+                </div>
+                <div class="auto-ref-row">
+                  <span *ngIf="log.roomNumber" class="auto-ref-room">Phòng {{ log.roomNumber }}</span>
+                  <span *ngIf="log.bookingId" class="auto-mono-pill">#BK-{{ log.bookingId }}</span>
+                  <span *ngIf="!log.roomNumber && !log.bookingId" class="auto-mono-pill muted">Toàn cơ sở</span>
+                </div>
+              </td>
+
+              <td class="text-nowrap">
+                <span class="auto-evt-badge" [ngClass]="getEventBadge(log.eventType).cls">
+                  <i class="fas" [ngClass]="getEventBadge(log.eventType).icon"></i>
+                  <span>{{ getEventBadge(log.eventType).label }}</span>
+                </span>
+              </td>
+
+              <td class="text-center text-nowrap">
+                <ng-container *ngIf="log.previousRoomStatus || log.newRoomStatus; else checkBookingTrans">
+                  <div class="auto-trans-row">
+                    <span class="auto-mono-pill muted">{{ log.previousRoomStatus || '—' }}</span>
+                    <i class="fas fa-arrow-right auto-trans-arrow"></i>
+                    <span class="auto-mono-pill strong">{{ log.newRoomStatus || '—' }}</span>
+                  </div>
+                </ng-container>
+                <ng-template #checkBookingTrans>
+                  <ng-container *ngIf="log.previousBookingStatus || log.newBookingStatus; else noTrans">
+                    <div class="auto-trans-row">
+                      <span *ngIf="log.previousBookingStatus" class="auto-mono-pill muted">{{ log.previousBookingStatus }}</span>
+                      <i *ngIf="log.previousBookingStatus" class="fas fa-arrow-right auto-trans-arrow"></i>
+                      <span class="auto-mono-pill strong">{{ log.newBookingStatus }}</span>
+                    </div>
+                  </ng-container>
+                </ng-template>
+                <ng-template #noTrans>
+                  <span class="auto-cell-meta">Cập nhật dữ liệu</span>
+                </ng-template>
+              </td>
+
+              <td class="text-nowrap">
+                <span class="auto-actor-badge"
+                      [ngClass]="log.actorType === 'SYSTEM_JOB' ? 'actor-job' : (log.actorType === 'CUSTOMER' ? 'actor-customer' : 'actor-staff')">
+                  <i class="fas"
+                     [ngClass]="log.actorType === 'SYSTEM_JOB' ? 'fa-robot' : (log.actorType === 'CUSTOMER' ? 'fa-user' : 'fa-user-shield')"></i>
+                  <span>{{ log.actorUsername }}</span>
+                </span>
+                <div *ngIf="log.actorRole" class="auto-cell-code mt-1">{{ log.actorRole }}</div>
+              </td>
+
+              <td class="auto-summary-col">
+                <div class="auto-cell-summary">{{ log.summary }}</div>
+                <div *ngIf="log.customerName" class="auto-cell-meta mt-1">
+                  <i class="fas fa-user"></i> Khách: <strong>{{ log.customerName }}</strong>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="!isLoadingLogs() && filteredAuditLogs().length === 0">
+              <td colspan="6" class="auto-empty-cell">
+                <i class="fas fa-clock-rotate-left auto-empty-ico"></i>
+                <div class="auto-empty-title">Không tìm thấy bản ghi lịch sử phù hợp</div>
+                <div class="auto-empty-desc">Thử thay đổi bộ lọc đối tượng, phân hệ hoặc từ khóa tìm kiếm.</div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <app-table-pagination
+          *ngIf="filteredAuditLogs().length > 0"
+          [totalItems]="filteredAuditLogs().length"
+          [pageIndex]="auditPageIndex()"
+          [pageSize]="auditPageSize()"
+          itemLabel="bản ghi lịch sử"
+          (pageIndexChange)="auditPageIndex.set($event)"
+          (pageSizeChange)="auditPageSize.set($event)">
+        </app-table-pagination>
+      </div>
+
+    </section>
+  </ng-container>
+
+</div>

@@ -2,13 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { AgentUpgradeRequest } from '../models/agent-upgrade.model';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class AgentUpgradeService {
   private http = inject(HttpClient);
-  private baseUrl = 'http://localhost:8080/api/v1/users/upgrade-requests';
+  private baseUrl = environment.apiUrl + '/users/upgrade-requests';
 
   submitRequest(channelName: string, reason: string): Observable<AgentUpgradeRequest> {
     return this.http.post<AgentUpgradeRequest>(this.baseUrl, { channelName, reason });

@@ -1,72 +1,181 @@
 .auth-container {
-  position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
   min-height: 100vh;
-  width: 100%;
-  overflow: hidden;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  transition: background-color 0.3s ease;
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(79, 70, 229, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 70%, rgba(59, 130, 246, 0.08) 0%, transparent 50%),
+    #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 100px 16px 36px 16px;
+  position: relative;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
 }
 
+/* Subtle animated mesh */
+.auth-container::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(99,102,241,0.06) 1px, transparent 0);
+  background-size: 32px 32px;
+  pointer-events: none;
+}
+
+/* ================================================================
+   SYSTEM BLUE TOP HEADER BAR
+   ================================================================ */
+.auth-top-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 68px;
+  background: linear-gradient(135deg, #090d16 0%, #1e1b4b 45%, #1e40af 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.25);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  z-index: 1000;
+}
+
+.auth-top-inner {
+  max-width: 1320px;
+  height: 100%;
+  margin: 0 auto;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.auth-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: opacity 0.2s ease;
+}
+
+.auth-brand-link:hover {
+  opacity: 0.95;
+}
+
+.auth-brand-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+  flex-shrink: 0;
+}
+
+.auth-brand-name {
+  font-weight: 800;
+  font-size: 1.18rem;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.auth-brand-badge {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(99, 102, 241, 0.35);
+  color: #bfdbfe;
+  border: 1px solid rgba(147, 197, 253, 0.3);
+}
+
+.auth-brand-tagline {
+  font-size: 0.68rem;
+  color: #93c5fd;
+  font-weight: 500;
+  line-height: 1.1;
+  margin-top: 1px;
+}
+
+.auth-header-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  border-radius: 30px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.auth-header-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.auth-header-btn:active {
+  transform: translateY(0);
+}
+
+/* ================================================================
+   AMBIENT GLOWS & MAIN CARD
+   ================================================================ */
 .glow-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(100px);
-  opacity: 0.35;
-  animation: floatOrb 18s infinite alternate ease-in-out;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .glow-orb-1 {
   width: 450px;
   height: 450px;
-  background: radial-gradient(circle, #ef4444 0%, rgba(220, 38, 38, 0) 70%);
-  top: -120px;
-  left: -120px;
+  background: rgba(99, 102, 241, 0.1);
+  top: 60px;
+  right: -80px;
 }
 
 .glow-orb-2 {
-  width: 550px;
-  height: 550px;
-  background: radial-gradient(circle, #6366f1 0%, rgba(79, 70, 229, 0) 70%);
-  bottom: -150px;
-  right: -120px;
-  animation-delay: -6s;
+  width: 400px;
+  height: 400px;
+  background: rgba(59, 130, 246, 0.08);
+  bottom: -60px;
+  left: -60px;
 }
 
 .auth-card-wrapper {
-  position: relative;
-  z-index: 10;
   width: 100%;
-  max-width: 480px;
-  padding: 20px;
+  max-width: 1140px;
+  z-index: 10;
+  margin: 0 auto;
 }
 
-@keyframes floatOrb {
-  0% { transform: translate(0, 0) scale(1); }
-  50% { transform: translate(40px, -40px) scale(1.1); }
-  100% { transform: translate(-30px, 30px) scale(0.95); }
-}
-
-/* ============================================================
-   DARK MODE SPECIFIC FOR AUTH LAYOUT
-   ============================================================ */
+/* ================================================================
+   DARK MODE ADAPTATION
+   ================================================================ */
 :host-context(body.theme-dark) .auth-container {
-  background-color: #0b0f19;
-  color: #f8fafc;
+  background:
+    radial-gradient(ellipse at 20% 30%, rgba(30, 58, 138, 0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 70%, rgba(15, 23, 42, 0.8) 0%, transparent 50%),
+    #090d16;
 }
 
-/* ============================================================
-   LIGHT MODE SPECIFIC FOR AUTH LAYOUT
-   ============================================================ */
-:host-context(body.theme-light) .auth-container {
-  background: radial-gradient(circle at 50% 50%, #f8fafc 0%, #e2e8f0 100%) !important;
-  color: #0f172a !important;
-}
-
-:host-context(body.theme-light) .btn-outline-secondary {
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
-  background-color: #ffffff !important;
+:host-context(body.theme-dark) .auth-top-header {
+  background: linear-gradient(135deg, #050811 0%, #0f172a 45%, #1e3a8a 100%);
+  border-bottom-color: rgba(255, 255, 255, 0.08);
 }

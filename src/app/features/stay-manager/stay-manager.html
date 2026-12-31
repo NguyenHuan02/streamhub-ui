@@ -1,0 +1,809 @@
+<div class="storefront-root">
+
+  <!-- ===== LIVE CMS ANNOUNCEMENT BAR ===== -->
+  <div *ngIf="announcementBanner() as ann" class="sf-announcement">
+    <span class="fw-semibold">
+      <i class="fas fa-bullhorn me-2 opacity-85"></i>{{ ann.title }}
+      <span *ngIf="ann.subtitle" class="opacity-85 ms-1 d-none d-md-inline">— {{ ann.subtitle }}</span>
+    </span>
+    <button *ngIf="ann.buttonText" type="button" class="sf-ann-cta" (click)="onBannerClick(ann)">
+      {{ ann.buttonText }}
+    </button>
+    <button type="button" class="sf-ann-close" (click)="dismissedAnnouncement.set(true)" title="Đóng">
+      <i class="fas fa-xmark"></i>
+    </button>
+  </div>
+
+  <!-- ===== STICKY TOP NAVBAR ===== -->
+  <header class="storefront-header">
+    <div class="header-inner">
+
+      <!-- Brand Logo -->
+      <a routerLink="/" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="header-brand-icon">
+          <i class="fas fa-hotel"></i>
+        </div>
+        <div>
+          <div class="brand-logo-text">Smart<span>Stay</span></div>
+          <div class="brand-logo-sub">Đặt phòng lưu trú thông minh</div>
+        </div>
+      </a>
+
+      <!-- Center Nav (Clean Typography, Zero Emojis) -->
+      <nav class="header-nav d-none d-lg-flex">
+        <a href="#section-destinations" class="nav-link-pill">Thịnh hành</a>
+        <a href="#section-top-picks" class="nav-link-pill">Đề xuất nổi bật</a>
+        <a href="#section-deals" class="nav-link-pill">Ưu đãi tốt</a>
+        <a routerLink="/search" class="nav-link-pill">Tìm kiếm</a>
+        <a routerLink="/blog" class="nav-link-pill">Tin tức</a>
+      </nav>
+
+      <!-- Right Controls -->
+      <div class="d-flex align-items-center gap-2">
+
+        <!-- LOGGED IN USER CONTROLS -->
+        <ng-container *ngIf="isLoggedIn()">
+          <a routerLink="/profile" [queryParams]="{ tab: 'bookings' }" class="header-quick-pill d-none d-md-inline-flex" title="Chuyến đi & Đơn đặt phòng của tôi">
+            <i class="fas fa-suitcase-rolling"></i>
+            <span>Chuyến đi</span>
+          </a>
+
+          <a routerLink="/profile" [queryParams]="{ tab: 'wishlist' }" class="header-quick-pill d-none d-sm-inline-flex" title="Phòng đã lưu">
+            <i class="far fa-heart"></i>
+            <span class="d-none d-xl-inline">Đã lưu</span>
+            <span *ngIf="wishlistService.count() > 0" class="header-count-badge">{{ wishlistService.count() }}</span>
+          </a>
+
+          <button type="button" class="header-bell-btn position-relative" (click)="notificationService.toggleNotifications()" title="Thông báo">
+            <i class="far fa-bell"></i>
+            <span *ngIf="notificationService.unreadCount() > 0" class="header-bell-badge">
+              {{ notificationService.unreadCount() > 9 ? '9+' : notificationService.unreadCount() }}
+            </span>
+          </button>
+
+          <!-- User Avatar Capsule & Dropdown -->
+          <div class="user-menu-wrapper position-relative">
+            <button
+              type="button"
+              class="user-avatar-trigger-btn"
+              (click)="toggleUserDropdown($event)"
+              title="Tài khoản cá nhân"
+            >
+              <div class="user-avatar-circle">
+                <i class="fas fa-user"></i>
+              </div>
+            </button>
+
+            <div class="user-profile-dropdown-card" [class.show-dropdown]="isUserDropdownOpen()">
+              <div class="user-dropdown-header">
+                <div class="user-avatar-large">
+                  <i class="fas fa-user"></i>
+                </div>
+                <div class="overflow-hidden">
+                  <div class="user-dropdown-name text-truncate" [title]="userDisplayName()">
+                    {{ userDisplayName() }}
+                  </div>
+                  <div class="user-dropdown-sub text-truncate">
+                    &#64;{{ currentUser()?.username }} · <span class="user-dropdown-role">{{ currentUser()?.subRole || currentUser()?.role }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="user-dropdown-divider"></div>
+
+              <div class="user-dropdown-links">
+                <a routerLink="/profile" class="user-dropdown-link" (click)="isUserDropdownOpen.set(false)">
+                  <i class="fas fa-table-cells-large"></i>
+                  <span>Trung tâm Tài khoản</span>
+                </a>
+                <a routerLink="/profile" [queryParams]="{ tab: 'bookings' }" class="user-dropdown-link" (click)="isUserDropdownOpen.set(false)">
+                  <i class="fas fa-suitcase-rolling"></i>
+                  <span>Chuyến đi &amp; Đặt phòng</span>
+                </a>
+                <a routerLink="/profile" [queryParams]="{ tab: 'wishlist' }" class="user-dropdown-link" (click)="isUserDropdownOpen.set(false)">
+                  <i class="far fa-heart"></i>
+                  <span class="flex-grow-1">Phòng đã lưu</span>
+                  <span *ngIf="wishlistService.count() > 0" class="user-dropdown-badge">{{ wishlistService.count() }}</span>
+                </a>
+                <a routerLink="/profile" [queryParams]="{ tab: 'notifications' }" class="user-dropdown-link" (click)="isUserDropdownOpen.set(false)">
+                  <i class="far fa-bell"></i>
+                  <span class="flex-grow-1">Thông báo của tôi</span>
+                  <span *ngIf="notificationService.unreadCount() > 0" class="user-dropdown-badge">{{ notificationService.unreadCount() }}</span>
+                </a>
+                <a routerLink="/support" class="user-dropdown-link" (click)="isUserDropdownOpen.set(false)">
+                  <i class="fas fa-headset"></i>
+                  <span>Chat CSKH &amp; Khiếu nại Hoàn tiền</span>
+                </a>
+                <a routerLink="/profile" [queryParams]="{ tab: 'profile' }" class="user-dropdown-link" (click)="isUserDropdownOpen.set(false)">
+                  <i class="far fa-id-card"></i>
+                  <span>Hồ sơ &amp; Lưu trú</span>
+                </a>
+                <a routerLink="/profile" [queryParams]="{ tab: 'security' }" class="user-dropdown-link" (click)="isUserDropdownOpen.set(false)">
+                  <i class="fas fa-shield-halved"></i>
+                  <span>Bảo mật &amp; Đổi mật khẩu</span>
+                </a>
+
+                <a *ngIf="currentUser()?.role === 'USER'" routerLink="/profile" [queryParams]="{ tab: 'partner' }" class="user-dropdown-link user-dropdown-partner" (click)="isUserDropdownOpen.set(false)">
+                  <i class="far fa-handshake"></i>
+                  <span>Trở thành Chủ cơ sở</span>
+                </a>
+                <a *ngIf="currentUser()?.role === 'AGENT'" [routerLink]="['/agent']" class="user-dropdown-link user-dropdown-partner" (click)="isUserDropdownOpen.set(false)">
+                  <i class="fas fa-hotel"></i>
+                  <span>Vào Agent Portal</span>
+                </a>
+                <a *ngIf="currentUser()?.role === 'ADMIN'" [routerLink]="['/admin']" class="user-dropdown-link user-dropdown-partner" (click)="isUserDropdownOpen.set(false)">
+                  <i class="fas fa-gauge-high"></i>
+                  <span>Vào Admin Portal</span>
+                </a>
+              </div>
+
+              <div class="user-dropdown-divider"></div>
+
+              <div class="user-dropdown-section">
+                <div class="user-dropdown-label">Ngôn ngữ</div>
+                <app-language-selector></app-language-selector>
+              </div>
+
+              <div class="user-dropdown-divider"></div>
+
+              <button type="button" class="user-dropdown-logout-btn" (click)="logoutUser()">
+                <i class="fas fa-arrow-right-from-bracket"></i>
+                <span>Đăng xuất</span>
+              </button>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- NOT LOGGED IN USER -->
+        <div *ngIf="!isLoggedIn()" class="d-flex align-items-center gap-2">
+          <app-language-selector></app-language-selector>
+          <a href="/auth/login" class="btn-nav-ghost">Đăng nhập</a>
+          <a href="/auth/register" class="btn-nav-primary">
+            <i class="fas fa-user-plus"></i>
+            <span>Đăng ký</span>
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== EDITORIAL HERO SECTION ===== -->
+  <section class="hero-section">
+    <div class="hero-grid-pattern"></div>
+
+    <div class="container">
+      <div class="hero-content text-center">
+        <div class="hero-eyebrow-badge">
+          <span class="badge-dot"></span>
+          <span>Nền tảng đặt phòng &amp; nghỉ dưỡng chuẩn mực tại Việt Nam</span>
+        </div>
+
+        <h1 class="hero-title">
+          Tìm Chỗ Nghỉ
+          <span class="hero-accent-phrase">{{ displayedPhrase() }}</span><span class="typewriter-cursor"></span><br class="d-none d-md-block">
+          Cho Mọi Hành Trình Của Bạn
+        </h1>
+
+        <p class="hero-subtitle">
+          Khám phá hơn <strong class="text-white">10.000+</strong> khách sạn, resort ven biển, villa và homestay được kiểm duyệt thực tế — giá minh bạch, xác nhận tức thì.
+        </p>
+
+        <!-- Minimalist Stats Bar -->
+        <div class="hero-stats-row">
+          <div class="hero-stat-item">
+            <div class="hero-stat-icon"><i class="fas fa-building"></i></div>
+            <div>
+              <div class="hero-stat-num">10.000+</div>
+              <div class="hero-stat-label">Chỗ nghỉ sẵn sàng</div>
+            </div>
+          </div>
+          <div class="hero-stat-divider"></div>
+          <div class="hero-stat-item">
+            <div class="hero-stat-icon"><i class="fas fa-handshake"></i></div>
+            <div>
+              <div class="hero-stat-num">2.500+</div>
+              <div class="hero-stat-label">Đối tác toàn quốc</div>
+            </div>
+          </div>
+          <div class="hero-stat-divider"></div>
+          <div class="hero-stat-item">
+            <div class="hero-stat-icon"><i class="fas fa-star"></i></div>
+            <div>
+              <div class="hero-stat-num">4.9 / 5.0</div>
+              <div class="hero-stat-label">50k+ đánh giá thực</div>
+            </div>
+          </div>
+          <div class="hero-stat-divider"></div>
+          <div class="hero-stat-item">
+            <div class="hero-stat-icon"><i class="fas fa-bolt"></i></div>
+            <div>
+              <div class="hero-stat-num">3 Bước</div>
+              <div class="hero-stat-label">Xác nhận tức thì</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Search Bar -->
+      <div class="search-box-wrap">
+        <div class="search-box-card">
+          <div class="search-box-row">
+
+            <!-- Địa điểm -->
+            <div class="search-field-group" style="overflow: visible;">
+              <div class="search-field-label"><i class="fas fa-location-dot"></i> Địa điểm</div>
+              <app-province-dropdown
+                [(value)]="searchCity"
+                placeholder="Chọn Tỉnh / Thành phố (Huế, Hà Nội...)"
+                (searchSubmit)="searchNow()">
+              </app-province-dropdown>
+            </div>
+
+            <div class="search-field-divider"></div>
+
+            <!-- Ngày Check-in -->
+            <div class="search-field-group">
+              <div class="search-field-label"><i class="far fa-calendar"></i> Nhận phòng</div>
+              <input type="date" class="search-field-input"
+                [ngModel]="checkInDate()" (ngModelChange)="onCheckInChange($event)"
+                [min]="todayStr">
+            </div>
+
+            <div class="search-field-divider"></div>
+
+            <!-- Ngày Check-out -->
+            <div class="search-field-group">
+              <div class="search-field-label"><i class="far fa-calendar-check"></i> Trả phòng</div>
+              <input type="date" class="search-field-input"
+                [ngModel]="checkOutDate()" (ngModelChange)="onCheckOutChange($event)"
+                [min]="checkInDate() || tomorrowStr">
+            </div>
+
+            <div class="search-field-divider"></div>
+
+            <!-- Số khách -->
+            <div class="search-field-group" style="max-width: 148px;">
+              <div class="search-field-label"><i class="fas fa-users"></i> Số khách</div>
+              <select class="search-field-input" [ngModel]="guestsCount()" (ngModelChange)="onGuestsChange($event)">
+                <option [value]="1">1 khách</option>
+                <option [value]="2">2 khách</option>
+                <option [value]="3">3 khách</option>
+                <option [value]="4">4 khách</option>
+                <option [value]="6">6+ khách</option>
+              </select>
+            </div>
+
+            <button type="button" class="btn-search-main" (click)="searchNow()">
+              <i class="fas fa-magnifying-glass"></i>
+              <span>Tìm phòng</span>
+            </button>
+
+            <button type="button" class="btn-search-ai" (click)="openAskAi()" title="Trò chuyện với AI để tìm phòng theo mô tả">
+              <i class="fas fa-wand-magic-sparkles"></i>
+              <span>Hỏi AI</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TRUST STRIP (UNIFORM MONOCHROME + INDIGO) ===== -->
+  <section class="trust-strip">
+    <div class="container">
+      <div class="trust-strip-grid">
+        <div class="trust-strip-item">
+          <div class="trust-strip-icon"><i class="fas fa-shield-halved"></i></div>
+          <div>
+            <div class="trust-strip-title">Thanh toán an toàn 100%</div>
+            <div class="trust-strip-sub">Bảo mật SSL &amp; mã hóa chuẩn ngân hàng</div>
+          </div>
+        </div>
+        <div class="trust-strip-item">
+          <div class="trust-strip-icon"><i class="fas fa-headset"></i></div>
+          <div>
+            <div class="trust-strip-title">Hỗ trợ đồng hành 24/7</div>
+            <div class="trust-strip-sub">Tổng đài &amp; trợ lý trực tuyến mọi lúc</div>
+          </div>
+        </div>
+        <div class="trust-strip-item">
+          <div class="trust-strip-icon"><i class="fas fa-tags"></i></div>
+          <div>
+            <div class="trust-strip-title">Giá niêm yết minh bạch</div>
+            <div class="trust-strip-sub">Không phí ẩn, hoàn chênh lệch nếu rẻ hơn</div>
+          </div>
+        </div>
+        <div class="trust-strip-item">
+          <div class="trust-strip-icon"><i class="fas fa-star"></i></div>
+          <div>
+            <div class="trust-strip-title">Đánh giá thực từ khách</div>
+            <div class="trust-strip-sub">50.000+ phản hồi sau lưu trú xác thực</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LIVE CMS CAMPAIGN & PROMO BANNERS ===== -->
+  <section class="container section-block pb-0" *ngIf="promoBanners().length > 0">
+    <div class="row g-3">
+      <div *ngFor="let bn of promoBanners()" [class]="promoBanners().length === 1 ? 'col-12' : promoBanners().length === 2 ? 'col-12 col-md-6' : 'col-12 col-md-4'">
+        <div class="sf-promo-card h-100" (click)="onBannerClick(bn)">
+          <img *ngIf="bn.imageUrl" [src]="resolveBannerImage(bn.imageUrl)" [alt]="bn.title" loading="lazy" class="sf-promo-img">
+          <div class="sf-promo-overlay">
+            <div>
+              <span class="sf-promo-pill">
+                <i class="fas fa-bolt"></i>
+                <span>{{ bn.placement === 'HERO_HOME' ? 'CHIẾN DỊCH NỔI BẬT' : 'ƯU ĐÃI SÀN' }}</span>
+              </span>
+              <h5 class="fw-bold mb-1 text-white">{{ bn.title }}</h5>
+              <p class="small mb-3" style="max-width: 460px; color: #cbd5e1;">{{ bn.subtitle }}</p>
+            </div>
+            <div>
+              <span class="sf-promo-btn">
+                <span>{{ bn.buttonText || 'Khám phá ngay' }}</span>
+                <i class="fas fa-arrow-right"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TRENDING DESTINATIONS ===== -->
+  <section class="container section-block" id="section-destinations">
+    <div class="section-header">
+      <div>
+        <div class="section-label"><i class="fas fa-compass"></i> Điểm đến phổ biến</div>
+        <h2 class="section-title">Địa Điểm Đang Thịnh Hành</h2>
+        <p class="section-sub">Những điểm đến được du khách lựa chọn nhiều nhất cho hành trình sắp tới</p>
+      </div>
+      <a routerLink="/destinations" class="btn-view-all-search text-decoration-none">
+        <span>Khám phá toàn quốc</span>
+        <span class="nw-btn-count" *ngIf="nationwideDestinations().length > 0">{{ nationwideDestinations().length }}</span>
+        <i class="fas fa-arrow-right"></i>
+      </a>
+    </div>
+
+    <div *ngIf="isLoadingFeed() && trendingDestinations().length === 0" class="row g-3">
+      <div class="col-6 col-md-3" *ngFor="let sk of [1,2,3,4]">
+        <div class="rounded-4 bg-light placeholder-glow" style="height: 230px;"></div>
+      </div>
+    </div>
+
+    <!-- CMS Curated Popular Destination Banners (POPULAR_DESTINATIONS placement) -->
+    <div class="row g-3 mb-3" *ngIf="popularDestinationBanners().length > 0">
+      <div *ngFor="let db of popularDestinationBanners()"
+           [class]="popularDestinationBanners().length === 1 ? 'col-12' : popularDestinationBanners().length === 2 ? 'col-12 col-md-6' : 'col-6 col-md-3'"
+           (click)="onBannerClick(db)" style="cursor:pointer">
+        <div class="destination-card">
+          <img [src]="resolveBannerImage(db.imageUrl) || 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop&q=70'"
+               class="destination-img" [alt]="db.title" loading="lazy">
+          <div class="destination-overlay">
+            <span class="destination-price-chip mb-1" style="background: rgba(79,70,229,0.88); color: #fff; border: none;">
+              <i class="fas fa-sparkles me-1"></i>Đề xuất từ Sàn
+            </span>
+            <div class="destination-name">
+              <span>{{ db.title }}</span>
+            </div>
+            <div class="destination-count" *ngIf="db.subtitle">{{ db.subtitle }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3" *ngIf="trendingDestinations().length > 0">
+      <div class="col-6 col-md-3" *ngFor="let dest of trendingDestinations().slice(0, 4)" (click)="filterByCity(dest.city)" style="cursor:pointer">
+        <div class="destination-card">
+          <img [src]="dest.imageUrl" class="destination-img" [alt]="dest.city" loading="lazy">
+          <div class="destination-overlay">
+            <div class="destination-name">
+              <i class="fas fa-location-dot" style="font-size: 0.85rem; color: #a5b4fc;"></i>
+              <span>{{ dest.city }}</span>
+            </div>
+            <div class="destination-count">{{ dest.subtitle }}</div>
+            <div *ngIf="dest.minPrice > 0" class="destination-price-chip">
+              Từ {{ dest.minPrice | number }}đ/đêm
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SHELF 1: SMARTRANK TOP PICKS ===== -->
+  <section class="container section-block" id="section-top-picks">
+    <div class="section-header">
+      <div>
+        <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+          <span class="section-label mb-0"><i class="fas fa-wand-magic-sparkles"></i> {{ homeFeed()?.algorithmName || 'SmartRank v3.0' }}</span>
+          <span *ngIf="catalogStats() as st" class="smartrank-meta-pill">
+            Tuyển chọn <strong>{{ curatedTopPicks().length }}/{{ st.totalAvailableRoomTypes }}</strong> hạng phòng
+          </span>
+          <span *ngIf="homeFeed()?.auctionStats as auc" class="smartrank-meta-pill">
+            {{ auc.sponsoredSlotsFilled }} Tài trợ · {{ auc.organicSlotsFilled }} Tự nhiên
+          </span>
+          <span *ngIf="homeFeed()?.personalizedForCity as prefCity" class="smartrank-personal-pill">
+            <i class="fas fa-location-crosshairs"></i>Ưu tiên gần {{ prefCity }}
+            <button type="button" class="btn-clear-pref" (click)="clearPersonalization()" title="Xóa ưu tiên khu vực">×</button>
+          </span>
+        </div>
+        <h2 class="section-title">Đề Xuất Hàng Đầu Cho Bạn</h2>
+        <p class="section-sub">
+          Chọn lọc theo điểm chất lượng thực, lượt đặt và tối đa 1 hạng phòng đại diện mỗi cơ sở ·
+          <button type="button" class="btn-algo-explain" (click)="showAlgorithmInfo.set(!showAlgorithmInfo())">
+            Cách xếp hạng
+          </button>
+        </p>
+      </div>
+      <button type="button" class="btn-view-all-search" (click)="navigateToSearch()">
+        <span>Xem tất cả ({{ catalogStats()?.totalAvailableRoomTypes || 0 }})</span>
+        <i class="fas fa-arrow-right"></i>
+      </button>
+    </div>
+
+    <!-- Algorithm Info Drawer -->
+    <div *ngIf="showAlgorithmInfo()" class="algo-info-box mb-4">
+      <div class="d-flex align-items-start justify-content-between gap-3">
+        <div>
+          <div class="fw-bold mb-1" style="font-size: 0.88rem; color: var(--sf-text);">
+            <i class="fas fa-scale-balanced me-2" style="color: var(--sf-accent);"></i>Cơ chế SmartRank v3.0 — Minh bạch &amp; Công bằng
+          </div>
+          <div class="small mb-2" style="color: var(--sf-muted);">
+            Trang chủ áp dụng 4 nguyên tắc kiểm soát chất lượng chuẩn OTA:
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <span class="algo-factor-chip"><strong>AdRank = Gói × Chất lượng</strong> (Phòng &lt; 4.0★ không được mua Top)</span>
+            <span class="algo-factor-chip"><strong>Tỷ lệ 50/50</strong>: Tối đa 2 Tài trợ + tối thiểu 2 Top tự nhiên</span>
+            <span class="algo-factor-chip"><strong>Xoay vòng 15 phút</strong> + phân bổ lượt hiển thị công bằng</span>
+            <span class="algo-factor-chip">Tối đa 1 hạng phòng / cơ sở &amp; đa dạng điểm đến</span>
+          </div>
+        </div>
+        <button type="button" class="btn-close btn-sm flex-shrink-0" (click)="showAlgorithmInfo.set(false)"></button>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div *ngIf="isLoadingFeed()" class="text-center py-5">
+      <div class="spinner-border mb-2" style="color: var(--sf-accent);"></div>
+      <div class="small" style="color: var(--sf-muted);">Đang tải danh sách chỗ nghỉ phù hợp nhất cho lịch trình của bạn...</div>
+    </div>
+
+    <!-- Curated Top Picks Grid -->
+    <div class="row g-4" *ngIf="!isLoadingFeed() && curatedTopPicks().length > 0">
+      <div class="col-12 col-md-6 col-lg-3" *ngFor="let rt of curatedTopPicks()">
+        <div class="room-card h-100 d-flex flex-column">
+          <div class="room-card-media">
+            <ng-container *ngIf="rt.videoUrl">
+              <video [src]="rt.videoUrl" class="room-card-img" [poster]="getRoomTypeCoverImage(rt)"
+                muted playsinline loop onmouseover="this.play()" onmouseout="this.pause()"></video>
+              <span class="media-badge"><i class="fas fa-play me-1"></i>Video</span>
+            </ng-container>
+            <ng-container *ngIf="!rt.videoUrl">
+              <img [src]="getRoomTypeCoverImage(rt)" class="room-card-img" [alt]="rt.roomTypeName" loading="lazy">
+              <span class="media-badge"><i class="far fa-images me-1"></i>{{ getRoomTypePhotoCount(rt) }} ảnh</span>
+            </ng-container>
+            <span class="smart-reason-badge" *ngIf="rt.recommendReason">
+              {{ rt.recommendReason }}
+            </span>
+            <button type="button" class="room-fav-btn" [class.active]="isWishlisted(rt.listingId)"
+              (click)="toggleWishlist(rt.listingId, $event)" title="Lưu hạng phòng yêu thích">
+              <i class="fas fa-heart"></i>
+            </button>
+          </div>
+
+          <div class="room-card-body d-flex flex-column flex-grow-1">
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <div class="d-flex align-items-center gap-1 flex-wrap">
+                <span *ngIf="rt.slotType === 'SPONSORED'" class="sf-tag-accent">Tài trợ</span>
+                <span *ngIf="rt.slotType !== 'SPONSORED'" class="sf-tag-neutral">Còn {{ rt.availableRoomsCount }} phòng</span>
+                <span *ngIf="rt.discountPercent && rt.discountPercent > 0" class="sf-tag-accent">-{{ rt.discountPercent }}%</span>
+              </div>
+              <span class="room-rating">
+                <i class="fas fa-star"></i>
+                <span>{{ rt.rating || 4.8 }}</span>
+                <span style="color: var(--sf-muted); font-weight: 500;" *ngIf="rt.reviewsCount">({{ rt.reviewsCount }})</span>
+              </span>
+            </div>
+
+            <h5 class="room-card-name" [title]="rt.roomTypeName">{{ rt.roomTypeName }}</h5>
+            <div class="room-card-location">
+              <a [routerLink]="['/hotels', rt.propertyId]"
+                 [queryParams]="{ checkIn: checkInDate(), checkOut: checkOutDate(), guests: guestsCount() }"
+                 class="room-hotel-link"
+                 title="Xem tất cả hạng phòng của cơ sở này">{{ rt.propertyName }}</a><span *ngIf="rt.city"> · {{ rt.city }}</span>
+            </div>
+
+            <div class="room-specs">
+              <span><i class="fas fa-vector-square"></i>{{ rt.areaSquareMeter || 30 }}m²</span>
+              <span><i class="fas fa-users"></i>{{ rt.maxOccupants || 2 }} khách</span>
+              <span *ngIf="rt.totalBookingsCount"><i class="far fa-check-circle"></i>{{ rt.totalBookingsCount }} lượt đặt</span>
+            </div>
+
+            <div class="room-card-footer">
+              <div class="d-flex align-items-baseline justify-content-between">
+                <span style="font-size: 0.75rem; color: var(--sf-muted);">Giá mỗi đêm</span>
+                <div class="text-end">
+                  <span *ngIf="rt.discountPercent > 0 && rt.otaPrice > rt.finalOnlinePrice" class="room-price-old">
+                    {{ rt.otaPrice | number }}đ
+                  </span>
+                  <span class="room-price">{{ rt.finalOnlinePrice | number }}đ</span>
+                </div>
+              </div>
+              <a [routerLink]="['/listings', rt.listingId]"
+                 [queryParams]="{ checkIn: checkInDate(), checkOut: checkOutDate(), guests: guestsCount(), roomTypeId: rt.roomTypeId, propertyId: rt.propertyId }"
+                 class="btn-book-now">
+                <span>Xem chi tiết &amp; Đặt</span>
+                <i class="fas fa-arrow-right" style="font-size: 0.72rem;"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SHELF 2: HOT DEALS ===== -->
+  <section class="container section-block" id="section-deals" *ngIf="!isLoadingFeed() && curatedHotDeals().length > 0">
+    <div class="section-header">
+      <div>
+        <div class="section-label"><i class="fas fa-tags"></i> Ưu đãi chọn lọc</div>
+        <h2 class="section-title">Ưu Đãi Giá Tốt Hôm Nay</h2>
+        <p class="section-sub">Các hạng phòng đang có mức giảm sâu kết hợp điểm đánh giá thực tế cao</p>
+      </div>
+      <button type="button" class="btn-view-all-search" (click)="navigateToSearch({ discountOnly: 'true' })">
+        <span>Xem tất cả ưu đãi</span>
+        <i class="fas fa-arrow-right"></i>
+      </button>
+    </div>
+
+    <div class="row g-4">
+      <div class="col-12 col-md-6 col-lg-3" *ngFor="let rt of curatedHotDeals()">
+        <div class="room-card h-100 d-flex flex-column">
+          <div class="room-card-media">
+            <img [src]="getRoomTypeCoverImage(rt)" class="room-card-img" [alt]="rt.roomTypeName" loading="lazy">
+            <span class="deal-ribbon-badge">Giảm {{ rt.discountPercent }}%</span>
+            <button type="button" class="room-fav-btn" [class.active]="isWishlisted(rt.listingId)"
+              (click)="toggleWishlist(rt.listingId, $event)" title="Lưu yêu thích">
+              <i class="fas fa-heart"></i>
+            </button>
+          </div>
+          <div class="room-card-body d-flex flex-column flex-grow-1">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="sf-tag-neutral">Còn {{ rt.availableRoomsCount }} phòng</span>
+              <span class="room-rating">
+                <i class="fas fa-star"></i>
+                <span>{{ rt.rating || 4.8 }}</span>
+                <span style="color: var(--sf-muted); font-weight: 500;" *ngIf="rt.reviewsCount">({{ rt.reviewsCount }})</span>
+              </span>
+            </div>
+            <h5 class="room-card-name" [title]="rt.roomTypeName">{{ rt.roomTypeName }}</h5>
+            <div class="room-card-location">
+              <a [routerLink]="['/hotels', rt.propertyId]"
+                 [queryParams]="{ checkIn: checkInDate(), checkOut: checkOutDate(), guests: guestsCount() }"
+                 class="room-hotel-link"
+                 title="Xem tất cả hạng phòng của cơ sở này">{{ rt.propertyName }}</a><span *ngIf="rt.city"> · {{ rt.city }}</span>
+            </div>
+            <div class="room-amenity-tags">
+              <span *ngFor="let am of getAmenitiesArray(rt.amenities).slice(0, 2)" class="amenity-tag">{{ am }}</span>
+            </div>
+            <div class="room-card-footer">
+              <div class="d-flex align-items-baseline justify-content-between">
+                <span class="room-price-old" *ngIf="rt.otaPrice > rt.finalOnlinePrice">{{ rt.otaPrice | number }}đ</span>
+                <span class="room-price room-price-accent ms-auto">
+                  {{ rt.finalOnlinePrice | number }}đ<small style="font-size: 0.73rem; font-weight: 500; color: var(--sf-muted);">/đêm</small>
+                </span>
+              </div>
+              <a [routerLink]="['/listings', rt.listingId]"
+                 [queryParams]="{ checkIn: checkInDate(), checkOut: checkOutDate(), guests: guestsCount(), roomTypeId: rt.roomTypeId, propertyId: rt.propertyId }"
+                 class="btn-book-now">
+                <span>Giữ giá ưu đãi</span>
+                <i class="fas fa-arrow-right" style="font-size: 0.72rem;"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SHELF 3: CURATED BY STAY STYLE ===== -->
+  <section class="container section-block" id="section-styles" *ngIf="!isLoadingFeed() && homeFeed()">
+    <div class="section-header">
+      <div>
+        <div class="section-label"><i class="fas fa-layer-group"></i> Phân loại không gian</div>
+        <h2 class="section-title">Nổi Bật Theo Phong Cách Lưu Trú</h2>
+        <p class="section-sub">Mỗi loại hình tuyển chọn 4 đại diện tiêu biểu — dùng bộ lọc chuyên sâu để xem toàn bộ</p>
+      </div>
+      <div class="style-tabs-bar">
+        <button *ngFor="let tab of styleTabs"
+                type="button"
+                class="style-tab-btn"
+                [class.active]="activeStyleTab() === tab.code"
+                (click)="activeStyleTab.set(tab.code)">
+          <i class="fas" [ngClass]="tab.icon"></i>
+          <span>{{ tab.label }}</span>
+          <span class="style-tab-count">{{ getCategoryCount(tab.code) }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="row g-4" *ngIf="curatedCategoryItems().length > 0">
+      <div class="col-12 col-md-6 col-lg-3" *ngFor="let rt of curatedCategoryItems()">
+        <div class="room-card h-100 d-flex flex-column">
+          <div class="room-card-media">
+            <img [src]="getRoomTypeCoverImage(rt)" class="room-card-img" [alt]="rt.roomTypeName" loading="lazy">
+            <span class="room-property-badge">{{ rt.city || rt.propertyName }}</span>
+            <button type="button" class="room-fav-btn" [class.active]="isWishlisted(rt.listingId)"
+              (click)="toggleWishlist(rt.listingId, $event)" title="Lưu yêu thích">
+              <i class="fas fa-heart"></i>
+            </button>
+          </div>
+          <div class="room-card-body d-flex flex-column flex-grow-1">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <span class="sf-tag-neutral">{{ rt.smartScore }} điểm</span>
+              <span class="room-rating">
+                <i class="fas fa-star"></i>
+                <span>{{ rt.rating || 4.8 }}</span>
+                <span style="color: var(--sf-muted); font-weight: 500;" *ngIf="rt.reviewsCount">({{ rt.reviewsCount }})</span>
+              </span>
+            </div>
+            <h5 class="room-card-name" [title]="rt.roomTypeName">{{ rt.roomTypeName }}</h5>
+            <div class="room-card-location">
+              <a [routerLink]="['/hotels', rt.propertyId]"
+                 [queryParams]="{ checkIn: checkInDate(), checkOut: checkOutDate(), guests: guestsCount() }"
+                 class="room-hotel-link"
+                 title="Xem tất cả hạng phòng của cơ sở này">{{ rt.propertyName }}</a>
+            </div>
+            <div class="room-specs">
+              <span><i class="fas fa-vector-square"></i>{{ rt.areaSquareMeter || 30 }}m²</span>
+              <span><i class="fas fa-users"></i>{{ rt.maxOccupants || 2 }} khách</span>
+            </div>
+            <div class="room-card-footer">
+              <div class="d-flex align-items-baseline justify-content-between">
+                <span style="font-size: 0.75rem; color: var(--sf-muted);">Từ mỗi đêm</span>
+                <span class="room-price">{{ rt.finalOnlinePrice | number }}đ</span>
+              </div>
+              <a [routerLink]="['/listings', rt.listingId]"
+                 [queryParams]="{ checkIn: checkInDate(), checkOut: checkOutDate(), guests: guestsCount(), roomTypeId: rt.roomTypeId, propertyId: rt.propertyId }"
+                 class="btn-book-now">
+                <span>Xem phòng</span>
+                <i class="fas fa-arrow-right" style="font-size: 0.72rem;"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Explore Full Catalog Banner -->
+    <div class="explore-search-banner mt-4">
+      <div>
+        <div class="fw-bold" style="font-size: 0.96rem; color: var(--sf-text);">
+          Lọc chi tiết theo mức giá, tiện ích và khám phá toàn bộ
+          <span style="color: var(--sf-accent);">{{ catalogStats()?.totalAvailableRoomTypes || 0 }} hạng phòng</span>
+          tại {{ catalogStats()?.totalProperties || 0 }} cơ sở
+        </div>
+        <div class="small mt-1" style="color: var(--sf-muted);">
+          Hỗ trợ lọc theo Tỉnh/Thành phố, khách sạn cụ thể, tiện nghi phòng và sắp xếp linh hoạt theo ngân sách.
+        </div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn-view-all-search" (click)="navigateToSearch({ propertyType: activeStyleTab() })">
+          Xem {{ getActiveStyleLabel() }} ({{ getCategoryCount(activeStyleTab()) }})
+        </button>
+        <button type="button" class="btn-nav-primary" (click)="navigateToSearch()">
+          <i class="fas fa-magnifying-glass"></i>
+          <span>Mở trang tìm kiếm</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== WHY CHOOSE US ===== -->
+  <section class="why-section" id="section-why">
+    <div class="container">
+      <div class="text-center mb-4 pb-2">
+        <div class="section-label">Cam kết dịch vụ</div>
+        <h2 class="section-title">Trải Nghiệm Đặt Phòng Chuẩn Mực</h2>
+      </div>
+      <div class="row g-4">
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="why-card">
+            <div class="why-icon"><i class="fas fa-bolt"></i></div>
+            <h5 class="why-title">Đặt phòng nhanh gọn</h5>
+            <p class="why-desc">Hoàn tất chỉ trong 3 bước, xác nhận giữ phòng tức thì không cần chờ đợi.</p>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="why-card">
+            <div class="why-icon"><i class="fas fa-tag"></i></div>
+            <h5 class="why-title">Giá tốt &amp; minh bạch</h5>
+            <p class="why-desc">So sánh trực quan từ nhiều cơ sở với ưu đãi hội viên VIP và mã giảm giá rõ ràng.</p>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="why-card">
+            <div class="why-icon"><i class="far fa-images"></i></div>
+            <h5 class="why-title">Hình ảnh &amp; Video thực tế</h5>
+            <p class="why-desc">Kiểm duyệt nội dung trực tiếp từ đối tác lưu trú giúp bạn yên tâm trước khi đến.</p>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="why-card">
+            <div class="why-icon"><i class="fas fa-shield-halved"></i></div>
+            <h5 class="why-title">Chính sách hoàn hủy rõ ràng</h5>
+            <p class="why-desc">Điều kiện hoàn tiền, đổi lịch minh bạch ngay tại trang chi tiết từng hạng phòng.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MEMBER CTA BANNER ===== -->
+  <section class="cta-banner-section">
+    <div class="container">
+      <div class="cta-banner-card">
+        <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
+          <div class="col-lg-8">
+            <div class="cta-eyebrow">Đặc quyền thành viên SmartStay</div>
+            <h2 class="cta-title">Đăng ký tài khoản — Nhận ngay <span class="cta-highlight">200.000đ</span> ưu đãi</h2>
+            <p class="cta-desc">Tích điểm sau mỗi chuyến đi, mở khóa hạng VIP tự động giảm giá và quản lý đặt phòng tập trung.</p>
+            <div class="d-flex align-items-center gap-4 flex-wrap">
+              <span class="cta-check"><i class="fas fa-circle-check"></i>Miễn phí đăng ký</span>
+              <span class="cta-check"><i class="fas fa-circle-check"></i>Không cần thẻ tín dụng</span>
+              <span class="cta-check"><i class="fas fa-circle-check"></i>Hỗ trợ 24/7</span>
+            </div>
+          </div>
+          <div class="col-lg-4 text-lg-end">
+            <a href="/auth/register" class="btn-cta-register" *ngIf="!isLoggedIn()">
+              <i class="fas fa-user-plus"></i>
+              <span>Tạo tài khoản miễn phí</span>
+            </a>
+            <a routerLink="/search" class="btn-cta-register" *ngIf="isLoggedIn()">
+              <i class="fas fa-magnifying-glass"></i>
+              <span>Tìm kiếm tất cả phòng</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== UNIFIED 5-COLUMN SMARTSTAY FOOTER ===== -->
+  <app-site-footer></app-site-footer>
+
+  <!-- LIVE CMS POPUP MODAL (POPUP_MODAL placement — shown once per session) -->
+  <div *ngIf="popupBanner() as pop" class="sf-cms-popup-backdrop" (click)="dismissPopupBanner(pop)">
+    <div class="sf-cms-popup-card" (click)="$event.stopPropagation()">
+      <button type="button" class="sf-cms-popup-close" (click)="dismissPopupBanner(pop)" title="Đóng">
+        <i class="fas fa-xmark"></i>
+      </button>
+      <div *ngIf="pop.imageUrl" class="sf-cms-popup-media">
+        <img [src]="resolveBannerImage(pop.imageUrl)" [alt]="pop.title">
+      </div>
+      <div class="sf-cms-popup-body">
+        <span class="sf-cms-popup-tag">
+          <i class="fas fa-bolt me-1"></i>Ưu đãi nổi bật SmartStay
+        </span>
+        <h4 class="sf-cms-popup-title">{{ pop.title }}</h4>
+        <p *ngIf="pop.subtitle" class="sf-cms-popup-sub">{{ pop.subtitle }}</p>
+        <div class="d-flex align-items-center justify-content-end gap-2 mt-4">
+          <button type="button" class="sf-cms-popup-ghost" (click)="dismissPopupBanner(pop)">Để sau</button>
+          <button type="button" class="sf-cms-popup-cta" (click)="onBannerClick(pop)">
+            <span>{{ pop.buttonText || 'Khám phá ngay' }}</span>
+            <i class="fas fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Drawer (Real-time SSE) -->
+  <app-notification-drawer *ngIf="isLoggedIn()"></app-notification-drawer>
+
+  <!-- Floating Ask AI Room Concierge -->
+  <app-ai-concierge-widget></app-ai-concierge-widget>
+</div>

@@ -1,59 +1,44 @@
-# EcomerUi
+# SmartStay Enterprise — Unified Frontend (Angular)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.32.
+**Phiên bản:** 4.0 (31/12/2026)  
+**Công nghệ:** Angular Standalone Signals · TypeScript · Calm Luxury UI System (Light & Dark Mode) · SSE Realtime · i18n
 
-## Development server
+Giao diện hợp nhất cho cả 3 phân hệ của nền tảng **SmartStay OTA & PMS Enterprise**:
 
-To start a local development server, run:
+1. **User Storefront (`/`, `/search`, `/hotels/:id`, `/listings/:id`, `/blog`, `/profile`, `/support`)**
+   - Tìm kiếm phòng trống theo ngày thực tế với **Sidebar Bộ lọc cố định (Sticky)**, **Infinite Scroll tự nạp thêm 20 phòng mỗi lượt**, bộ lọc ngân sách & tiện nghi checkbox mở rộng, và **bảo toàn kết quả tìm kiếm** khi xem chi tiết phòng rồi quay lại.
+   - Đánh giá từ khách lưu trú tinh gọn, bài cẩm nang du lịch riêng cho từng tỉnh thành, Trung tâm Tài khoản > Thông báo (breadcrumb click trực tiếp).
+   - Đặt phòng & thanh toán Online minh bạch VAT (hiển thị *Đã bao gồm VAT* hoặc cộng thêm VAT tùy cấu hình hạng phòng của Host), VIP Loyalty, Ví Voucher, Trợ lý AI SmartStay & CSKH Realtime.
 
-```bash
-ng serve
-```
+2. **Agent Portal — PMS & Partner Finance (`/agent/**`, `/smart-stay-enterprise/agent/**`)**
+   - Vận hành đa cơ sở (Multi-Property) với 14 module PMS/OTA và Ma trận RBAC nội bộ.
+   - **Trung tâm Tài chính Đối tác (`host-ledger`) thiết kế dạng Hub-and-Spoke Box Grid**:
+     - Ví điện tử Host định danh (`SSW-H...`), lịch sử nhận tiền từ sàn & rút tiền tự do về ngân hàng (không cần chờ sàn duyệt), sao kê biến động `Số dư trước → Sau` & **Biên lai giao dịch điện tử** tối giản chuẩn in ấn.
+     - Lịch chi trả Auto-Job 18:00 (100% đơn check-in, 40% sau thuế VAT đơn No-Show/Hủy — miễn hoa hồng).
+     - Liên kết ngân hàng chọn trực tiếp từ danh mục ngân hàng & hồ sơ thuế pháp nhân.
+     - Gói thuê bao Khách sạn (`Free / Basic / Standard / Pro`) kèm modal cảnh báo giữa màn hình khi chạm hạn mức phòng/nhân sự và nút **Tự động gia hạn hàng tháng**.
+     - Lọc khoảng ngày/tháng trực tiếp từ backend (`DateRangeFilterComponent`) trên tất cả bảng giao dịch.
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+3. **Admin Portal — Platform Governance (`/admin/**`)**
+   - Phân quyền động RBAC 7 vai trò Admin (2 cấp `VIEW` / `FULL`).
+   - **Dashboard Thống kê (`/admin/analytics`)**: biểu đồ tài khoản đăng ký mới hàng ngày, thống kê lượt truy cập, GMV & hiệu suất toàn sàn.
+   - **Trung tâm Tài chính & Quyết toán (`/admin/finance`) — Hub-and-Spoke Box Grid**:
+     - Sao kê Ngân hàng Sàn (`SSW-PLATFORM-1010`), Biên lai giao dịch điện tử đen trắng chuẩn kế toán, Quyết toán & Phê duyệt 2 cấp, Tạo phiếu quyết toán hàng loạt qua Multi-Host Checkbox Picker Modal, Ăn chia No-Show / Hủy phòng (sau VAT, 0% hoa hồng), Công nợ tiền mặt Host, Ví điện tử Host & Trang lịch sử chuyển tiền từng Host, Ma trận Nguồn thu / Chi phí / Thuế ON-OFF, Gói thuê bao Khách sạn, Kế toán kép & Đối soát 3 chiều.
+     - Bộ lọc khoảng ngày/tháng server-side cho toàn bộ 10 bảng tài chính & Quản lý đơn đặt phòng (order DESC).
+   - **Job Service & Điều tiết Tài nguyên Cụm (`/admin/jobs`) — Hub-and-Spoke Box Grid**: 5 phân hệ chuyên biệt (*Microservices & RAM Cụm*, *Luồng Auto-Job Định kỳ*, *Biểu đồ Realtime & Safe-Mode*, *Lịch sử Thực thi*, *Nhật ký Audit*) với cơ chế phát hiện offline backoff 30s.
+   - **Trung tâm Cấu hình Hệ thống Sàn & Phí Nền tảng (`/admin/settings`) — Hub-and-Spoke Box Grid**: gom tập trung toàn bộ 9 nhóm cấu hình sàn (Chi trả Host/No-Show/Duyệt 2 cấp, Cổng thanh toán, Hoàn hủy/CSKH, Lịch sử phiên bản DB, Ma trận Phí & Thuế, Hoa hồng & Thuế Pháp nhân, Gói Thuê bao, AI Bot/LLM Engine, Job Service & RAM Cụm).
 
-## Code scaffolding
+---
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+## Khởi chạy & Build
 
 ```bash
-ng test
+# Cài đặt thư viện
+npm install
+
+# Chạy máy chủ phát triển tại http://localhost:4200
+npm start
+
+# Build production
+npm run build
 ```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

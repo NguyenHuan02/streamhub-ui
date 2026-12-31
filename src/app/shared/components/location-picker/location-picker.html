@@ -1,0 +1,191 @@
+<div class="loc-card">
+
+  <!-- Header: Clean Title -->
+  <div class="loc-header">
+    <div class="loc-header-left">
+      <div class="loc-header-icon">
+        <i class="fas fa-map-location-dot"></i>
+      </div>
+      <div>
+        <div class="loc-title">
+          <span>Địa chỉ hành chính Việt Nam</span>
+          <span class="loc-version-pill">2 cấp mới · 34 Tỉnh/TP</span>
+        </div>
+        <div class="loc-subtitle">Chọn Tỉnh/TP → Xã/Phường → Thôn/Tổ dân phố (mã Postcode sẽ tự gợi ý và có thể chỉnh sửa)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-Step Cascading Selectors -->
+  <div class="loc-grid">
+
+    <!-- Step 1: Province / City -->
+    <div class="loc-field" [class.filled]="!!selectedProvinceCode()">
+      <div class="loc-field-head">
+        <span class="loc-step-dot" [class.done]="!!selectedProvinceCode()">
+          <i *ngIf="selectedProvinceCode()" class="fas fa-check"></i>
+          <ng-container *ngIf="!selectedProvinceCode()">1</ng-container>
+        </span>
+        <label class="loc-label">Tỉnh / Thành phố</label>
+        <span class="loc-count-tag">{{ provinces().length || 34 }}</span>
+      </div>
+      <div class="loc-select-wrap">
+        <select
+          class="loc-select"
+          [ngModel]="selectedProvinceCode()"
+          (ngModelChange)="onProvinceChange($event)">
+          <option value="">Chọn Tỉnh / Thành phố...</option>
+          <option *ngFor="let p of provinces()" [value]="p.code">
+            {{ p.fullName }}
+          </option>
+        </select>
+        <i class="fas fa-chevron-down loc-select-arrow"></i>
+      </div>
+    </div>
+
+    <!-- Step 2: Ward / Commune / Special Zone -->
+    <div class="loc-field" [class.filled]="!!selectedWardCode()" [class.disabled]="!selectedProvinceCode()">
+      <div class="loc-field-head">
+        <span class="loc-step-dot" [class.done]="!!selectedWardCode()">
+          <i *ngIf="selectedWardCode()" class="fas fa-check"></i>
+          <ng-container *ngIf="!selectedWardCode()">2</ng-container>
+        </span>
+        <label class="loc-label">Xã / Phường / Đặc khu</label>
+        <span *ngIf="isLoadingWards()" class="loc-loading-tag">
+          <i class="fas fa-spinner fa-spin"></i>
+        </span>
+        <span *ngIf="!isLoadingWards() && wards().length > 0" class="loc-count-tag">{{ wards().length }}</span>
+      </div>
+      <div class="loc-select-wrap">
+        <select
+          class="loc-select"
+          [disabled]="!selectedProvinceCode() || isLoadingWards()"
+          [ngModel]="selectedWardCode()"
+          (ngModelChange)="onWardChange($event)">
+          <option value="">{{ isLoadingWards() ? 'Đang tải danh sách...' : 'Chọn Xã / Phường...' }}</option>
+          <option *ngFor="let w of wards()" [value]="w.code">
+            {{ w.fullName }}
+          </option>
+        </select>
+        <i class="fas fa-chevron-down loc-select-arrow"></i>
+      </div>
+    </div>
+
+    <!-- Step 3: Hamlet / Neighborhood -->
+    <div class="loc-field" [class.filled]="!!selectedHamletId()" [class.disabled]="!selectedWardCode()">
+      <div class="loc-field-head">
+        <span class="loc-step-dot" [class.done]="!!selectedHamletId()">
+          <i *ngIf="selectedHamletId()" class="fas fa-check"></i>
+          <ng-container *ngIf="!selectedHamletId()">3</ng-container>
+        </span>
+        <label class="loc-label">Thôn / Tổ dân phố</label>
+        <button
+          *ngIf="selectedWardCode()"
+          type="button"
+          class="loc-add-pill"
+          [class.active]="showAddHamlet()"
+          (click)="showAddHamlet.set(!showAddHamlet())">
+          <i class="fas" [ngClass]="showAddHamlet() ? 'fa-xmark' : 'fa-plus'"></i>
+          <span>{{ showAddHamlet() ? 'Đóng' : 'Thêm mới' }}</span>
+        </button>
+      </div>
+      <div class="loc-select-wrap">
+        <select
+          class="loc-select"
+          [disabled]="!selectedWardCode() || isLoadingHamlets()"
+          [ngModel]="selectedHamletId()"
+          (ngModelChange)="onHamletSelect($event)">
+          <option [ngValue]="null">{{ isLoadingHamlets() ? 'Đang tải...' : 'Chọn Thôn / Tổ dân phố...' }}</option>
+          <option *ngFor="let h of hamlets()" [ngValue]="h.id">{{ h.fullName }}</option>
+        </select>
+        <i class="fas fa-chevron-down loc-select-arrow"></i>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Animated Quick-Add Hamlet Drawer -->
+  <div *ngIf="showAddHamlet() && selectedWardCode()" class="loc-hamlet-drawer">
+    <div class="loc-drawer-title">
+      <i class="fas fa-circle-plus text-primary"></i>
+      <span>Bổ sung nhanh Thôn / Xóm / Tổ dân phố mới</span>
+    </div>
+
+    <div class="loc-type-pills">
+      <button
+        *ngFor="let opt of hamletTypeOptions"
+        type="button"
+        class="loc-type-pill"
+        [class.active]="newHamletType() === opt.value"
+        (click)="newHamletType.set(opt.value)">
+        {{ opt.label }}
+      </button>
+    </div>
+
+    <div class="loc-drawer-row">
+      <input
+        type="text"
+        class="loc-drawer-input"
+        [ngModel]="newHamletName()"
+        (ngModelChange)="newHamletName.set($event)"
+        (keyup.enter)="saveNewHamlet()"
+        placeholder="Nhập tên Thôn / Tổ dân phố (VD: Đông Hải, Tổ 5, Tân Lập...)"
+      />
+      <button
+        type="button"
+        class="loc-drawer-save-btn"
+        [disabled]="isSavingHamlet() || !newHamletName().trim()"
+        (click)="saveNewHamlet()">
+        <i class="fas" [ngClass]="isSavingHamlet() ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+        <span>{{ isSavingHamlet() ? 'Đang lưu...' : 'Lưu vào DB' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Footer Row: Street Detail + Editable Postcode Input (Auto-Suggested) -->
+  <div class="loc-bottom-row">
+    <div class="loc-street-wrap">
+      <i class="fas fa-road loc-street-icon"></i>
+      <input
+        type="text"
+        class="loc-street-input"
+        [ngModel]="streetDetail()"
+        (ngModelChange)="streetDetail.set($event); emitSelection()"
+        placeholder="Số nhà, tên đường / ngõ (tùy chọn — VD: 56 Lê Lợi)"
+      />
+    </div>
+
+    <div class="loc-postcode-input-box" [class.has-code]="!!postcodeInput()" [class.pop]="postcodePop()">
+      <span class="loc-stamp-left">
+        <i class="fas fa-envelope-open-text"></i>
+        <span>POSTCODE</span>
+      </span>
+      <input
+        type="text"
+        class="loc-pc-editable"
+        maxlength="10"
+        [ngModel]="postcodeInput()"
+        (ngModelChange)="onPostcodeManualChange($event)"
+        (keyup.enter)="lookupByPostcode()"
+        placeholder="VD: 11120"
+        title="Gợi ý tự động khi chọn Xã/Phường — bạn có thể chỉnh sửa trực tiếp"
+      />
+      <button
+        type="button"
+        class="loc-pc-lookup-btn"
+        (click)="lookupByPostcode()"
+        [disabled]="isLookingUp() || postcodeInput().trim().length < 2"
+        title="Tra ngược địa chỉ từ mã Postcode này">
+        <i class="fas" [ngClass]="isLookingUp() ? 'fa-spinner fa-spin' : 'fa-magnifying-glass'"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Status Banner -->
+  <div *ngIf="statusMsg()" class="loc-status-banner" [ngClass]="'tone-' + statusTone()">
+    <i class="fas"
+       [ngClass]="statusTone() === 'success' ? 'fa-circle-check' : (statusTone() === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-info')"></i>
+    <span>{{ statusMsg() }}</span>
+  </div>
+
+</div>

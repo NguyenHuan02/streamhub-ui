@@ -1,0 +1,1605 @@
+<div class="pf-shell">
+  <!-- ===== PARTNER HUB HEADER (ONLY ON MAIN HUB — ZERO DOUBLE HEADER) ===== -->
+  <header class="pf-top-bar" *ngIf="activeTab() === 'HUB'">
+    <div>
+      <div class="pf-title-row">
+        <h5 class="pf-title">Trung tâm Tài chính Đối tác</h5>
+        <span class="pf-org-pill">
+          <i class="fas fa-hotel"></i>
+          {{ hostLedgerService.hostDashboard()?.hostName || currentHostName || ('Host #' + currentHostId) }}
+        </span>
+      </div>
+      <p class="pf-subtitle">
+        Chọn mục bên dưới để theo dõi Ví điện tử, lịch tiền ăn chia từ sàn, sổ quỹ thu chi hoặc rút tiền về ngân hàng.
+      </p>
+    </div>
+
+    <div class="pf-top-actions">
+      <button type="button" class="pf-btn pf-btn-ghost" [disabled]="hostLedgerService.loadingFinance()" (click)="refreshHostFinance()">
+        <i class="fas" [ngClass]="hostLedgerService.loadingFinance() ? 'fa-spinner fa-spin' : 'fa-rotate'"></i>
+        <span>Đồng bộ</span>
+      </button>
+      <button *ngIf="wallet().available > 0 && (hasPermission('FINANCE_PAYMENT_CREATE') || hasPermission('FINANCE_VIEW'))"
+        type="button" class="pf-btn pf-btn-primary" (click)="openWithdrawModal()">
+        <i class="fas fa-paper-plane"></i><span>Rút về Ngân hàng</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== 2-DAY DEBT WARNING / ACCOUNT LOCK ALERT BANNER ===== -->
+  <div *ngIf="hostLedgerService.hostDashboard()?.debtLockStatus === 'WARNING_2D' || hostLedgerService.hostDashboard()?.debtLockStatus === 'LOCKED'"
+       style="padding: 14px 18px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;"
+       [style.background]="hostLedgerService.hostDashboard()?.debtLockStatus === 'LOCKED' ? 'rgba(239, 68, 68, 0.14)' : 'rgba(245, 158, 11, 0.14)'"
+       [style.border]="hostLedgerService.hostDashboard()?.debtLockStatus === 'LOCKED' ? '1px solid rgba(239, 68, 68, 0.4)' : '1px solid rgba(245, 158, 11, 0.42)'">
+    <div style="display: flex; align-items: flex-start; gap: 12px; min-width: 0; flex: 1;">
+      <i class="fas" style="font-size: 1.15rem; margin-top: 2px;"
+         [ngClass]="hostLedgerService.hostDashboard()?.debtLockStatus === 'LOCKED' ? 'fa-lock pf-text-danger' : 'fa-triangle-exclamation pf-text-warn'"></i>
+      <div style="font-size: 0.82rem; line-height: 1.5;">
+        <strong *ngIf="hostLedgerService.hostDashboard()?.debtLockStatus === 'WARNING_2D'">
+          Cảnh báo công nợ phí sàn cuối tháng — Hạn thanh toán 2 ngày (trước {{ hostLedgerService.hostDashboard()?.debtLockDeadline | date:'dd/MM/yyyy HH:mm' }})
+        </strong>
+        <strong *ngIf="hostLedgerService.hostDashboard()?.debtLockStatus === 'LOCKED'">
+          Tài khoản chủ cơ sở đã bị tạm khóa do quá hạn 2 ngày chưa thanh toán công nợ phí sàn
+        </strong>
+        <div class="pf-cell-sub mt-1">
+          Ví điện tử <strong class="pf-num">{{ hostLedgerService.hostDashboard()?.walletCode }}</strong> hiện có <strong class="pf-num">{{ wallet().available | number:'1.0-0' }}đ</strong>, chưa đủ trừ công nợ hoa hồng &amp; VAT <strong class="pf-num pf-text-danger">{{ (totalHostAmountDue() || wallet().amountDue) | number:'1.0-0' }}đ</strong>. Vui lòng tất toán ngay để tiếp tục vận hành bình thường.
+        </div>
+      </div>
+    </div>
+    <button type="button" class="pf-btn pf-btn-primary pf-btn-sm" (click)="openPayModal()">
+      <i class="fas fa-qrcode"></i><span>Thanh toán ngay</span>
+    </button>
+  </div>
+
+  <!-- ===== SUB-PAGE BREADCRUMB BAR (WHEN INSIDE A SPECIFIC PARTNER SECTION) ===== -->
+  <div class="pf-subbar" *ngIf="activeTab() !== 'HUB'">
+    <div class="pf-subbar-left">
+      <button type="button" class="pf-back-btn" (click)="backToPartnerHub()">
+        <i class="fas fa-arrow-left"></i>
+        <span>Trung tâm Tài chính</span>
+      </button>
+      <span class="pf-crumb-sep">/</span>
+      <div class="pf-subbar-title">
+        <i class="fas" [ngClass]="getActivePartnerSectionMeta().icon"></i>
+        <strong>{{ getActivePartnerSectionMeta().title }}</strong>
+      </div>
+    </div>
+
+    <div class="pf-subbar-right d-flex align-items-center gap-2 flex-wrap">
+      <button type="button" class="pf-btn pf-btn-ghost pf-btn-sm" [disabled]="hostLedgerService.loadingFinance()" (click)="refreshHostFinance()" title="Đồng bộ dữ liệu">
+        <i class="fas" [ngClass]="hostLedgerService.loadingFinance() ? 'fa-spinner fa-spin' : 'fa-rotate'"></i>
+        <span>Đồng bộ</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       PARTNER HUB VIEW: CLEAN 8-BOX LAUNCHPAD (CLICK ANY BOX TO ENTER PAGE)
+       ====================================================================== -->
+  <ng-container *ngIf="activeTab() === 'HUB'">
+    <!-- Compact 4-Metric Partner Pulse Strip -->
+    <section class="pf-pulse-4">
+      <div class="pf-pulse-card is-highlight">
+        <div class="d-flex align-items-center justify-content-between gap-2">
+          <span>Số dư Ví khả dụng rút ngay</span>
+          <button *ngIf="hostLedgerService.hostDashboard()?.walletCode as wCode" type="button"
+                  class="pf-wallet-chip pf-num" (click)="copyWalletCode()" title="Bấm để sao chép mã ví">
+            <i class="fas fa-copy"></i> {{ wCode }}
+          </button>
+        </div>
+        <strong class="pf-num pf-text-success">{{ wallet().available | number:'1.0-0' }}đ</strong>
+        <small class="pf-num">Rút về Ngân hàng tức thì 24/7 · Không cần sàn duyệt</small>
+      </div>
+
+      <div class="pf-pulse-card">
+        <span>Chờ Sàn chi trả ({{ payoutPolicy()?.hostPayoutTime || '18:00' }})</span>
+        <strong class="pf-num pf-text-accent">{{ (payoutPolicy()?.pendingPayoutTotal || 0) | number:'1.0-0' }}đ</strong>
+        <small class="pf-num">{{ payoutPolicy()?.pendingPayoutCount || 0 }} đơn Online chờ Auto-Job chuyển về Ví</small>
+      </div>
+
+      <div class="pf-pulse-card">
+        <span>Doanh thu Thực nhận (Net)</span>
+        <strong class="pf-num">{{ wallet().netEarnings | number:'1.0-0' }}đ</strong>
+        <small class="pf-num">Đã rút về ngân hàng: {{ wallet().paid | number:'1.0-0' }}đ</small>
+      </div>
+
+      <div class="pf-pulse-card" [class.is-warn-card]="totalHostAmountDue() > 0">
+        <span>Phí sàn Tiền mặt cần nộp</span>
+        <strong class="pf-num" [class.pf-text-danger]="totalHostAmountDue() > 0">{{ totalHostAmountDue() | number:'1.0-0' }}đ</strong>
+        <small class="pf-num">{{ unpaidDueCount() }} đơn tiền mặt chưa tất toán phí sàn</small>
+      </div>
+    </section>
+
+    <!-- GROUP 1: VÍ ĐIỆN TỬ & DÒNG TIỀN VỚI SÀN (4 BOXES) -->
+    <div class="pf-hub-section">
+      <div class="pf-hub-section-head">
+        <span class="pf-hub-section-title">Ví điện tử &amp; Dòng tiền với Sàn</span>
+        <span class="pf-hub-section-hint">Theo dõi số dư ví, tiền ăn chia tự động lúc 18:00, lịch sử rút tiền và phí sàn tiền mặt</span>
+      </div>
+
+      <section class="pf-hub-grid pf-hub-grid-2">
+        <!-- Box 1: Wallet 5 States & Overview -->
+        <button type="button" class="pf-hub-box" (click)="openPartnerSection('OVERVIEW_WALLET')">
+          <div class="pf-hub-top">
+            <span class="pf-hub-ico is-success"><i class="fas fa-wallet"></i></span>
+            <span class="pf-hub-badge is-ok">Ví 5 trạng thái</span>
+          </div>
+          <h6 class="pf-hub-title">Ví điện tử &amp; Tổng quan Doanh thu</h6>
+          <p class="pf-hub-desc">Xem số dư khả dụng, chờ điều kiện, đang xử lý, tạm giữ và doanh thu Gross vs Thực nhận Net.</p>
+          <div class="pf-hub-foot pf-num">
+            <span>Khả dụng: <strong class="pf-text-success">{{ wallet().available | number:'1.0-0' }}đ</strong></span>
+            <span class="pf-hub-cta">Mở mục <i class="fas fa-arrow-right pf-hub-arrow"></i></span>
+          </div>
+        </button>
+
+        <!-- Box 2: Unified Wallet Transfer History (IN/OUT) -->
+        <button type="button" class="pf-hub-box" (click)="openPartnerSection('SETTLEMENTS_PAYOUTS', 'TRANSFERS')">
+          <div class="pf-hub-top">
+            <span class="pf-hub-ico is-accent"><i class="fas fa-arrows-left-right"></i></span>
+            <span class="pf-hub-badge">{{ walletTransfers().length }} giao dịch</span>
+          </div>
+          <h6 class="pf-hub-title">Lịch sử Chuyển &amp; Nhận tiền</h6>
+          <p class="pf-hub-desc">Sao kê toàn bộ tiền Sàn gửi vào Ví (IN), lệnh rút về Ngân hàng (OUT) và nộp phí sàn.</p>
+          <div class="pf-hub-foot pf-num">
+            <span>Sàn đã gửi: <strong>{{ (payoutPolicy()?.paidToWalletTotal || 0) | number:'1.0-0' }}đ</strong></span>
+            <span class="pf-hub-cta">Mở mục <i class="fas fa-arrow-right pf-hub-arrow"></i></span>
+          </div>
+        </button>
+
+        <!-- Box 3: Platform Split Payout Schedule (18:00 Daily) -->
+        <button type="button" class="pf-hub-box" (click)="openPartnerSection('SETTLEMENTS_PAYOUTS', 'SCHEDULE')">
+          <div class="pf-hub-top">
+            <span class="pf-hub-ico is-info"><i class="fas fa-calendar-check"></i></span>
+            <span class="pf-hub-badge is-info">{{ payoutPolicy()?.hostPayoutTime || '18:00' }} hàng ngày</span>
+          </div>
+          <h6 class="pf-hub-title">Lịch tiền Ăn chia từ Sàn</h6>
+          <p class="pf-hub-desc">Theo dõi từng đơn Online check-in 100% và đơn hủy / No-Show {{ payoutPolicy()?.noShowCancelHostPayoutPercent ?? 40 }}% chờ chuyển về Ví.</p>
+          <div class="pf-hub-foot pf-num">
+            <span><strong>{{ payoutScheduleList().length }}</strong> đơn · Chờ: <strong>{{ payoutPolicy()?.pendingPayoutCount || 0 }}</strong></span>
+            <span class="pf-hub-cta">Mở mục <i class="fas fa-arrow-right pf-hub-arrow"></i></span>
+          </div>
+        </button>
+
+        <!-- Box 4: Cash Booking Commission Debt -->
+        <button type="button" class="pf-hub-box" (click)="openPartnerSection('SETTLEMENTS_PAYOUTS', 'AMOUNT_DUE')">
+          <div class="pf-hub-top">
+            <span class="pf-hub-ico is-danger"><i class="fas fa-receipt"></i></span>
+            <span class="pf-hub-badge" [class.is-warn]="unpaidDueCount() > 0" [class.is-ok]="unpaidDueCount() === 0">
+              {{ unpaidDueCount() > 0 ? (unpaidDueCount() + ' đơn cần nộp') : 'Không nợ phí' }}
+            </span>
+          </div>
+          <h6 class="pf-hub-title">Công nợ Phí sàn Tiền mặt</h6>
+          <p class="pf-hub-desc">Quản lý phí hoa hồng &amp; VAT của các đơn thu tiền mặt trực tiếp và tất toán nhanh qua VietQR.</p>
+          <div class="pf-hub-foot pf-num">
+            <span>Cần nộp: <strong>{{ totalHostAmountDue() | number:'1.0-0' }}đ</strong></span>
+            <span class="pf-hub-cta">Mở mục <i class="fas fa-arrow-right pf-hub-arrow"></i></span>
+          </div>
+        </button>
+      </section>
+    </div>
+
+    <!-- GROUP 2: QUẢN LÝ CƠ SỞ & THIẾT LẬP (4 BOXES) -->
+    <div class="pf-hub-section">
+      <div class="pf-hub-section-head">
+        <span class="pf-hub-section-title">Quản lý Cơ sở, Gói dịch vụ &amp; Thiết lập</span>
+        <span class="pf-hub-section-hint">Sổ quỹ thu chi tại quầy, sổ cái đối soát, gói thuê bao khách sạn và ngân hàng thụ hưởng</span>
+      </div>
+
+      <section class="pf-hub-grid pf-hub-grid-2">
+        <!-- Box 5: Internal Cashbook (Thu / Chi) -->
+        <button type="button" class="pf-hub-box" (click)="openPartnerSection('INTERNAL_LEDGER')">
+          <div class="pf-hub-top">
+            <span class="pf-hub-ico is-warn"><i class="fas fa-book-open"></i></span>
+            <span class="pf-hub-badge">{{ transactions.length }} phiếu</span>
+          </div>
+          <h6 class="pf-hub-title">Sổ quỹ Thu / Chi Nội bộ</h6>
+          <p class="pf-hub-desc">Ghi nhận tiền phòng thu tại quầy, chi phí vận hành cơ sở và lập phiếu Thu / Chi mới.</p>
+          <div class="pf-hub-foot pf-num">
+            <span>LN tháng: <strong>{{ netProfitMonthly() | number:'1.0-0' }}đ</strong></span>
+            <span class="pf-hub-cta">Mở mục <i class="fas fa-arrow-right pf-hub-arrow"></i></span>
+          </div>
+        </button>
+
+        <!-- Box 6: Partner Sub-Ledger & Fee Estimator -->
+        <button type="button" class="pf-hub-box" (click)="openPartnerSection('PARTNER_LEDGER')">
+          <div class="pf-hub-top">
+            <span class="pf-hub-ico"><i class="fas fa-file-invoice-dollar"></i></span>
+            <span class="pf-hub-badge">{{ hostLedgerService.platformLedger().length }} bút toán</span>
+          </div>
+          <h6 class="pf-hub-title">Sổ cái Đối tác &amp; Ước tính phí</h6>
+          <p class="pf-hub-desc">Bảng kê đối soát chi tiết từng đơn OTA và công cụ tính thử tiền thực nhận sau thuế &amp; phí.</p>
+          <div class="pf-hub-foot pf-num">
+            <span>HH {{ payoutPolicy()?.defaultCommissionRate ?? 10 }}% · VAT {{ payoutPolicy()?.vatTaxRate ?? 8 }}%</span>
+            <span class="pf-hub-cta">Mở mục <i class="fas fa-arrow-right pf-hub-arrow"></i></span>
+          </div>
+        </button>
+
+        <!-- Box 7: Hotel Subscription Plan -->
+        <button type="button" class="pf-hub-box" (click)="openPartnerSection('SUBSCRIPTION')">
+          <div class="pf-hub-top">
+            <span class="pf-hub-ico is-accent"><i class="fas fa-layer-group"></i></span>
+            <span class="pf-hub-badge is-ok">{{ hostLedgerService.hostDashboard()?.activeSubscription?.planCode || 'FREE' }}</span>
+          </div>
+          <h6 class="pf-hub-title">Gói thuê bao Khách sạn</h6>
+          <p class="pf-hub-desc">Xem gói dịch vụ hiện tại, hạn mức quản lý phòng &amp; nhân sự, nâng cấp gói hoặc tải hóa đơn.</p>
+          <div class="pf-hub-foot pf-num">
+            <span>{{ hostLedgerService.hostDashboard()?.activeSubscription?.planName || 'Gói cơ bản' }}</span>
+            <span class="pf-hub-cta">Mở mục <i class="fas fa-arrow-right pf-hub-arrow"></i></span>
+          </div>
+        </button>
+
+        <!-- Box 8: Bank Account & Tax Profile -->
+        <button type="button" class="pf-hub-box" (click)="openPartnerSection('BANK_TAX')">
+          <div class="pf-hub-top">
+            <span class="pf-hub-ico is-info"><i class="fas fa-building-columns"></i></span>
+            <span class="pf-hub-badge" [class.is-ok]="!!hostLedgerService.hostDashboard()?.bankAccount">
+              {{ hostLedgerService.hostDashboard()?.bankAccount ? 'Đã liên kết NH' : 'Chưa liên kết' }}
+            </span>
+          </div>
+          <h6 class="pf-hub-title">Ngân hàng &amp; Hồ sơ Thuế</h6>
+          <p class="pf-hub-desc">Cài đặt tài khoản ngân hàng thụ hưởng khi rút tiền và thông tin mã số thuế xuất hóa đơn VAT.</p>
+          <div class="pf-hub-foot pf-num">
+            <span>{{ hostLedgerService.hostDashboard()?.bankName || 'Cập nhật ngay' }}</span>
+            <span class="pf-hub-cta">Mở mục <i class="fas fa-arrow-right pf-hub-arrow"></i></span>
+          </div>
+        </button>
+      </section>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       TAB 1: OVERVIEW & 5-CATEGORY WALLET (§5 & §11)
+       ====================================================================== -->
+  <ng-container *ngIf="activeTab() === 'OVERVIEW_WALLET'">
+    <!-- Hero Wallet Architecture: Left Available Payout Hero + Right 2x2 Other 4 Wallet States -->
+    <section class="pf-wallet-hero">
+      <div class="pf-hero-main">
+        <div class="pf-hero-top">
+          <div>
+            <span class="pf-hero-eyebrow">VÍ ĐIỆN TỬ ĐỐI TÁC · SỐ DƯ KHẢ DỤNG (AVAILABLE WALLET)</span>
+            <div class="pf-hero-val pf-num">{{ wallet().available | number:'1.0-0' }}đ</div>
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-2" *ngIf="hostLedgerService.hostDashboard()?.walletCode as wCode">
+              <span class="pf-pill accent pf-num" style="font-size:0.74rem; padding:4px 10px;">
+                <i class="fas fa-wallet me-1"></i> Mã ví: <strong>{{ wCode }}</strong> · Host #{{ currentHostId }}
+              </span>
+              <button type="button" class="pf-btn pf-btn-ghost pf-btn-sm" style="height:26px; padding:0 9px; font-size:0.7rem;" (click)="copyWalletCode()" title="Sao chép mã ví điện tử">
+                <i class="fas fa-copy"></i><span>Sao chép mã ví</span>
+              </button>
+            </div>
+            <div class="pf-cell-sub mt-1">
+              Tiền từ sàn chi trả sẽ được cộng trực tiếp vào ví điện tử này. Bạn có thể rút về tài khoản ngân hàng bất kỳ lúc nào.
+            </div>
+          </div>
+          <button *ngIf="wallet().available > 0" type="button" class="pf-btn pf-btn-primary" (click)="openWithdrawModal()">
+            <i class="fas fa-paper-plane"></i><span>Rút về Ngân hàng</span>
+          </button>
+        </div>
+
+        <!-- Visual 5-Segment Wallet Composition Bar -->
+        <div class="pf-wbar-wrap">
+          <div class="pf-wbar-track">
+            <span class="pf-wbar-seg is-avail" [style.width.%]="walletMix().availPct" title="Khả dụng rút"></span>
+            <span class="pf-wbar-seg is-proc" [style.width.%]="walletMix().procPct" title="Đang xử lý Payout"></span>
+            <span class="pf-wbar-seg is-res" [style.width.%]="walletMix().resPct" title="Tạm giữ (Reserved)"></span>
+            <span class="pf-wbar-seg is-pend" [style.width.%]="walletMix().pendPct" title="Chờ điều kiện"></span>
+            <span class="pf-wbar-seg is-paid" [style.width.%]="walletMix().paidPct" title="Đã chi trả"></span>
+          </div>
+          <div class="pf-wbar-legend pf-num">
+            <span><i class="pf-ldot is-avail"></i> Khả dụng ({{ walletMix().availPct }}%)</span>
+            <span><i class="pf-ldot is-proc"></i> Đang xử lý</span>
+            <span><i class="pf-ldot is-res"></i> Tạm giữ</span>
+            <span><i class="pf-ldot is-paid"></i> Đã chi trả ({{ walletMix().paidPct }}%)</span>
+          </div>
+        </div>
+
+        <div class="pf-hero-foot">
+          <span>
+            <i class="fas fa-building-columns me-1 pf-text-accent"></i>
+            {{ hostLedgerService.hostDashboard()?.bankName || 'Chưa liên kết ngân hàng' }}
+            <strong class="pf-num ms-1">{{ hostLedgerService.hostDashboard()?.maskedBankAccount || '' }}</strong>
+          </span>
+          <button type="button" class="pf-link" (click)="activeTab.set('BANK_TAX')">Ngân hàng &amp; Thuế →</button>
+        </div>
+      </div>
+
+      <!-- 2x2 Spacious Grid for the Other 4 Wallet States -->
+      <div class="pf-wallet-2x2">
+        <div class="pf-wcard">
+          <div class="pf-w-head">
+            <span>Chờ điều kiện (Pending)</span>
+            <i class="fas fa-hourglass-half pf-text-info"></i>
+          </div>
+          <div class="pf-w-val pf-num">{{ wallet().pending | number:'1.0-0' }}đ</div>
+          <div class="pf-w-foot"><span>Chờ khách check-out / đối soát</span></div>
+        </div>
+
+        <div class="pf-wcard">
+          <div class="pf-w-head">
+            <span>Đang xử lý (Processing)</span>
+            <i class="fas fa-spinner pf-text-accent"></i>
+          </div>
+          <div class="pf-w-val pf-num pf-text-accent">{{ wallet().processing | number:'1.0-0' }}đ</div>
+          <div class="pf-w-foot"><span>Phiếu Payout đang chờ giải ngân</span></div>
+        </div>
+
+        <div class="pf-wcard">
+          <div class="pf-w-head">
+            <span>Tạm giữ (Reserved)</span>
+            <i class="fas fa-shield-halved pf-text-warn"></i>
+          </div>
+          <div class="pf-w-val pf-num" [class.pf-text-warn]="wallet().reserved > 0">{{ wallet().reserved | number:'1.0-0' }}đ</div>
+          <div class="pf-w-foot"><span>Dự phòng hoàn tiền / ON_HOLD</span></div>
+        </div>
+
+        <div class="pf-wcard">
+          <div class="pf-w-head">
+            <span>Đã chi trả (Paid)</span>
+            <i class="fas fa-landmark pf-text-success"></i>
+          </div>
+          <div class="pf-w-val pf-num">{{ wallet().paid | number:'1.0-0' }}đ</div>
+          <div class="pf-w-foot"><span>Tổng đã nhận về ngân hàng</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Platform Split & Daily Payout Schedule Banner (Lịch ăn chia từ Sàn về Ví) -->
+    <section class="pf-card" *ngIf="payoutPolicy() as pol">
+      <div class="pf-card-head">
+        <div>
+          <h6 class="pf-card-title">
+            <i class="fas fa-clock me-1 pf-text-accent"></i>
+            Lịch ăn chia &amp; Tự động chi trả từ Sàn về Ví điện tử
+          </h6>
+          <div class="pf-card-sub">
+            Sàn tự động tổng hợp các đơn đặt phòng Online và gửi tiền thực nhận vào Ví <strong class="pf-num">{{ pol.walletCode }}</strong> vào lúc <strong class="pf-num pf-text-accent">{{ pol.hostPayoutTime }} hàng ngày</strong>
+            · Lần chạy kế tiếp: <strong>{{ pol.nextScheduledRunLabel }}</strong>
+          </div>
+        </div>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <span class="pf-pill" [ngClass]="pol.autoPayoutEnabled ? 'st-settled' : 'st-pending'">
+            {{ pol.autoPayoutEnabled ? 'Auto-Payout: Đang bật' : 'Auto-Payout: Tạm tắt' }}
+          </span>
+          <button type="button" class="pf-btn pf-btn-ghost pf-btn-sm" (click)="openPayoutScheduleTab()">
+            <i class="fas fa-calendar-check"></i><span>Lịch chi trả ({{ payoutScheduleList().length }})</span>
+          </button>
+          <button type="button" class="pf-btn pf-btn-primary pf-btn-sm" (click)="openTransferHistoryTab('ALL')">
+            <i class="fas fa-arrows-left-right"></i><span>Lịch sử chuyển/nhận</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="pf-wallet-2x2" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+        <div class="pf-wcard" style="box-shadow: none; background: var(--pf-soft);">
+          <div class="pf-w-head">
+            <span>Khách nhận phòng</span>
+            <i class="fas fa-circle-check pf-text-success"></i>
+          </div>
+          <div class="pf-w-val pf-num pf-text-success">{{ pol.checkInHostPayoutPercent }}% thực nhận</div>
+          <div class="pf-w-foot">Trả lúc {{ pol.hostPayoutTime }} ngày check-in (đã trừ HH {{ pol.defaultCommissionRate }}% &amp; VAT {{ pol.vatTaxRate }}%)</div>
+        </div>
+
+        <div class="pf-wcard" style="box-shadow: none; background: var(--pf-soft);">
+          <div class="pf-w-head">
+            <span>Khách hủy / No-show</span>
+            <i class="fas fa-shield-halved pf-text-warn"></i>
+          </div>
+          <div class="pf-w-val pf-num pf-text-warn">{{ pol.noShowCancelHostPayoutPercent }}% thực nhận</div>
+          <div class="pf-w-foot">Bồi hoàn tự động vào Ví sau khi trừ Hoa hồng &amp; VAT</div>
+        </div>
+
+        <div class="pf-wcard" style="box-shadow: none; background: var(--pf-soft);">
+          <div class="pf-w-head">
+            <span>Chờ Sàn gửi về Ví</span>
+            <i class="fas fa-hourglass-half pf-text-info"></i>
+          </div>
+          <div class="pf-w-val pf-num pf-text-info">{{ pol.pendingPayoutTotal | number:'1.0-0' }}đ</div>
+          <div class="pf-w-foot">{{ pol.pendingPayoutCount }} đơn Online theo lịch {{ pol.hostPayoutTime }}</div>
+        </div>
+
+        <div class="pf-wcard" style="box-shadow: none; background: var(--pf-soft);">
+          <div class="pf-w-head">
+            <span>Tổng đã nhận về Ví</span>
+            <i class="fas fa-wallet pf-text-success"></i>
+          </div>
+          <div class="pf-w-val pf-num">{{ pol.totalInFromPlatform | number:'1.0-0' }}đ</div>
+          <div class="pf-w-foot">Đã rút về ngân hàng: <strong class="pf-num">{{ pol.totalOutToBank | number:'1.0-0' }}đ</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Row 2: Visual Gross-to-Net Waterfall + Recent Platform Activity & Quick Profile -->
+    <div class="pf-dual-grid">
+      <section class="pf-card">
+        <div class="pf-card-head">
+          <div>
+            <h6 class="pf-card-title">Bóc tách Doanh thu (Gross → Net Partner)</h6>
+            <div class="pf-card-sub">Tỷ lệ thực nhận ròng: <strong class="pf-text-success pf-num">{{ earningsMix().netPct }}%</strong> trên tổng giá trị đặt phòng</div>
+          </div>
+          <button type="button" class="pf-link" (click)="activeTab.set('PARTNER_LEDGER')">Sổ cái &amp; Ước tính →</button>
+        </div>
+
+        <!-- Visual Gross vs Net Waterfall Bar -->
+        <div class="pf-wbar-track mb-3">
+          <span class="pf-wbar-seg is-avail" [style.width.%]="earningsMix().netPct" title="Thực nhận ròng"></span>
+          <span class="pf-wbar-seg is-res" [style.width.%]="earningsMix().commPct" title="Hoa hồng sàn"></span>
+          <span class="pf-wbar-seg is-proc" [style.width.%]="earningsMix().otherDedPct" title="Thuế VAT & Hoàn tiền"></span>
+        </div>
+
+        <div class="pf-kv-list">
+          <div class="pf-kv-row">
+            <span>Tổng giá trị đặt phòng (Gross Booking)</span>
+            <strong class="pf-num">{{ wallet().grossBooking | number:'1.0-0' }}đ</strong>
+          </div>
+          <div class="pf-kv-row">
+            <span>Hoa hồng sàn ({{ earningsMix().commPct }}%)</span>
+            <strong class="pf-num pf-text-warn">-{{ wallet().commission | number:'1.0-0' }}đ</strong>
+          </div>
+          <div class="pf-kv-row">
+            <span>Thuế VAT &amp; Hoàn tiền khấu trừ</span>
+            <strong class="pf-num pf-text-warn">-{{ (wallet().vat + wallet().refunds) | number:'1.0-0' }}đ</strong>
+          </div>
+          <div class="pf-kv-row is-total">
+            <span>Thực nhận ròng Đối tác (Net Earnings)</span>
+            <strong class="pf-num pf-text-success">{{ wallet().netEarnings | number:'1.0-0' }}đ</strong>
+          </div>
+          <div class="pf-kv-row" *ngIf="totalHostAmountDue() > 0">
+            <span>Phí sàn tiền mặt cần nộp</span>
+            <div class="d-flex align-items-center gap-2">
+              <strong class="pf-num pf-text-danger">{{ totalHostAmountDue() | number:'1.0-0' }}đ</strong>
+              <button type="button" class="pf-btn pf-btn-primary pf-btn-sm" (click)="openPayModal()">Nộp VietQR</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="pf-card">
+        <div class="pf-card-head">
+          <div>
+            <h6 class="pf-card-title">Lịch sử Chuyển &amp; Nhận tiền Ví gần đây</h6>
+            <div class="pf-card-sub">
+              <ng-container *ngIf="hostLedgerService.hostDashboard()?.activeSubscription as sub; else pickSubInline">
+                Gói hiện tại: <strong class="pf-text-accent">{{ sub.planName }}</strong> ({{ sub.monthlyPrice > 0 ? ((sub.monthlyPrice | number:'1.0-0') + 'đ/th') : 'Miễn phí' }}) · Sổ quỹ tháng: <strong class="pf-num">{{ netProfitMonthly() | number:'1.0-0' }}đ</strong>
+              </ng-container>
+              <ng-template #pickSubInline>
+                Sổ quỹ nội bộ tháng: <strong class="pf-num">{{ netProfitMonthly() | number:'1.0-0' }}đ</strong>
+              </ng-template>
+            </div>
+          </div>
+          <button type="button" class="pf-link" (click)="openTransferHistoryTab('ALL')">Xem tất cả ({{ walletTransfers().length }}) →</button>
+        </div>
+
+        <div class="pf-activity-list">
+          <div *ngIf="recentWalletTransfers().length === 0" class="pf-empty" style="padding: 20px;">
+            <i class="fas fa-receipt"></i>Chưa có giao dịch chuyển / nhận tiền nào trên Ví điện tử.
+          </div>
+          <div *ngFor="let tx of recentWalletTransfers()" class="pf-act-row">
+            <div class="pf-act-left">
+              <div class="pf-cell-primary">
+                <i class="fas me-1"
+                   [ngClass]="tx.direction === 'IN' ? 'fa-arrow-down-left pf-text-success' : (tx.category === 'WALLET_TO_BANK' ? 'fa-building-columns pf-text-accent' : 'fa-arrow-up-right pf-text-warn')"></i>
+                {{ tx.categoryLabel }}
+              </div>
+              <div class="pf-cell-sub">{{ tx.sourceLabel }} → {{ tx.destinationLabel }}</div>
+            </div>
+            <div class="pf-act-right pf-num">
+              <strong [class.pf-text-success]="tx.direction === 'IN'" [class.pf-text-accent]="tx.category === 'WALLET_TO_BANK'" [class.pf-text-warn]="tx.category === 'PLATFORM_FEE_PAYMENT'">
+                {{ tx.direction === 'IN' ? '+' : '-' }}{{ tx.amount | number:'1.0-0' }}đ
+              </strong>
+              <span class="pf-cell-sub">{{ getTransferStatusLabel(tx) }} · {{ tx.createdAt | date:'dd/MM' }}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </ng-container>
+
+  <!-- ======================================================================
+       TAB 2: LỊCH ĂN CHIA SÀN -> VÍ, LỊCH SỬ CHUYỂN/NHẬN TIỀN & PHÍ SÀN (§7)
+       ====================================================================== -->
+  <section class="pf-panel" *ngIf="activeTab() === 'SETTLEMENTS_PAYOUTS'">
+    <div class="pf-panel-head">
+      <div *ngIf="settlementSubView() === 'TRANSFERS'">
+        <h6 class="pf-card-title">Lịch sử Chuyển &amp; Nhận tiền Ví điện tử ({{ walletTransfers().length }} giao dịch)</h6>
+        <div class="pf-card-sub">Sao kê đầy đủ tiền Sàn gửi về Ví (IN), rút về Ngân hàng tức thì (OUT) và nộp phí sàn</div>
+      </div>
+      <div *ngIf="settlementSubView() === 'SCHEDULE'">
+        <h6 class="pf-card-title">Lịch tiền Ăn chia từ Sàn → Ví ({{ payoutScheduleList().length }} đơn Online)</h6>
+        <div class="pf-card-sub">Auto-Job chuyển về Ví điện tử vào {{ payoutPolicy()?.hostPayoutTime || '18:00' }} hàng ngày</div>
+      </div>
+      <div *ngIf="settlementSubView() === 'AMOUNT_DUE'">
+        <h6 class="pf-card-title">Công nợ Phí sàn Tiền mặt cần nộp ({{ unpaidDueCount() }} đơn)</h6>
+        <div class="pf-card-sub">Hoa hồng &amp; VAT của các đơn thu tiền mặt trực tiếp tại cơ sở</div>
+      </div>
+
+      <div class="d-flex gap-2 flex-wrap">
+        <button *ngIf="settlementSubView() === 'TRANSFERS'" type="button" class="pf-btn pf-btn-ghost pf-btn-sm" (click)="exportTransferHistoryCsv()">
+          <i class="fas fa-file-csv"></i><span>Xuất lịch sử</span>
+        </button>
+        <button *ngIf="settlementSubView() !== 'AMOUNT_DUE' && wallet().available > 0" type="button" class="pf-btn pf-btn-primary pf-btn-sm" (click)="openWithdrawModal()">
+          <i class="fas fa-paper-plane"></i><span>Rút về Ngân hàng</span>
+        </button>
+        <button *ngIf="settlementSubView() === 'AMOUNT_DUE' && totalHostAmountDue() > 0" type="button" class="pf-btn pf-btn-primary pf-btn-sm" (click)="openPayModal()">
+          <i class="fas fa-qrcode"></i><span>Tất toán toàn bộ ({{ totalHostAmountDue() | number:'1.0-0' }}đ)</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sub-view A: Unified Wallet Transfer History (Sàn -> Ví & Ví -> Ngân hàng & Nộp phí sàn) -->
+    <ng-container *ngIf="settlementSubView() === 'TRANSFERS'">
+      <div class="pf-wallet-2x2 mb-3" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));" *ngIf="payoutPolicy() as pol">
+        <div class="pf-wcard" style="box-shadow: none; background: var(--pf-soft);">
+          <div class="pf-w-head"><span>Nhận từ Sàn → Ví (+)</span><i class="fas fa-arrow-down-left pf-text-success"></i></div>
+          <div class="pf-w-val pf-num pf-text-success">+{{ pol.totalInFromPlatform | number:'1.0-0' }}đ</div>
+          <div class="pf-w-foot">Tiền ăn chia &amp; giải ngân vào {{ pol.walletCode }}</div>
+        </div>
+        <div class="pf-wcard" style="box-shadow: none; background: var(--pf-soft);">
+          <div class="pf-w-head"><span>Rút Ví → Ngân hàng (-)</span><i class="fas fa-building-columns pf-text-accent"></i></div>
+          <div class="pf-w-val pf-num pf-text-accent">{{ pol.totalOutToBank | number:'1.0-0' }}đ</div>
+          <div class="pf-w-foot">Host tự rút tức thì về TK ngân hàng (không cần duyệt)</div>
+        </div>
+        <div class="pf-wcard" style="box-shadow: none; background: var(--pf-soft);">
+          <div class="pf-w-head"><span>Số dư khả dụng rút ngay</span><i class="fas fa-bolt pf-text-info"></i></div>
+          <div class="pf-w-val pf-num pf-text-info">{{ wallet().available | number:'1.0-0' }}đ</div>
+          <div class="pf-w-foot">Rút tự do 24/7 bất cứ lúc nào</div>
+        </div>
+        <div class="pf-wcard" style="box-shadow: none; background: var(--pf-soft);">
+          <div class="pf-w-head"><span>Nộp / Trừ phí sàn (-)</span><i class="fas fa-receipt pf-text-warn"></i></div>
+          <div class="pf-w-val pf-num">{{ pol.totalFeePaid | number:'1.0-0' }}đ</div>
+          <div class="pf-w-foot">Hoa hồng &amp; VAT đơn Offline đã tất toán</div>
+        </div>
+      </div>
+
+      <div class="pf-toolbar">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <div class="pf-seg-group">
+            <button type="button" class="pf-seg-btn" [class.active]="transferCategoryFilter() === 'ALL'" (click)="transferCategoryFilter.set('ALL'); settlePageIndex.set(0)">Tất cả</button>
+            <button type="button" class="pf-seg-btn" [class.active]="transferCategoryFilter() === 'PLATFORM_TO_WALLET'" (click)="transferCategoryFilter.set('PLATFORM_TO_WALLET'); settlePageIndex.set(0)">Sàn → Ví (+)</button>
+            <button type="button" class="pf-seg-btn" [class.active]="transferCategoryFilter() === 'WALLET_TO_BANK'" (click)="transferCategoryFilter.set('WALLET_TO_BANK'); settlePageIndex.set(0)">Rút Ngân hàng (-)</button>
+            <button type="button" class="pf-seg-btn" [class.active]="transferCategoryFilter() === 'PLATFORM_FEE_PAYMENT'" (click)="transferCategoryFilter.set('PLATFORM_FEE_PAYMENT'); settlePageIndex.set(0)">Nộp phí sàn (-)</button>
+          </div>
+          <div class="pf-search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" class="pf-input" placeholder="Tìm mã GD, ngân hàng, mã ví, nội dung..."
+              [ngModel]="transferSearch()" (ngModelChange)="transferSearch.set($event); settlePageIndex.set(0)">
+          </div>
+        </div>
+      </div>
+
+      <app-date-range-filter
+        label="Ngày giao dịch"
+        [value]="transferDateRange()"
+        [resultCount]="filteredWalletTransfers().length"
+        countLabel="giao dịch"
+        (valueChange)="onTransferDateChange($event)">
+      </app-date-range-filter>
+
+      <div class="pf-table-wrap">
+        <table class="pf-table">
+          <thead>
+            <tr>
+              <th>Thời gian &amp; Mã GD</th>
+              <th>Luồng giao dịch</th>
+              <th>Nguồn → Đích</th>
+              <th class="text-end">Số tiền biến động</th>
+              <th class="text-end">Số dư trước GD</th>
+              <th class="text-end">Số dư sau GD</th>
+              <th class="text-center">Trạng thái</th>
+              <th>Nội dung chuyển khoản</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="paginatedWalletTransfers().length === 0">
+              <td colspan="8"><div class="pf-empty"><i class="fas fa-money-bill-transfer"></i>Chưa có giao dịch chuyển / nhận tiền nào khớp bộ lọc.</div></td>
+            </tr>
+            <tr *ngFor="let tx of paginatedWalletTransfers()" style="cursor:pointer;"
+                (click)="openTransferReceipt(tx)" title="Nhấn để xem biên lai chi tiết giao dịch">
+              <td>
+                <div class="pf-cell-primary pf-num">{{ tx.code }}</div>
+                <div class="pf-cell-sub pf-num">{{ tx.createdAt | date:'dd/MM/yyyy HH:mm:ss' }}</div>
+              </td>
+              <td>
+                <span class="pf-pill"
+                      [ngClass]="tx.category === 'PLATFORM_TO_WALLET' ? 'st-settled' : (tx.category === 'WALLET_TO_BANK' ? 'accent' : 'info')">
+                  <i class="fas me-1" [ngClass]="tx.direction === 'IN' ? 'fa-arrow-down-left' : 'fa-arrow-up-right'"></i>
+                  {{ tx.categoryLabel }}
+                </span>
+              </td>
+              <td>
+                <div class="pf-cell-primary">{{ tx.sourceLabel }}</div>
+                <div class="pf-cell-sub"><i class="fas fa-arrow-right me-1"></i>{{ tx.destinationLabel }}</div>
+                <div class="pf-cell-sub pf-text-danger" *ngIf="tx.holdReason"><i class="fas fa-pause-circle"></i> {{ tx.holdReason }}</div>
+                <div class="pf-cell-sub pf-text-danger" *ngIf="tx.rejectReason"><i class="fas fa-circle-xmark"></i> {{ tx.rejectReason }}</div>
+              </td>
+              <td class="text-end pf-num">
+                <div class="pf-cell-primary"
+                     [class.pf-text-success]="tx.direction === 'IN'"
+                     [class.pf-text-accent]="tx.category === 'WALLET_TO_BANK'"
+                     [class.pf-text-warn]="tx.category === 'PLATFORM_FEE_PAYMENT'">
+                  {{ tx.direction === 'IN' ? '+' : '-' }}{{ tx.amount | number:'1.0-0' }}đ
+                </div>
+                <div *ngIf="tx.deductionAmount > 0" class="pf-cell-sub">
+                  Gốc {{ tx.grossAmount | number:'1.0-0' }}đ · Trừ -{{ tx.deductionAmount | number:'1.0-0' }}đ
+                </div>
+              </td>
+              <td class="text-end pf-num pf-cell-sub">
+                {{ (tx.balanceBefore ?? 0) | number:'1.0-0' }}đ
+              </td>
+              <td class="text-end pf-num">
+                <div class="pf-cell-primary">{{ (tx.balanceAfter ?? 0) | number:'1.0-0' }}đ</div>
+                <div class="pf-cell-sub" *ngIf="tx.affectsBalance === false" style="font-size:0.67rem;">Chưa hạch toán ví</div>
+              </td>
+              <td class="text-center">
+                <span class="pf-pill" [ngClass]="'st-' + (tx.status || 'pending').toLowerCase()">
+                  {{ getTransferStatusLabel(tx) }}
+                </span>
+                <div *ngIf="tx.completedAt" class="pf-cell-sub pf-num mt-1">{{ tx.completedAt | date:'dd/MM HH:mm' }}</div>
+              </td>
+              <td class="pf-cell-sub" style="max-width: 240px;">{{ tx.note || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <app-table-pagination
+        [totalItems]="filteredWalletTransfers().length"
+        [pageIndex]="settlePageIndex()"
+        [pageSize]="settlePageSize()"
+        itemLabel="giao dịch ví"
+        (pageIndexChange)="settlePageIndex.set($event)"
+        (pageSizeChange)="settlePageSize.set($event); settlePageIndex.set(0)">
+      </app-table-pagination>
+    </ng-container>
+
+    <!-- Sub-view B: Platform Split & Daily 18:00 Check-In Payout Schedule -->
+    <ng-container *ngIf="settlementSubView() === 'SCHEDULE'">
+      <div class="pf-formula-bar" *ngIf="payoutPolicy() as pol">
+        <i class="fas fa-clock"></i>
+        <span>
+          <strong>Quy tắc ăn chia Sàn → Ví ({{ pol.walletCode }}):</strong>
+          Chi trả tự động lúc <strong>{{ pol.hostPayoutTime }} hàng ngày</strong> ·
+          Khách đã nhận phòng: <strong>{{ pol.checkInHostPayoutPercent }}% thực nhận</strong> (sau trừ Hoa hồng <strong>{{ pol.defaultCommissionRate }}%</strong> &amp; VAT <strong>{{ pol.vatTaxRate }}%</strong>) ·
+          Khách hủy / No-show: <strong>{{ pol.noShowCancelHostPayoutPercent }}% tiền sau thuế VAT</strong> (không trừ hoa hồng).
+        </span>
+      </div>
+
+      <div class="pf-toolbar">
+        <div class="pf-seg-group">
+          <button type="button" class="pf-seg-btn" [class.active]="scheduleStatusFilter() === 'ALL'" (click)="scheduleStatusFilter.set('ALL'); schedulePageIndex.set(0)">
+            Tất cả đơn Online ({{ payoutScheduleList().length }})
+          </button>
+          <button type="button" class="pf-seg-btn" [class.active]="scheduleStatusFilter() === 'PENDING'" (click)="scheduleStatusFilter.set('PENDING'); schedulePageIndex.set(0)">
+            Chờ Sàn gửi về Ví ({{ payoutPolicy()?.pendingPayoutCount || 0 }})
+          </button>
+          <button type="button" class="pf-seg-btn" [class.active]="scheduleStatusFilter() === 'PAID'" (click)="scheduleStatusFilter.set('PAID'); schedulePageIndex.set(0)">
+            Đã trả vào Ví ({{ payoutPolicy()?.paidPayoutCount || 0 }})
+          </button>
+        </div>
+        <div class="d-flex align-items-center gap-2" *ngIf="payoutPolicy() as pol">
+          <span class="pf-pill info pf-num">Chờ về ví: {{ pol.pendingPayoutTotal | number:'1.0-0' }}đ</span>
+          <span class="pf-pill st-settled pf-num">Đã về ví: +{{ pol.paidToWalletTotal | number:'1.0-0' }}đ</span>
+        </div>
+      </div>
+
+      <app-date-range-filter
+        label="Ngày check-in"
+        [value]="scheduleDateRange()"
+        [resultCount]="filteredPayoutSchedule().length"
+        countLabel="đơn"
+        (valueChange)="onScheduleDateChange($event)">
+      </app-date-range-filter>
+
+      <div class="pf-table-wrap">
+        <table class="pf-table">
+          <thead>
+            <tr>
+              <th>Mã đơn &amp; Phòng</th>
+              <th>Check-in &amp; Trạng thái đơn</th>
+              <th class="text-end">Sàn thu Online</th>
+              <th class="text-end">Khấu trừ (HH + VAT)</th>
+              <th class="text-center">Tỷ lệ ăn chia</th>
+              <th class="text-end">Thực nhận về Ví</th>
+              <th>Lịch chi trả / Trạng thái ví</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="paginatedPayoutSchedule().length === 0">
+              <td colspan="7"><div class="pf-empty"><i class="fas fa-calendar-check"></i>Chưa có đơn đặt phòng Online nào trong lịch chi trả.</div></td>
+            </tr>
+            <tr *ngFor="let item of paginatedPayoutSchedule()">
+              <td>
+                <div class="pf-cell-primary pf-num">{{ item.bookingId }}</div>
+                <div class="pf-cell-sub">{{ item.propertyName || currentHostName }} <span *ngIf="item.roomNumber">· P.{{ item.roomNumber }}</span></div>
+              </td>
+              <td>
+                <div class="pf-num pf-cell-primary">{{ item.checkInDate | date:'dd/MM/yyyy' }}</div>
+                <div class="pf-cell-sub">{{ getBookingStatusLabel(item.bookingStatus) }}</div>
+              </td>
+              <td class="text-end pf-num">
+                <div>{{ item.collectedOnline | number:'1.0-0' }}đ</div>
+                <div class="pf-cell-sub" *ngIf="item.totalAmount > item.collectedOnline">Tổng đơn: {{ item.totalAmount | number:'1.0-0' }}đ</div>
+              </td>
+              <td class="text-end pf-num pf-text-warn">
+                -{{ (item.commissionAmount + item.vatAmount) | number:'1.0-0' }}đ
+                <div class="pf-cell-sub">HH {{ item.commissionRate }}% + VAT {{ item.vatRate }}%</div>
+              </td>
+              <td class="text-center">
+                <span class="pf-pill" [ngClass]="item.payoutRatioPercent >= 100 ? 'st-settled' : 'st-pending'">
+                  {{ item.payoutRatioPercent }}% Net
+                </span>
+              </td>
+              <td class="text-end pf-num pf-cell-primary pf-text-success">
+                +{{ item.payoutAmount | number:'1.0-0' }}đ
+              </td>
+              <td>
+                <span class="pf-pill"
+                      [ngClass]="(item.scheduleStatus === 'PAID_CHECKIN' || item.scheduleStatus === 'PAID_NOSHOW_CANCEL') ? 'st-settled' : (item.scheduleStatus === 'READY_TODAY' ? 'accent' : 'info')">
+                  {{ getStatusLabel(item.scheduleStatus) }}
+                </span>
+                <div class="pf-cell-sub pf-num mt-1" *ngIf="item.paidAt; else schedDateTpl">
+                  Đã về ví: {{ item.paidAt | date:'dd/MM/yyyy HH:mm' }}
+                </div>
+                <ng-template #schedDateTpl>
+                  <div class="pf-cell-sub pf-num mt-1">Dự kiến: {{ item.scheduledPayoutAt }}</div>
+                </ng-template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <app-table-pagination
+        [totalItems]="filteredPayoutSchedule().length"
+        [pageIndex]="schedulePageIndex()"
+        [pageSize]="schedulePageSize()"
+        itemLabel="đơn đặt phòng"
+        (pageIndexChange)="schedulePageIndex.set($event)"
+        (pageSizeChange)="schedulePageSize.set($event); schedulePageIndex.set(0)">
+      </app-table-pagination>
+    </ng-container>
+
+    <!-- Sub-view B: Cash Commission Amount Due -->
+    <ng-container *ngIf="settlementSubView() === 'AMOUNT_DUE'">
+      <app-date-range-filter
+        label="Ngày đặt phòng"
+        [value]="dueDateRange()"
+        [resultCount]="filteredAmountDue().length"
+        countLabel="khoản phí"
+        (valueChange)="onDueDateChange($event)">
+      </app-date-range-filter>
+
+      <div class="pf-table-wrap">
+        <table class="pf-table">
+          <thead>
+            <tr>
+              <th>Mã Booking</th>
+              <th class="text-end">Giá trị đơn tiền mặt</th>
+              <th class="text-end">Hoa hồng</th>
+              <th class="text-end">Thuế VAT</th>
+              <th class="text-end">Cần nộp sàn</th>
+              <th class="text-center">Trạng thái</th>
+              <th class="text-end">Thanh toán</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="paginatedAmountDue().length === 0">
+              <td colspan="7"><div class="pf-empty"><i class="fas fa-check-circle"></i>Bạn không có khoản phí sàn tiền mặt nào cần nộp.</div></td>
+            </tr>
+            <tr *ngFor="let item of paginatedAmountDue()">
+              <td>
+                <div class="pf-cell-primary pf-num">{{ item.bookingId }}</div>
+                <div class="pf-cell-sub">{{ item.bookingDate | date:'dd/MM/yyyy' }}</div>
+              </td>
+              <td class="text-end pf-num">{{ item.bookingAmount | number:'1.0-0' }}đ</td>
+              <td class="text-end pf-num">{{ item.commissionAmount | number:'1.0-0' }}đ</td>
+              <td class="text-end pf-num pf-muted">{{ item.vatAmount | number:'1.0-0' }}đ</td>
+              <td class="text-end pf-num pf-cell-primary pf-text-warn">{{ item.totalAmountDue | number:'1.0-0' }}đ</td>
+              <td class="text-center">
+                <span class="pf-pill" [ngClass]="'st-' + item.status.toLowerCase()">
+                  {{ getStatusLabel(item.status) }}<span *ngIf="item.daysOverdue > 0"> (+{{ item.daysOverdue }}n)</span>
+                </span>
+              </td>
+              <td class="text-end">
+                <button *ngIf="item.status !== 'SETTLED'" type="button" class="pf-btn pf-btn-primary pf-btn-sm" (click)="openPayModal(item)">
+                  <i class="fas fa-qrcode"></i><span>Nộp VietQR</span>
+                </button>
+                <span *ngIf="item.status === 'SETTLED'" class="pf-pill st-settled">Đã nộp</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <app-table-pagination
+        [totalItems]="filteredAmountDue().length"
+        [pageIndex]="duePageIndex()"
+        [pageSize]="duePageSize()"
+        itemLabel="khoản phí"
+        (pageIndexChange)="duePageIndex.set($event)"
+        (pageSizeChange)="duePageSize.set($event); duePageIndex.set(0)">
+      </app-table-pagination>
+    </ng-container>
+  </section>
+
+  <!-- ======================================================================
+       TAB 3: INTERNAL PROPERTY CASHBOOK (SỔ QUỸ THU / CHI)
+       ====================================================================== -->
+  <section class="pf-panel" *ngIf="activeTab() === 'INTERNAL_LEDGER'">
+    <div class="pf-panel-head">
+      <div>
+        <h6 class="pf-card-title">Sổ quỹ Thu / Chi Nội bộ Cơ sở</h6>
+        <div class="pf-card-sub">Theo dõi thu tiền phòng tại quầy, dịch vụ minibar và chi phí vận hành hàng ngày</div>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="button" class="pf-btn pf-btn-ghost pf-btn-sm" (click)="exportCashbookCsv()">
+          <i class="fas fa-file-csv"></i><span>Xuất CSV</span>
+        </button>
+        <button *ngIf="hasPermission('FINANCE_RECEIPT_CREATE') || hasPermission('FINANCE_PAYMENT_CREATE')"
+          type="button" class="pf-btn pf-btn-primary pf-btn-sm" (click)="onOpenAddTransaction.emit()">
+          <i class="fas fa-plus"></i><span>Lập phiếu mới</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="pf-toolbar">
+      <div class="d-flex align-items-center flex-wrap gap-2">
+        <div class="pf-seg-group">
+          <button type="button" class="pf-seg-btn" [class.active]="cashbookTypeFilter() === 'ALL'" (click)="cashbookTypeFilter.set('ALL'); ledgerPageIndex.set(0)">Tất cả</button>
+          <button type="button" class="pf-seg-btn" [class.active]="cashbookTypeFilter() === 'INCOME'" (click)="cashbookTypeFilter.set('INCOME'); ledgerPageIndex.set(0)">Phiếu thu (+)</button>
+          <button type="button" class="pf-seg-btn" [class.active]="cashbookTypeFilter() === 'EXPENSE'" (click)="cashbookTypeFilter.set('EXPENSE'); ledgerPageIndex.set(0)">Phiếu chi (-)</button>
+        </div>
+        <div class="pf-search-box">
+          <i class="fas fa-search"></i>
+          <input type="text" class="pf-input" placeholder="Tìm hạng mục, diễn giải, phương thức..."
+            [ngModel]="cashbookSearch()" (ngModelChange)="cashbookSearch.set($event); ledgerPageIndex.set(0)">
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="pf-pill st-settled pf-num">Thu: +{{ filteredIncomeSum() | number:'1.0-0' }}đ</span>
+        <span class="pf-pill st-rejected pf-num">Chi: -{{ filteredExpenseSum() | number:'1.0-0' }}đ</span>
+      </div>
+    </div>
+
+    <app-date-range-filter
+      label="Ngày phiếu thu/chi"
+      [value]="cashbookDateRange()"
+      [resultCount]="filteredCashbook().length"
+      countLabel="phiếu"
+      (valueChange)="onCashbookDateChange($event)">
+    </app-date-range-filter>
+
+    <div class="pf-table-wrap">
+      <table class="pf-table">
+        <thead>
+          <tr>
+            <th>Ngày GD</th>
+            <th>Phân loại</th>
+            <th>Hạng mục</th>
+            <th>Nội dung chi tiết</th>
+            <th>Phương thức</th>
+            <th class="text-end">Số tiền</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="filteredCashbook().length === 0">
+            <td colspan="6"><div class="pf-empty"><i class="fas fa-book-open"></i>Không có phiếu thu / chi nào khớp điều kiện lọc.</div></td>
+          </tr>
+          <tr *ngFor="let t of paginatedTransactions()">
+            <td class="pf-num pf-cell-sub">{{ t.date }}</td>
+            <td><span class="pf-pill" [ngClass]="t.type === 'INCOME' ? 'st-settled' : 'st-rejected'">{{ t.type === 'INCOME' ? 'Phiếu thu' : 'Phiếu chi' }}</span></td>
+            <td class="pf-cell-primary">{{ t.category }}</td>
+            <td class="pf-cell-sub">{{ t.description }}</td>
+            <td><span class="pf-pill info">{{ t.paymentMethod }}</span></td>
+            <td class="text-end pf-num pf-cell-primary" [class.pf-text-success]="t.type === 'INCOME'" [class.pf-text-danger]="t.type === 'EXPENSE'">
+              {{ t.type === 'INCOME' ? '+' : '-' }}{{ t.amount | number:'1.0-0' }}đ
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <app-table-pagination
+      [totalItems]="filteredCashbook().length"
+      [pageIndex]="ledgerPageIndex()"
+      [pageSize]="ledgerPageSize()"
+      itemLabel="phiếu thu/chi"
+      (pageIndexChange)="ledgerPageIndex.set($event)"
+      (pageSizeChange)="ledgerPageSize.set($event); ledgerPageIndex.set(0)">
+    </app-table-pagination>
+  </section>
+
+  <!-- ======================================================================
+       TAB 4: IMMUTABLE PARTNER LEDGER + LIVE FEE ESTIMATOR (§6)
+       ====================================================================== -->
+  <div class="pf-split-grid" *ngIf="activeTab() === 'PARTNER_LEDGER'">
+    <section class="pf-panel">
+      <div class="pf-panel-head">
+        <div class="pf-seg-group">
+          <button type="button" class="pf-seg-btn" [class.active]="ledgerSubView() === 'STATEMENT'" (click)="ledgerSubView.set('STATEMENT')">
+            Sao kê Giao dịch Sàn ({{ hostLedgerService.platformLedger().length }})
+          </button>
+          <button type="button" class="pf-seg-btn" [class.active]="ledgerSubView() === 'SUB_LEDGER'" (click)="ledgerSubView.set('SUB_LEDGER')">
+            Sổ cái Kép Đối tác ({{ hostLedgerService.hostDashboard()?.partnerJournalLines?.length || 0 }})
+          </button>
+        </div>
+        <button type="button" class="pf-btn pf-btn-ghost pf-btn-sm" (click)="exportStatementCsv()">
+          <i class="fas fa-file-csv"></i><span>Xuất Sao kê</span>
+        </button>
+      </div>
+
+      <div class="pf-formula-bar">
+        <i class="fas fa-lock"></i>
+        <span><strong>Sổ cái bất biến (Read-Only §6 &amp; §10):</strong> Đối tác chỉ xem và đối chiếu — mọi điều chỉnh được hạch toán qua bút toán đảo ngược bởi kế toán sàn.</span>
+      </div>
+
+      <!-- Platform Statement -->
+      <ng-container *ngIf="ledgerSubView() === 'STATEMENT'">
+        <app-date-range-filter
+          label="Ngày sao kê"
+          [value]="stmtDateRange()"
+          [resultCount]="filteredStatement().length"
+          countLabel="bút toán"
+          (valueChange)="onStmtDateChange($event)">
+        </app-date-range-filter>
+
+        <div class="pf-table-wrap">
+          <table class="pf-table">
+            <thead>
+              <tr>
+                <th>Mã GD &amp; Ngày</th>
+                <th>Loại nghiệp vụ</th>
+                <th>Diễn giải</th>
+                <th class="text-end">Số tiền</th>
+                <th class="text-center">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="paginatedStatement().length === 0">
+                <td colspan="5"><div class="pf-empty"><i class="fas fa-file-invoice"></i>Chưa có giao dịch sao kê nào.</div></td>
+              </tr>
+              <tr *ngFor="let st of paginatedStatement()">
+                <td>
+                  <div class="pf-cell-primary pf-num">{{ st.transactionId }}</div>
+                  <div class="pf-cell-sub pf-num">{{ st.createdAt | date:'dd/MM/yyyy HH:mm' }}</div>
+                </td>
+                <td><span class="pf-pill accent">{{ getLedgerTypeLabel(st.transactionType) }}</span></td>
+                <td class="pf-cell-sub">{{ st.description }}</td>
+                <td class="text-end pf-num pf-cell-primary" [class.pf-text-success]="st.direction === 'CREDIT'">
+                  {{ st.direction === 'CREDIT' ? '+' : '-' }}{{ st.netAmount | number:'1.0-0' }}đ
+                </td>
+                <td class="text-center"><span class="pf-pill" [ngClass]="'st-' + st.status.toLowerCase()">{{ getStatusLabel(st.status) }}</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <app-table-pagination
+          [totalItems]="filteredStatement().length"
+          [pageIndex]="stmtPageIndex()"
+          [pageSize]="stmtPageSize()"
+          itemLabel="bút toán"
+          (pageIndexChange)="stmtPageIndex.set($event)"
+          (pageSizeChange)="stmtPageSize.set($event); stmtPageIndex.set(0)">
+        </app-table-pagination>
+      </ng-container>
+
+      <!-- Double-Entry Sub-Ledger Lines -->
+      <div class="pf-table-wrap" *ngIf="ledgerSubView() === 'SUB_LEDGER'">
+        <table class="pf-table">
+          <thead>
+            <tr>
+              <th>Bút toán</th>
+              <th>Tài khoản</th>
+              <th>Diễn giải kế toán</th>
+              <th class="text-end">Nợ (Debit)</th>
+              <th class="text-end">Có (Credit)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="(hostLedgerService.hostDashboard()?.partnerJournalLines?.length || 0) === 0">
+              <td colspan="5"><div class="pf-empty"><i class="fas fa-scale-balanced"></i>Chưa phát sinh dòng bút toán kép cho đối tác này.</div></td>
+            </tr>
+            <tr *ngFor="let ln of hostLedgerService.hostDashboard()?.partnerJournalLines || []">
+              <td class="pf-num pf-cell-primary">JE #{{ ln.journalEntryId }}</td>
+              <td>
+                <code class="pf-acc-code">{{ ln.accountCode }}</code>
+                <span class="pf-cell-primary">{{ ln.accountName }}</span>
+              </td>
+              <td class="pf-cell-sub">{{ ln.memo }}</td>
+              <td class="text-end pf-num">{{ ln.debit > 0 ? ((ln.debit | number:'1.0-0') + 'đ') : '—' }}</td>
+              <td class="text-end pf-num pf-text-success">{{ ln.credit > 0 ? ((ln.credit | number:'1.0-0') + 'đ') : '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Right: Live Fee Estimator -->
+    <aside class="pf-card">
+      <h6 class="pf-card-title mb-1">Ước tính Phí sàn &amp; Thực nhận</h6>
+      <div class="pf-card-sub mb-3">Mô phỏng trực tiếp theo bảng giá Hoa hồng &amp; VAT của sàn</div>
+
+      <div class="pf-form-stack">
+        <label class="pf-lbl">Giá phòng bán (VND)</label>
+        <input type="number" class="pf-input pf-num" [ngModel]="estRoomPrice()" (ngModelChange)="estRoomPrice.set(+$event)">
+        <label class="pf-lbl">Giảm giá / Voucher (VND)</label>
+        <input type="number" class="pf-input pf-num" [ngModel]="estDiscount()" (ngModelChange)="estDiscount.set(+$event)">
+        <button type="button" class="pf-btn pf-btn-primary w-100 mt-1" (click)="runHostEstimate()">
+          <i class="fas fa-bolt"></i><span>Tính thực nhận</span>
+        </button>
+      </div>
+
+      <div *ngIf="estResult() as r" class="pf-kv-list mt-3">
+        <div class="pf-kv-row"><span>Cơ sở tính phí phòng</span><strong class="pf-num">{{ r.eligibleBaseAmount | number:'1.0-0' }}đ</strong></div>
+        <div class="pf-kv-row"><span>Hoa hồng về Sàn ({{ r.commissionRatePercent }}% · TK 4000)</span><strong class="pf-num pf-text-warn">-{{ r.commissionAmount | number:'1.0-0' }}đ</strong></div>
+        <div class="pf-kv-row"><span>VAT hóa đơn phí sàn — Nộp NN ({{ r.taxRatePercent }}% · TK 2020)</span><strong class="pf-num pf-text-accent">-{{ r.taxAmount | number:'1.0-0' }}đ</strong></div>
+        <div class="pf-kv-row is-total"><span>Bạn thực nhận sau phí sàn</span><strong class="pf-num pf-text-success">{{ ((r.eligibleBaseAmount || 0) - (r.totalHostOwesOrSettlement || 0)) | number:'1.0-0' }}đ</strong></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ======================================================================
+       TAB 5: PARTNER SUBSCRIPTION & INVOICES (§8)
+       ====================================================================== -->
+  <ng-container *ngIf="activeTab() === 'SUBSCRIPTION'">
+    <!-- Current Active Plan Banner -->
+    <div class="pf-card" *ngIf="hostLedgerService.hostDashboard()?.activeSubscription as sub">
+      <div class="pf-sub-banner">
+        <div>
+          <span class="pf-pill accent mb-1">GÓI THUÊ BAO HIỆN TẠI · {{ sub.subscriptionCode }}</span>
+          <h5 class="pf-title mt-1">Gói {{ sub.planName }} — <span class="pf-text-accent pf-num">{{ sub.monthlyPrice > 0 ? ((sub.monthlyPrice | number:'1.0-0') + 'đ / tháng') : 'Miễn phí (0đ)' }}</span></h5>
+          <div class="pf-subtitle mt-1 pf-num">
+            Hạn mức: <strong>{{ sub.maxRooms || 20 }} phòng · {{ sub.maxStaff || 5 }} nhân sự</strong>
+            <span *ngIf="sub.currentPeriodEnd"> · Chu kỳ đến: <strong>{{ sub.currentPeriodEnd }}</strong></span>
+          </div>
+        </div>
+        <span class="pf-pill" [ngClass]="'st-' + sub.status.toLowerCase()">{{ getStatusLabel(sub.status) }}</span>
+      </div>
+
+      <!-- Auto-Renew Toggle Bar (ONLY for Paid Monthly Plans) -->
+      <div class="pf-autorenew-bar" *ngIf="sub.monthlyPrice > 0">
+        <div class="pf-ar-info">
+          <div class="pf-ar-title">
+            <i class="fas fa-rotate me-1" [class.pf-text-success]="sub.autoRenew"></i>
+            <strong>Tự động gia hạn hàng tháng (Trừ từ Ví điện tử)</strong>
+            <span class="pf-pill ms-1" [ngClass]="sub.autoRenew ? 'st-settled' : 'st-pending'">
+              {{ sub.autoRenew ? 'Đang BẬT' : 'Đang TẮT' }}
+            </span>
+          </div>
+          <div class="pf-cell-sub mt-1">
+            <ng-container *ngIf="sub.autoRenew">
+              Auto-Job sẽ tự động trừ <strong class="pf-num">{{ sub.monthlyPrice | number:'1.0-0' }}đ (+VAT)</strong> từ Ví điện tử
+              <strong class="pf-num">{{ hostLedgerService.hostDashboard()?.walletCode || ('SSW-H' + currentHostId) }}</strong> vào ngày <strong class="pf-num">{{ sub.currentPeriodEnd }}</strong> để gia hạn thêm 30 ngày.
+            </ng-container>
+            <ng-container *ngIf="!sub.autoRenew">
+              Tự động gia hạn đang tắt — khi đến ngày <strong class="pf-num">{{ sub.currentPeriodEnd }}</strong>, hệ thống không trừ tiền ví mà chuyển trạng thái chờ bạn tự gia hạn thủ công.
+            </ng-container>
+          </div>
+        </div>
+
+        <button type="button"
+                class="pf-ar-toggle"
+                [class.is-on]="sub.autoRenew"
+                [disabled]="togglingAutoRenew()"
+                (click)="toggleSubscriptionAutoRenew(!!sub.autoRenew)">
+          <span class="pf-ar-track"><span class="pf-ar-knob"></span></span>
+          <span>{{ togglingAutoRenew() ? 'Đang lưu...' : (sub.autoRenew ? 'Auto gia hạn: BẬT' : 'Auto gia hạn: TẮT') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Available Plans Grid -->
+    <div class="pf-plans-grid">
+      <div class="pf-plan-card"
+           *ngFor="let pl of hostLedgerService.hostDashboard()?.availablePlans || []"
+           [class.is-current]="hostLedgerService.hostDashboard()?.activeSubscription?.planCode === pl.planCode">
+        <div class="pf-plan-top">
+          <span class="pf-pill accent">{{ pl.planCode }}</span>
+          <span *ngIf="hostLedgerService.hostDashboard()?.activeSubscription?.planCode === pl.planCode" class="pf-pill st-settled">Đang dùng</span>
+        </div>
+        <h6 class="pf-plan-name">{{ pl.name }}</h6>
+        <div class="pf-plan-price pf-num">
+          {{ pl.monthlyPrice > 0 ? ((pl.monthlyPrice | number:'1.0-0') + 'đ') : 'Miễn phí' }}
+          <span>/ tháng</span>
+        </div>
+        <div class="pf-plan-limits pf-num">Tối đa {{ pl.maxRooms | number:'1.0-0' }} phòng · {{ pl.maxStaff | number:'1.0-0' }} nhân sự</div>
+        <p class="pf-plan-feat">{{ pl.features }}</p>
+        <button type="button"
+          class="pf-btn w-100 mt-auto"
+          [ngClass]="hostLedgerService.hostDashboard()?.activeSubscription?.planCode === pl.planCode ? 'pf-btn-ghost' : 'pf-btn-primary'"
+          [disabled]="changingPlan() === pl.planCode || (hostLedgerService.hostDashboard()?.activeSubscription?.planCode === pl.planCode && pl.monthlyPrice === 0)"
+          (click)="switchSubscriptionPlan(pl.planCode, pl.name)">
+          <i class="fas" [ngClass]="changingPlan() === pl.planCode ? 'fa-spinner fa-spin' : (hostLedgerService.hostDashboard()?.activeSubscription?.planCode === pl.planCode && pl.monthlyPrice === 0 ? 'fa-check' : 'fa-arrow-up-right-from-square')"></i>
+          <span>{{ hostLedgerService.hostDashboard()?.activeSubscription?.planCode === pl.planCode ? (pl.monthlyPrice === 0 ? 'Đang sử dụng' : 'Gia hạn 30 ngày') : (pl.monthlyPrice === 0 ? 'Chuyển về gói Free' : 'Chọn gói này') }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Subscription Invoices History -->
+    <section class="pf-panel">
+      <div class="pf-panel-head">
+        <div>
+          <h6 class="pf-card-title">Lịch sử Hóa đơn Gói thuê bao</h6>
+          <div class="pf-card-sub">Chứng từ thanh toán gói phần mềm tách riêng khỏi doanh thu đặt phòng</div>
+        </div>
+      </div>
+
+      <app-date-range-filter
+        label="Kỳ / Ngày hóa đơn"
+        [value]="subInvoiceDateRange()"
+        [resultCount]="filteredSubInvoices().length"
+        countLabel="hóa đơn"
+        (valueChange)="onSubInvoiceDateChange($event)">
+      </app-date-range-filter>
+
+      <div class="pf-table-wrap">
+        <table class="pf-table">
+          <thead>
+            <tr>
+              <th>Mã hóa đơn</th>
+              <th>Gói dịch vụ</th>
+              <th>Kỳ cước</th>
+              <th class="text-end">Giá gói</th>
+              <th class="text-end">VAT</th>
+              <th class="text-end">Tổng cộng</th>
+              <th class="text-center">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="filteredSubInvoices().length === 0">
+              <td colspan="7"><div class="pf-empty"><i class="fas fa-receipt"></i>Không có hóa đơn gói thuê bao nào trong khoảng thời gian này.</div></td>
+            </tr>
+            <tr *ngFor="let inv of filteredSubInvoices()">
+              <td class="pf-cell-primary pf-num">{{ inv.invoiceCode }}</td>
+              <td><span class="pf-pill accent">{{ inv.planCode }}</span></td>
+              <td class="pf-num">{{ inv.billingPeriod }}</td>
+              <td class="text-end pf-num">{{ inv.amount | number:'1.0-0' }}đ</td>
+              <td class="text-end pf-num pf-muted">{{ inv.taxAmount | number:'1.0-0' }}đ</td>
+              <td class="text-end pf-num pf-cell-primary">{{ inv.totalAmount | number:'1.0-0' }}đ</td>
+              <td class="text-center"><span class="pf-pill st-settled">{{ getStatusLabel(inv.status) }}</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <!-- ======================================================================
+       TAB 6: BANK LINKING DIRECTORY & PARTNER TAX PROFILE (BANKING-GRADE)
+       ====================================================================== -->
+  <div class="pf-bt-layout" *ngIf="activeTab() === 'BANK_TAX'">
+    <!-- SECTION 1: LINKED BANK CARD + VIETNAMESE BANK DIRECTORY -->
+    <section class="pf-card">
+      <div class="pf-card-head">
+        <div>
+          <h6 class="pf-card-title">Liên kết Tài khoản Ngân hàng Nhận tiền</h6>
+          <div class="pf-card-sub">Chọn ngân hàng bên dưới để liên kết — tiền rút từ Ví điện tử sẽ chuyển tức thì 24/7 không cần chờ sàn duyệt.</div>
+        </div>
+        <span class="pf-pill" [ngClass]="hostLedgerService.hostDashboard()?.bankAccount ? 'st-settled' : 'st-pending'">
+          <i class="fas me-1" [ngClass]="hostLedgerService.hostDashboard()?.bankAccount ? 'fa-circle-check' : 'fa-clock'"></i>
+          {{ hostLedgerService.hostDashboard()?.bankAccount ? 'Đã liên kết ngân hàng' : 'Chưa liên kết' }}
+        </span>
+      </div>
+
+      <!-- Linked Virtual Bank Card Preview -->
+      <div class="pf-linked-card">
+        <div class="pf-lc-left">
+          <div class="pf-lc-brand">
+            <span class="pf-lc-mono" [style.background]="activeLinkedBankMeta()?.accent || '#4f46e5'">
+              {{ activeLinkedBankMeta()?.code || 'NH' }}
+            </span>
+            <div>
+              <div class="pf-lc-bank">{{ hostLedgerService.hostDashboard()?.bankName || bankForm.bankName || 'Chưa liên kết ngân hàng' }}</div>
+              <div class="pf-cell-sub pf-num">
+                {{ activeLinkedBankMeta() ? ('Napas BIN ' + activeLinkedBankMeta()!.bin + ' · ' + activeLinkedBankMeta()!.fullName) : 'Chọn một ngân hàng bên dưới để thiết lập tài khoản thụ hưởng' }}
+              </div>
+            </div>
+          </div>
+
+          <div class="pf-lc-acc-row">
+            <div>
+              <span class="pf-lc-lbl">SỐ TÀI KHOẢN THỤ HƯỞNG</span>
+              <div class="pf-lc-num pf-num">
+                {{ showFullBankNumber()
+                  ? formatGroupedAccount(hostLedgerService.hostDashboard()?.bankAccount || bankForm.bankAccount)
+                  : (hostLedgerService.hostDashboard()?.maskedBankAccount || 'Chưa thiết lập') }}
+              </div>
+            </div>
+            <div>
+              <span class="pf-lc-lbl">CHỦ TÀI KHOẢN</span>
+              <div class="pf-lc-owner">{{ hostLedgerService.hostDashboard()?.bankOwner || bankForm.bankOwner || '—' }}</div>
+            </div>
+            <div>
+              <span class="pf-lc-lbl">VÍ LIÊN KẾT</span>
+              <div class="pf-lc-owner pf-num">{{ hostLedgerService.hostDashboard()?.walletCode || ('SSW-H' + currentHostId) }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pf-lc-actions">
+          <button type="button" class="pf-btn pf-btn-ghost pf-btn-sm" (click)="showFullBankNumber.set(!showFullBankNumber())">
+            <i class="fas" [ngClass]="showFullBankNumber() ? 'fa-eye-slash' : 'fa-eye'"></i>
+            <span>{{ showFullBankNumber() ? 'Ẩn số TK' : 'Hiện số TK' }}</span>
+          </button>
+          <button *ngIf="wallet().available > 0 && hostLedgerService.hostDashboard()?.bankAccount"
+                  type="button" class="pf-btn pf-btn-primary pf-btn-sm" (click)="openWithdrawModal()">
+            <i class="fas fa-paper-plane"></i>
+            <span>Rút tiền ngay</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bank Picker Directory -->
+      <div class="pf-bank-dir-head">
+        <div>
+          <strong class="pf-dir-title">Chọn ngân hàng để liên kết hoặc thay đổi</strong>
+          <span class="pf-cell-sub ms-2">Bấm vào ngân hàng bạn sử dụng để nhập số tài khoản</span>
+        </div>
+        <div class="pf-bank-search">
+          <i class="fas fa-search"></i>
+          <input type="text" class="pf-input" [ngModel]="bankSearchQuery()" (ngModelChange)="bankSearchQuery.set($event)"
+                 placeholder="Tìm ngân hàng (VCB, Techcombank, MB, BIDV...)">
+        </div>
+      </div>
+
+      <div class="pf-bank-grid">
+        <button type="button"
+                class="pf-bank-tile"
+                *ngFor="let bank of filteredVietnamBanks()"
+                [class.is-linked]="activeLinkedBankMeta()?.code === bank.code"
+                (click)="openLinkBankModal(bank)">
+          <span class="pf-bank-logo" [style.background]="bank.accent">{{ bank.code }}</span>
+          <div class="pf-bank-meta">
+            <div class="pf-bank-short">
+              <strong>{{ bank.shortName }}</strong>
+              <span *ngIf="activeLinkedBankMeta()?.code === bank.code" class="pf-linked-dot" title="Đang liên kết">
+                <i class="fas fa-check"></i>
+              </span>
+            </div>
+            <div class="pf-bank-full">{{ bank.fullName }}</div>
+            <div class="pf-bank-bin pf-num">BIN {{ bank.bin }}</div>
+          </div>
+          <i class="fas fa-chevron-right pf-bank-chev"></i>
+        </button>
+      </div>
+
+      <div *ngIf="filteredVietnamBanks().length === 0" class="pf-empty">
+        <i class="fas fa-building-columns"></i>
+        Không tìm thấy ngân hàng khớp từ khóa "{{ bankSearchQuery() }}".
+      </div>
+    </section>
+
+    <!-- SECTION 2: PARTNER TAX PROFILE & LEGAL ENTITY -->
+    <section class="pf-card">
+      <div class="pf-card-head">
+        <div>
+          <h6 class="pf-card-title">Hồ sơ Thuế &amp; Pháp nhân Xuất hóa đơn VAT</h6>
+          <div class="pf-card-sub">Thông tin pháp nhân dùng để xuất hóa đơn điện tử phí sàn, gói thuê bao và kê khai thuế GTGT.</div>
+        </div>
+        <span class="pf-pill" [ngClass]="'st-' + (hostLedgerService.hostDashboard()?.taxProfile?.verificationStatus || 'pending_verify').toLowerCase()">
+          {{ getStatusLabel(hostLedgerService.hostDashboard()?.taxProfile?.verificationStatus) }}
+        </span>
+      </div>
+
+      <!-- 3 Entity Type Selector Cards -->
+      <div class="pf-entity-grid">
+        <button type="button" class="pf-entity-card"
+                [class.active]="taxForm.entityType === 'COMPANY'"
+                (click)="taxForm.entityType = 'COMPANY'">
+          <span class="pf-entity-ico"><i class="fas fa-building"></i></span>
+          <div>
+            <strong>Doanh nghiệp</strong>
+            <small>Công ty TNHH / Cổ phần có MST doanh nghiệp</small>
+          </div>
+        </button>
+
+        <button type="button" class="pf-entity-card"
+                [class.active]="taxForm.entityType === 'HOUSEHOLD'"
+                (click)="taxForm.entityType = 'HOUSEHOLD'">
+          <span class="pf-entity-ico"><i class="fas fa-store"></i></span>
+          <div>
+            <strong>Hộ kinh doanh</strong>
+            <small>Hộ kinh doanh lưu trú có giấy phép ĐKKD</small>
+          </div>
+        </button>
+
+        <button type="button" class="pf-entity-card"
+                [class.active]="taxForm.entityType === 'INDIVIDUAL'"
+                (click)="taxForm.entityType = 'INDIVIDUAL'">
+          <span class="pf-entity-ico"><i class="fas fa-user-tie"></i></span>
+          <div>
+            <strong>Cá nhân cho thuê</strong>
+            <small>Chủ nhà / căn hộ kê khai bằng MST cá nhân / CCCD</small>
+          </div>
+        </button>
+      </div>
+
+      <!-- Clean 2-Column Tax Form -->
+      <div class="pf-tax-grid">
+        <div class="pf-field">
+          <label class="pf-lbl">
+            {{ taxForm.entityType === 'COMPANY' ? 'Tên công ty xuất hóa đơn VAT' : (taxForm.entityType === 'HOUSEHOLD' ? 'Tên hộ kinh doanh' : 'Họ và tên cá nhân nộp thuế') }}
+          </label>
+          <input type="text" class="pf-input" [(ngModel)]="taxForm.legalName"
+                 [placeholder]="taxForm.entityType === 'COMPANY' ? 'VD: CÔNG TY TNHH OCEAN LUXURY RESORT' : 'VD: NGUYỄN VĂN A'">
+        </div>
+
+        <div class="pf-field">
+          <label class="pf-lbl">
+            {{ taxForm.entityType === 'INDIVIDUAL' ? 'Mã số thuế cá nhân / Số CCCD' : 'Mã số thuế (MST 10 hoặc 13 số)' }}
+          </label>
+          <input type="text" class="pf-input pf-num" [(ngModel)]="taxForm.taxCode" placeholder="VD: 0316889912">
+        </div>
+
+        <div class="pf-field">
+          <label class="pf-lbl">Email nhận hóa đơn điện tử &amp; chứng từ</label>
+          <input type="email" class="pf-input" [(ngModel)]="taxForm.invoiceEmail" placeholder="ketoan@khachsan.vn">
+        </div>
+
+        <div class="pf-field pf-field-full">
+          <label class="pf-lbl">Địa chỉ đăng ký kinh doanh / Địa chỉ trên hóa đơn VAT</label>
+          <textarea rows="2" class="pf-textarea" [(ngModel)]="taxForm.taxAddress"
+                    placeholder="Nhập đầy đủ số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố theo giấy phép..."></textarea>
+        </div>
+      </div>
+
+      <div class="pf-tax-foot">
+        <span class="pf-cell-sub">
+          <i class="fas fa-shield-halved me-1"></i>Thông tin thuế được bảo mật và chỉ sử dụng cho mục đích xuất hóa đơn điện tử hợp lệ.
+        </span>
+        <button type="button" class="pf-btn pf-btn-primary" [disabled]="savingTax()" (click)="saveTaxProfile()">
+          <i class="fas" [ngClass]="savingTax() ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+          <span>{{ savingTax() ? 'Đang lưu...' : 'Lưu hồ sơ thuế' }}</span>
+        </button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ===== MODAL 0: LINK BANK ACCOUNT (SELECTED FROM BANK DIRECTORY) ===== -->
+<div class="pf-modal-backdrop" *ngIf="linkingBank() as bank" (click)="linkingBank.set(null)">
+  <div class="pf-modal pf-modal-bank" (click)="$event.stopPropagation()">
+    <div class="pf-modal-head">
+      <div class="d-flex align-items-center gap-3">
+        <span class="pf-bank-logo is-lg" [style.background]="bank.accent">{{ bank.code }}</span>
+        <div>
+          <h6 class="pf-card-title mb-0">Liên kết {{ bank.shortName }} ({{ bank.code }})</h6>
+          <div class="pf-card-sub">{{ bank.fullName }} · Napas BIN {{ bank.bin }}</div>
+        </div>
+      </div>
+      <button type="button" class="pf-ico-close" (click)="linkingBank.set(null)"><i class="fas fa-xmark"></i></button>
+    </div>
+
+    <div class="pf-modal-body pf-form-stack">
+      <div class="pf-field">
+        <label class="pf-lbl">Số tài khoản {{ bank.shortName }} <span class="pf-text-danger">*</span></label>
+        <input type="text" class="pf-input pf-num"
+               [(ngModel)]="linkDraft.bankAccount"
+               placeholder="Nhập chính xác số tài khoản nhận tiền...">
+        <div class="pf-cell-sub pf-num" *ngIf="linkDraft.bankAccount.trim()">
+          Xem trước: <strong>{{ formatGroupedAccount(linkDraft.bankAccount) }}</strong>
+        </div>
+      </div>
+
+      <div class="pf-field">
+        <label class="pf-lbl">Tên chủ tài khoản (viết HOA không dấu) <span class="pf-text-danger">*</span></label>
+        <input type="text" class="pf-input"
+               [ngModel]="linkDraft.bankOwner"
+               (ngModelChange)="normalizeOwnerInput($event)"
+               placeholder="VD: NGUYEN VAN A hoặc CONG TY TNHH SMARTSTAY">
+        <div class="pf-cell-sub">Tự động chuyển sang chữ IN HOA không dấu khớp với tên đăng ký tại ngân hàng.</div>
+      </div>
+
+      <div class="pf-field">
+        <label class="pf-lbl">Chi nhánh ngân hàng (không bắt buộc)</label>
+        <input type="text" class="pf-input"
+               [(ngModel)]="linkDraft.branchName"
+               placeholder="VD: Chi nhánh TP. Hồ Chí Minh / Hà Nội">
+      </div>
+
+      <label class="pf-confirm-check">
+        <input type="checkbox" [ngModel]="bankLinkConfirmed()" (ngModelChange)="bankLinkConfirmed.set($event)">
+        <span>Tôi xác nhận số tài khoản và tên chủ tài khoản trên là chính xác để nhận tiền rút tự động 24/7 từ Ví điện tử.</span>
+      </label>
+    </div>
+
+    <div class="pf-modal-foot">
+      <button type="button" class="pf-btn pf-btn-ghost" (click)="linkingBank.set(null)">Chọn ngân hàng khác</button>
+      <button type="button" class="pf-btn pf-btn-primary" [disabled]="savingBank()" (click)="confirmLinkBankAccount()">
+        <i class="fas" [ngClass]="savingBank() ? 'fa-spinner fa-spin' : 'fa-link'"></i>
+        <span>{{ savingBank() ? 'Đang liên kết...' : 'Xác nhận liên kết' }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL 1: INSTANT SELF-SERVICE PAYOUT WITHDRAWAL ===== -->
+<div class="pf-modal-backdrop" *ngIf="showWithdrawModal()" (click)="showWithdrawModal.set(false)">
+  <div class="pf-modal pf-modal-bank" (click)="$event.stopPropagation()">
+    <div class="pf-modal-head">
+      <div>
+        <h6 class="pf-card-title">Rút tiền từ Ví điện tử về Ngân hàng</h6>
+        <div class="pf-card-sub">
+          Giải ngân tức thì 24/7 · Không cần chờ sàn duyệt · Khả dụng: <strong class="pf-num pf-text-success">{{ availablePayout() | number:'1.0-0' }}đ</strong>
+        </div>
+      </div>
+      <button type="button" class="pf-ico-close" (click)="showWithdrawModal.set(false)"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="pf-modal-body pf-form-stack">
+      <!-- Destination Bank Card Snapshot -->
+      <div class="pf-withdraw-dest">
+        <span class="pf-bank-logo" [style.background]="activeLinkedBankMeta()?.accent || '#4f46e5'">
+          {{ activeLinkedBankMeta()?.code || 'NH' }}
+        </span>
+        <div style="flex:1; min-width:0;">
+          <div class="pf-cell-primary">{{ bankForm.bankName || 'Chưa liên kết ngân hàng' }}</div>
+          <div class="pf-cell-sub pf-num">{{ formatGroupedAccount(bankForm.bankAccount) }} · {{ bankForm.bankOwner || '—' }}</div>
+        </div>
+        <button type="button" class="pf-link" (click)="showWithdrawModal.set(false); openPartnerSection('BANK_TAX')">Đổi NH</button>
+      </div>
+
+      <div class="pf-field">
+        <label class="pf-lbl">Số tiền muốn rút (VND)</label>
+        <input type="number" class="pf-input pf-num" [max]="availablePayout()" [ngModel]="withdrawAmount()" (ngModelChange)="withdrawAmount.set(+$event)">
+        <div class="d-flex flex-wrap gap-2 mt-1">
+          <button type="button" class="pf-qchip pf-num" (click)="withdrawAmount.set(Math.floor(availablePayout() * 0.25))">25%</button>
+          <button type="button" class="pf-qchip pf-num" (click)="withdrawAmount.set(Math.floor(availablePayout() * 0.5))">50%</button>
+          <button type="button" class="pf-qchip pf-num" (click)="withdrawAmount.set(availablePayout())">Rút toàn bộ ({{ availablePayout() | number:'1.0-0' }}đ)</button>
+        </div>
+      </div>
+
+      <div class="pf-field">
+        <label class="pf-lbl">Ghi chú giao dịch (tùy chọn)</label>
+        <textarea rows="2" class="pf-textarea" [ngModel]="withdrawNote()" (ngModelChange)="withdrawNote.set($event)"
+                  placeholder="VD: Rút doanh thu tuần về tài khoản ngân hàng..."></textarea>
+      </div>
+    </div>
+    <div class="pf-modal-foot">
+      <button type="button" class="pf-btn pf-btn-ghost" (click)="showWithdrawModal.set(false)">Hủy</button>
+      <button type="button" class="pf-btn pf-btn-primary" [disabled]="submittingWithdraw()" (click)="submitWithdrawRequest()">
+        <i class="fas" [ngClass]="submittingWithdraw() ? 'fa-spinner fa-spin' : 'fa-paper-plane'"></i>
+        <span>{{ submittingWithdraw() ? 'Đang giải ngân...' : 'Rút tiền ngay' }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL 2: VIETQR COMMISSION PAYMENT ===== -->
+<div class="pf-modal-backdrop" *ngIf="showPayModal()" (click)="showPayModal.set(false)">
+  <div class="pf-modal" (click)="$event.stopPropagation()">
+    <div class="pf-modal-head">
+      <div>
+        <h6 class="pf-card-title">Thanh toán phí sàn đơn tiền mặt</h6>
+        <div class="pf-card-sub">
+          {{ payingSingleItem() ? ('Booking: ' + payingSingleItem()!.bookingId) : 'Tất toán toàn bộ công nợ hiện tại' }}
+        </div>
+      </div>
+      <button type="button" class="pf-ico-close" (click)="showPayModal.set(false)"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="pf-modal-body pf-form-stack">
+      <div class="pf-kv-row is-total">
+        <span>Số tiền cần nộp</span>
+        <strong class="pf-num pf-text-accent" style="font-size: 1.1rem;">{{ payAmount() | number:'1.0-0' }}đ</strong>
+      </div>
+      <label class="pf-lbl">Phương thức chuyển khoản</label>
+      <select class="pf-input" [ngModel]="payMethod()" (ngModelChange)="payMethod.set($event)">
+        <option value="VIETQR">Chuyển khoản nhanh VietQR 24/7</option>
+        <option value="BANK_TRANSFER">Chuyển khoản Ngân hàng</option>
+        <option value="VNPAY">Cổng VNPay</option>
+      </select>
+      <label class="pf-lbl">Mã giao dịch / Ghi chú đối soát</label>
+      <input type="text" class="pf-input" [ngModel]="payNote()" (ngModelChange)="payNote.set($event)" placeholder="VD: FT26361... nộp hoa hồng kỳ 12/2026">
+    </div>
+    <div class="pf-modal-foot">
+      <button type="button" class="pf-btn pf-btn-ghost" (click)="showPayModal.set(false)">Đóng</button>
+      <button type="button" class="pf-btn pf-btn-primary" [disabled]="submittingPayment()" (click)="confirmPayment()">
+        {{ submittingPayment() ? 'Đang xác nhận...' : 'Xác nhận đã chuyển khoản' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL 3: AUTHENTIC PRINTABLE ELECTRONIC WALLET RECEIPT VOUCHER ===== -->
+<div class="pf-modal-backdrop" *ngIf="selectedTransferReceipt() as tx" (click)="closeTransferReceipt()">
+  <div class="pf-inv-voucher" (click)="$event.stopPropagation()">
+    <div class="pf-inv-accent" [class.is-in]="tx.direction === 'IN'" [class.is-out]="tx.direction !== 'IN'"></div>
+
+    <div class="pf-inv-head">
+      <div class="pf-inv-brand">
+        <div class="pf-inv-crest"><i class="fas fa-wallet"></i></div>
+        <div>
+          <div class="pf-inv-brand-name">SMARTSTAY WALLET</div>
+          <div class="pf-inv-brand-sub">Biên lai Chuyển &amp; Nhận tiền Ví Điện tử Đối tác</div>
+        </div>
+      </div>
+      <button type="button" class="pf-inv-close" (click)="closeTransferReceipt()" title="Đóng">
+        <i class="fas fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="pf-inv-title-strip">
+      <div>
+        <h5 class="pf-inv-doc-title">BIÊN LAI GIAO DỊCH ĐIỆN TỬ</h5>
+        <div class="pf-inv-doc-en">ELECTRONIC WALLET RECEIPT · {{ tx.walletCode || hostLedgerService.hostDashboard()?.walletCode }}</div>
+      </div>
+      <div class="pf-inv-meta pf-num">
+        <div>Số chứng từ: <strong>{{ tx.code }}</strong></div>
+        <div>Ngày lập: <strong>{{ tx.createdAt ? (tx.createdAt | date:'dd/MM/yyyy · HH:mm:ss') : '—' }}</strong></div>
+      </div>
+    </div>
+
+    <div class="pf-inv-perf"><span></span></div>
+
+    <div class="pf-inv-amount-box">
+      <div>
+        <div class="pf-inv-dir-lbl">{{ tx.direction === 'IN' ? 'SỐ TIỀN GHI CÓ VÀO VÍ (TIỀN VÀO)' : 'SỐ TIỀN GHI NỢ TỪ VÍ (TIỀN RA)' }}</div>
+        <div class="pf-inv-amount-val pf-num" [class.is-in]="tx.direction === 'IN'" [class.is-out]="tx.direction !== 'IN'">
+          {{ tx.direction === 'IN' ? '+' : '-' }}{{ tx.amount | number:'1.0-0' }} <small>VNĐ</small>
+        </div>
+        <div class="pf-inv-cat-sub">{{ tx.categoryLabel }}</div>
+      </div>
+      <div class="pf-inv-stamp" [class.is-ok]="tx.status === 'SETTLED' || tx.status === 'PAID'" [class.is-warn]="tx.status === 'PENDING' || tx.status === 'PROCESSING'">
+        <i class="fas" [ngClass]="(tx.status === 'SETTLED' || tx.status === 'PAID') ? 'fa-circle-check' : 'fa-clock'"></i>
+        <span>{{ getTransferStatusLabel(tx) }}</span>
+      </div>
+    </div>
+
+    <div class="pf-inv-bal-grid">
+      <div class="pf-inv-bal-cell">
+        <span>Số dư trước GD</span>
+        <strong class="pf-num">{{ (tx.balanceBefore ?? 0) | number:'1.0-0' }}đ</strong>
+      </div>
+      <div class="pf-inv-bal-cell is-mid">
+        <span>Phát sinh {{ tx.direction === 'IN' ? '(+)' : '(-)' }}</span>
+        <strong class="pf-num" [class.is-in]="tx.direction === 'IN'" [class.is-out]="tx.direction !== 'IN'">
+          {{ tx.affectsBalance === false ? '0đ (Chưa hạch toán)' : ((tx.direction === 'IN' ? '+' : '-') + (tx.amount | number:'1.0-0') + 'đ') }}
+        </strong>
+      </div>
+      <div class="pf-inv-bal-cell text-end">
+        <span>Số dư sau GD</span>
+        <strong class="pf-num is-accent">{{ (tx.balanceAfter ?? 0) | number:'1.0-0' }}đ</strong>
+      </div>
+    </div>
+
+    <div class="pf-inv-parties">
+      <div class="pf-inv-party">
+        <span><i class="fas fa-arrow-up-from-bracket"></i> BÊN CHUYỂN (NGUỒN)</span>
+        <strong>{{ tx.sourceLabel }}</strong>
+      </div>
+      <div class="pf-inv-party">
+        <span><i class="fas fa-arrow-down-to-bracket"></i> BÊN THỤ HƯỞNG (ĐÍCH)</span>
+        <strong>{{ tx.destinationLabel }}</strong>
+      </div>
+    </div>
+
+    <div class="pf-inv-rows">
+      <div class="pf-inv-row"><span>Mã tham chiếu giao dịch</span><strong class="pf-num">{{ tx.code }}</strong></div>
+      <div class="pf-inv-row"><span>Phương thức thanh toán</span><strong class="pf-num">{{ tx.paymentMethod || 'CHUYỂN KHOẢN ĐIỆN TỬ' }}</strong></div>
+      <div class="pf-inv-row" *ngIf="tx.completedAt"><span>Thời điểm hoàn tất</span><strong class="pf-num">{{ tx.completedAt | date:'dd/MM/yyyy · HH:mm:ss' }}</strong></div>
+      <div class="pf-inv-row" *ngIf="tx.deductionAmount > 0"><span>Giá trị gốc / Khấu trừ</span><strong class="pf-num">{{ tx.grossAmount | number:'1.0-0' }}đ / -{{ tx.deductionAmount | number:'1.0-0' }}đ</strong></div>
+      <div class="pf-inv-row"><span>Loại tiền tệ</span><strong class="pf-num">VND (Việt Nam Đồng)</strong></div>
+    </div>
+
+    <div class="pf-inv-memo">
+      <div class="pf-inv-memo-lbl">Nội dung chuyển khoản / Diễn giải chứng từ</div>
+      <div class="pf-inv-memo-txt">{{ tx.note || 'Giao dịch ví điện tử SmartStay Partner.' }}</div>
+    </div>
+
+    <div class="pf-inv-perf"><span></span></div>
+
+    <div class="pf-inv-sig">
+      <i class="fas fa-shield-check"></i>
+      <span>Chứng từ điện tử được xác thực tự động bởi <strong>SmartStay Partner Ledger</strong> · Có giá trị đối soát kế toán.</span>
+    </div>
+
+    <div class="pf-inv-actions">
+      <button type="button" class="pf-inv-btn-ghost" (click)="copyTransferCode(tx.code)">
+        <i class="fas fa-copy"></i><span>Sao chép mã GD</span>
+      </button>
+      <div class="d-flex align-items-center gap-2">
+        <button type="button" class="pf-inv-btn-ghost" (click)="printTransferReceipt()">
+          <i class="fas fa-print"></i><span>In biên lai</span>
+        </button>
+        <button type="button" class="pf-inv-btn-primary" (click)="closeTransferReceipt()">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>

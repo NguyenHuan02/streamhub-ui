@@ -1,79 +1,95 @@
-<div class="notif-drawer-backdrop" [class.show]="isNotifOpen()" (click)="toggleNotifications()"></div>
+<div class="nd-backdrop" [class.show]="isNotifOpen()" (click)="toggleNotifications()"></div>
 
-<div class="notif-side-drawer shadow-lg" [class.show]="isNotifOpen()">
-  <!-- Tiêu đề và nút thao tác nhanh -->
-  <div class="p-3 border-bottom border-secondary d-flex align-items-center justify-content-between">
-    <div class="d-flex align-items-center gap-2">
-      <i class="fas fa-bell text-danger fs-5"></i>
-      <h5 class="fw-bold mb-0 text-white fs-5">Thông Báo</h5>
-      <span *ngIf="unreadCount() > 0" class="badge bg-danger rounded-pill micro-text px-2 py-1">{{ unreadCount() }} mới</span>
+<aside class="nd-drawer" [class.show]="isNotifOpen()" aria-label="Thông báo SmartStay">
+  <!-- Clean Top Header -->
+  <header class="nd-header">
+    <div class="nd-header-top">
+      <div class="nd-title-wrap">
+        <span class="nd-title-ico"><i class="far fa-bell"></i></span>
+        <h5 class="nd-title">Thông báo</h5>
+        <span *ngIf="unreadCount() > 0" class="nd-unread-badge">{{ unreadCount() }} mới</span>
+      </div>
+
+      <div class="nd-header-actions">
+        <button *ngIf="unreadCount() > 0" type="button" class="nd-mark-all-btn" (click)="markAllAsRead()">
+          <i class="fas fa-check-double"></i>
+          <span>Đọc hết</span>
+        </button>
+        <button type="button" class="nd-close-btn" (click)="toggleNotifications()" aria-label="Đóng thông báo">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
     </div>
-    <div class="d-flex align-items-center gap-1">
-      <button 
-        *ngIf="unreadCount() > 0"
-        class="btn btn-link btn-sm text-decoration-none text-danger micro-text p-0 me-2"
-        (click)="markAllAsRead()"
-      >
-        Đọc tất cả
+
+    <!-- Compact Segmented Filter -->
+    <div class="nd-tabs">
+      <button type="button" class="nd-tab" [class.active]="activeFilter() === 'ALL'" (click)="activeFilter.set('ALL')">
+        Tất cả <span class="nd-tab-count">{{ notifications().length }}</span>
       </button>
-      <button class="btn btn-dark border-secondary rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;" (click)="toggleNotifications()">
-        <i class="fas fa-times text-secondary"></i>
+      <button type="button" class="nd-tab" [class.active]="activeFilter() === 'UNREAD'" (click)="activeFilter.set('UNREAD')">
+        Chưa đọc <span class="nd-tab-count" *ngIf="unreadCount() > 0">{{ unreadCount() }}</span>
       </button>
+    </div>
+  </header>
+
+  <!-- Frameless Hairline Notification Stream (No boxes per item) -->
+  <div class="nd-body">
+    <div *ngIf="displayedNotifications().length === 0" class="nd-empty">
+      <div class="nd-empty-ico">
+        <i class="far" [ngClass]="activeFilter() === 'UNREAD' ? 'fa-circle-check' : 'fa-bell-slash'"></i>
+      </div>
+      <div class="nd-empty-title">
+        {{ activeFilter() === 'UNREAD' ? 'Bạn đã xem hết thông báo' : 'Chưa có thông báo nào' }}
+      </div>
+      <p class="nd-empty-sub">
+        Mọi cập nhật về đặt phòng, hoàn tiền online, hạng VIP và ưu đãi mới sẽ hiển thị ngay tại đây.
+      </p>
+    </div>
+
+    <div *ngIf="displayedNotifications().length > 0" class="nd-list">
+      <div
+        *ngFor="let item of displayedNotifications()"
+        class="nd-item"
+        [class.is-unread]="!item.read"
+        (click)="markAsRead(item)">
+
+        <div class="nd-item-ico" [class.is-unread]="!item.read">
+          <i [class]="item.icon || 'far fa-bell'"></i>
+        </div>
+
+        <div class="nd-item-content">
+          <div class="nd-item-head">
+            <span class="nd-item-title">{{ item.title }}</span>
+            <span *ngIf="!item.read" class="nd-unread-dot" title="Chưa đọc"></span>
+          </div>
+          <p class="nd-item-msg">{{ item.message }}</p>
+          <div class="nd-item-meta">
+            <span><i class="far fa-clock"></i> {{ item.time }}</span>
+            <span *ngIf="item.read" class="nd-read-lbl"><i class="fas fa-check"></i> Đã đọc</span>
+            <span *ngIf="!item.read" class="nd-new-lbl">Mới</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="nd-item-del"
+          (click)="deleteNotification(item, $event)"
+          title="Xóa thông báo">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- Danh sách các thông báo -->
-  <div class="notif-drawer-body p-3 overflow-y-auto flex-grow-1">
-    <!-- Giao diện trống khi không có thông báo -->
-    <div *ngIf="notifications().length === 0" class="text-center py-5 text-secondary opacity-75">
-      <div class="mb-3 text-muted" style="font-size: 2.5rem;">
-        <i class="far fa-bell-slash"></i>
-      </div>
-      <h6 class="fw-bold text-white mb-1">Không có thông báo mới</h6>
-      <span class="micro-text">Các cập nhật từ tác giả bạn theo dõi sẽ xuất hiện tại đây.</span>
+  <!-- Compact Modern Footer -->
+  <footer class="nd-footer">
+    <button type="button" class="nd-footer-cta" (click)="openNotificationCenter()">
+      <span>Xem tất cả tại Trung tâm Thông báo</span>
+      <i class="fas fa-arrow-right"></i>
+    </button>
+    <div class="nd-footer-status">
+      <span class="nd-live-dot"></span>
+      <span>SmartStay Realtime · Đồng bộ cập nhật chuyến đi 24/7</span>
     </div>
-
-    <div class="d-flex flex-column gap-3">
-      <div 
-        *ngFor="let item of notifications(); let i = index"
-        class="notif-card p-3 rounded-4 border d-flex align-items-start gap-3 cursor-pointer transition-all position-relative"
-        [class.notif-card-unread]="!item.read"
-        [class.notif-card-read]="item.read"
-        [class.notif-card-new-glow]="!item.read"
-        [style.animation-delay]="(i * 0.06) + 's'"
-        (click)="markAsRead(item)"
-      >
-        <div class="notif-icon-circle rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" [ngClass]="item.bgClass" style="width: 44px; height: 44px; font-size: 1.1rem;">
-          <i [class]="item.icon"></i>
-        </div>
-
-        <div class="flex-grow-1 min-w-0 pe-4 position-relative">
-          <!-- Nút xóa thông báo lẻ -->
-          <button 
-            class="btn btn-dark border-secondary rounded-circle btn-notif-delete p-0 d-flex align-items-center justify-content-center position-absolute top-0 end-0" 
-            style="width: 26px; height: 26px; font-size: 0.75rem; z-index: 2;"
-            (click)="deleteNotification(item, $event)" 
-            title="Xóa thông báo này"
-          >
-            <i class="fas fa-times text-secondary"></i>
-          </button>
-
-          <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-            <h6 class="fw-bold mb-0 text-truncate notif-title fs-6 pe-2">{{ item.title }}</h6>
-            <span class="micro-text notif-time-badge flex-shrink-0 px-2 py-1 rounded-pill">{{ item.time }}</span>
-          </div>
-          <p class="notif-message mb-2 line-clamp-2">{{ item.message }}</p>
-          
-          <div class="d-flex align-items-center gap-2 micro-text">
-            <span *ngIf="!item.read" class="text-danger fw-bold d-flex align-items-center gap-1">
-              <i class="fas fa-circle" style="font-size: 0.5rem;"></i> Chưa đọc
-            </span>
-            <span *ngIf="item.read" class="text-secondary opacity-75 d-flex align-items-center gap-1">
-              <i class="fas fa-check"></i> Đã đọc
-            </span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
+  </footer>
+</aside>

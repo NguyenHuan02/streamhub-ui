@@ -1,349 +1,2187 @@
-<div class="stream-layout min-vh-100 pb-5">
-  <!-- Top Navigation Bar (Only for standalone profile page) -->
-  <nav *ngIf="!isAdminView()" class="navbar navbar-expand-lg border-bottom sticky-top px-4 py-2 glass-header mb-4">
-    <div class="container-fluid px-0">
-      <!-- Back Link -->
-      <a routerLink="/" class="btn btn-outline-secondary btn-sm text-white me-3 d-flex align-items-center gap-2 rounded-pill px-3">
-        <i class="fas fa-arrow-left"></i>
-        <span class="d-none d-sm-inline">Quay lại Trang chủ</span>
-      </a>
+<div class="user-hub-root min-vh-100 d-flex flex-column">
+  <!-- ===== STICKY TOP BAR ===== -->
+  <nav *ngIf="!isAdminView()" class="hub-navbar sticky-top">
+    <div class="hub-shell hub-navbar-inner">
+      <div class="d-flex align-items-center gap-3">
+        <a routerLink="/" class="hub-brand text-decoration-none">
+          <span class="hub-brand-icon">
+            <i class="fas fa-hotel"></i>
+          </span>
+          <span class="hub-brand-text">Smart<span>Stay</span></span>
+        </a>
+        <span class="hub-nav-divider d-none d-sm-inline-block"></span>
+        <a routerLink="/" class="hub-explore-btn" title="Khám phá phòng">
+          <i class="fas fa-compass"></i>
+          <span class="d-none d-sm-inline">Khám phá phòng</span>
+        </a>
+      </div>
 
-      <!-- Brand Logo -->
-      <a class="navbar-brand d-flex align-items-center gap-2 font-weight-bold fs-4 text-primary" routerLink="/">
-        <div class="brand-icon-wrapper rounded-circle d-flex align-items-center justify-content-center bg-danger text-white shadow-sm">
-          <i class="fas fa-play text-white fs-6 ms-1"></i>
-        </div>
-        <span class="fw-extrabold tracking-wide brand-text"><span class="brand-text-stream">Stream</span><span class="text-danger">Hub</span></span>
-      </a>
-
-      <!-- Right User Controls -->
-      <div class="d-flex align-items-center gap-3 ms-auto">
-        <button class="btn btn-dark border-secondary btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2 theme-toggle-btn" (click)="toggleTheme()" title="Đổi giao diện Sáng / Tối">
-          <i [class]="isDarkMode() ? 'fas fa-sun text-warning' : 'fas fa-moon text-info'"></i>
-          <span class="small fw-semibold d-none d-sm-inline">{{ isDarkMode() ? 'Sáng' : 'Tối' }}</span>
+      <div class="d-flex align-items-center gap-2">
+        <button *ngIf="currentUser()?.role === 'AGENT' || currentUser()?.role === 'ADMIN'"
+          type="button" class="hub-btn-primary hub-btn-sm d-none d-md-inline-flex"
+          (click)="goToPortal()">
+          <i class="fas fa-gauge-high"></i>
+          <span>{{ currentUser()?.role === 'ADMIN' ? 'Admin Portal' : 'Agent Portal' }}</span>
         </button>
 
-        <a routerLink="/my-videos" class="btn btn-outline-light btn-sm d-flex align-items-center gap-2 rounded-pill px-3 py-2">
-          <i class="fas fa-bookmark text-danger"></i>
-          <span class="fw-semibold">Thư viện</span>
-        </a>
+        <app-language-selector></app-language-selector>
 
-        <button class="btn btn-danger btn-sm px-3 rounded-pill fw-semibold d-flex align-items-center gap-2" (click)="onLogout()">
-          <i class="fas fa-sign-out-alt"></i> Đăng xuất
+        <button type="button" class="hub-icon-btn" (click)="toggleTheme()"
+          [title]="isDarkMode() ? 'Chuyển giao diện Sáng' : 'Chuyển giao diện Tối'">
+          <i [class]="isDarkMode() ? 'fas fa-sun' : 'fas fa-moon'"></i>
+        </button>
+
+        <button type="button" class="hub-btn-ghost hub-btn-sm" (click)="onLogout()">
+          <i class="fas fa-right-from-bracket"></i>
+          <span class="d-none d-sm-inline">Đăng xuất</span>
         </button>
       </div>
     </div>
   </nav>
 
-  <div class="container py-2">
-    <div class="row g-4">
-      
-      <!-- Left Column: Holographic User Info Card -->
-      <div class="col-lg-4">
-        <div class="profile-side-card text-center border p-4 rounded-4 shadow-lg position-relative overflow-hidden">
-          <div class="avatar-container mb-3 position-relative d-inline-block">
-            <div class="avatar-circle rounded-circle bg-danger bg-gradient text-white d-flex align-items-center justify-content-center mx-auto fw-extrabold shadow-lg" style="width: 104px; height: 104px; font-size: 2.5rem;">
-              {{ avatarInitials() }}
-            </div>
-            <span class="badge position-absolute bottom-0 end-0 bg-primary px-3 py-1 rounded-pill text-uppercase micro-text fw-bold shadow">
-              {{ currentUser()?.role }}
-            </span>
+  <!-- ===== MAIN HUB CONTAINER (NO LEFT SIDEBAR — BLOCK-CARD HUB + FOCUSED DETAIL) ===== -->
+  <div class="hub-shell flex-grow-1 pt-4 pb-5">
+
+    <!-- =================================================================
+         MODE A: ACCOUNT HUB OVERVIEW (CLEAN EXECUTIVE HERO + CLICKABLE CARDS)
+         ================================================================= -->
+    <ng-container *ngIf="activeTab() === 'hub'">
+
+      <!-- Executive Account Hero Card -->
+      <section class="hub-hero-card mb-4">
+        <div class="hub-hero-left">
+          <div class="hub-hero-avatar-box">
+            <div class="hub-avatar hub-avatar-lg">{{ avatarInitials() }}</div>
+            <span class="hub-hero-role-pill">{{ currentUser()?.subRole || currentUser()?.role }}</span>
           </div>
 
-          <h3 class="profile-name fw-extrabold fs-4 mb-1">{{ currentUser()?.firstName }} {{ currentUser()?.lastName }}</h3>
-          <p class="profile-username text-secondary small mb-3"><i class="fas fa-at text-info me-1"></i>{{ currentUser()?.username }}</p>
-
-          <!-- System Info List -->
-          <div class="profile-quick-stats text-start border-top border-secondary pt-3 d-flex flex-column gap-2">
-            <div class="d-flex justify-content-between align-items-center">
-              <span class="text-secondary micro-text">Email Address:</span>
-              <span class="info-val-text micro-text fw-bold text-truncate" style="max-width: 170px;" [title]="currentUser()?.email">{{ currentUser()?.email }}</span>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center" *ngIf="currentUser()?.birthDate">
-              <span class="text-secondary micro-text">Date of Birth (DOB):</span>
-              <span class="info-val-text micro-text fw-bold">{{ currentUser()?.birthDate }}</span>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center">
-              <span class="text-secondary micro-text">Member Since:</span>
-              <span class="info-val-text micro-text fw-bold">{{ currentUser()?.createdAt | date:'longDate' }}</span>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center" *ngIf="currentUser()?.lastLogin">
-              <span class="text-secondary micro-text">Last Online:</span>
-              <span class="info-val-text micro-text fw-bold">{{ currentUser()?.lastLogin | date:'short' }}</span>
-            </div>
-
-            <div class="d-flex justify-content-between align-items-center">
-              <span class="text-secondary micro-text">Account Status:</span>
-              <span class="badge rounded-pill micro-text px-3 py-1 fw-bold shadow-sm" [ngClass]="currentUser()?.isActive ? 'badge-active-green' : 'badge-inactive-red'">
-                {{ currentUser()?.isActive ? 'Hoạt động' : 'Khóa' }}
+          <div class="hub-hero-identity">
+            <div class="hub-hero-eyebrow">SmartStay VIP · Cấp {{ loyaltyTier().level }}</div>
+            <h2 class="hub-hero-name">Chào {{ displayFullName() }}</h2>
+            <div class="hub-hero-chips">
+              <button type="button" class="hub-id-chip" (click)="copyUsername()" title="Nhấn để sao chép tên đăng nhập">
+                <span class="hub-at">&#64;</span>
+                <span>{{ currentUser()?.username }}</span>
+                <i class="far fa-copy"></i>
+              </button>
+              <button *ngIf="currentUser()?.userUid" type="button" class="hub-id-chip font-monospace" (click)="copyUserUid()" title="Mã User ID 10 chữ số mặc định — Nhấn để sao chép">
+                <span class="hub-at">ID</span>
+                <span>{{ currentUser()?.userUid }}</span>
+                <i class="far fa-copy"></i>
+              </button>
+              <span *ngIf="currentUser()?.email" class="hub-email-chip">
+                <i class="far fa-envelope"></i>
+                <span>{{ currentUser()?.email }}</span>
               </span>
             </div>
           </div>
+        </div>
 
-          <!-- Agent Upgrade Request Section for standard Users -->
-          <div *ngIf="currentUser()?.role === 'USER'" class="mt-4 p-3 border border-warning rounded-4 bg-dark bg-opacity-50 text-start">
-            <h6 class="fw-bold text-warning mb-2 d-flex align-items-center gap-2">
-              <i class="fas fa-rocket text-danger"></i>
-              <span>Trở Thành Creator / Agent</span>
-            </h6>
-
-            <!-- Case 1: Already APPROVED but JWT is not refreshed -->
-            <div *ngIf="upgradeStatus()?.status === 'APPROVED'; else standardUpgradeFlow" class="text-center p-2">
-              <p class="text-success small mb-3 fw-bold" style="line-height: 1.5;">
-                🎉 Yêu cầu nâng cấp Agent Creator đã được Admin phê duyệt!
-              </p>
-              <p class="text-secondary micro-text mb-3" style="line-height: 1.4;">
-                Vui lòng đăng xuất và đăng nhập lại để làm mới quyền hạn Agent của bạn.
-              </p>
-              <button type="button" class="btn btn-success btn-sm w-100 rounded-pill fw-bold" (click)="onLogout()">
-                <i class="fas fa-sign-out-alt me-1"></i> Đăng xuất ngay
-              </button>
+        <!-- Right Compact VIP + Quick Stats Summary -->
+        <div class="hub-hero-right">
+          <button type="button" class="hub-hero-vip-card" (click)="setTab('vip')" title="Mở SmartStay VIP Club">
+            <div class="hub-hero-vip-top">
+              <span class="hub-hero-vip-name">
+                <i class="fas" [ngClass]="loyaltyTier().icon"></i>
+                {{ loyaltyTier().name }}
+              </span>
+              <span class="hub-hero-vip-pill">
+                {{ loyaltyTier().discount > 0 ? ('Giảm -' + loyaltyTier().discount + '%') : ('Cấp ' + loyaltyTier().level) }}
+              </span>
             </div>
+            <div class="hub-hero-vip-pts">
+              <strong>{{ loyaltyTier().points | number }}</strong> điểm VIP
+              <span *ngIf="loyaltyTier().nextTarget > 0">· Còn {{ loyaltyTier().nextTarget | number }} lên {{ loyaltyTier().nextTierName }}</span>
+            </div>
+            <div class="progress loyalty-progress mt-2">
+              <div class="progress-bar" [style.width.%]="loyaltyTier().progress"></div>
+            </div>
+          </button>
 
-            <!-- Case 2: PENDING, REJECTED, or no request yet -->
-            <ng-template #standardUpgradeFlow>
-              <p class="text-secondary micro-text mb-3">
-                Bạn muốn đăng tải video, sáng tạo nội dung và quản lý kênh riêng? Hãy gửi phiếu đăng ký để Admin phê duyệt nâng cấp tài khoản!
-              </p>
-
-              <div *ngIf="upgradeStatus()" class="mb-3">
-                <span class="text-secondary micro-text d-block">Trạng thái phiếu nâng cấp:</span>
-                <span 
-                  class="badge rounded-pill micro-text px-3 py-1 fw-bold mt-1"
-                  [ngClass]="{
-                    'bg-warning text-dark': upgradeStatus()?.status === 'PENDING',
-                    'bg-danger text-white': upgradeStatus()?.status === 'REJECTED'
-                  }"
-                >
-                  {{ upgradeStatus()?.status }}
-                </span>
-                <small *ngIf="upgradeStatus()?.adminNote" class="text-info micro-text d-block mt-1">Phản hồi Admin: {{ upgradeStatus()?.adminNote }}</small>
-              </div>
-
-              <button type="button" class="btn btn-warning btn-sm w-100 rounded-pill fw-bold d-flex align-items-center justify-content-center gap-2" (click)="openUpgradeModal()">
-                <i class="fas fa-paper-plane"></i>
-                <span>{{ upgradeStatus() ? 'Gửi Lại Phiếu Yêu Cầu' : 'Nâng Cấp Lên AGENT' }}</span>
-              </button>
-            </ng-template>
+          <div class="hub-hero-kpis">
+            <button type="button" class="hub-hero-kpi" (click)="setTab('bookings')">
+              <span class="val">{{ totalBookingsCount() }}</span>
+              <span class="lbl">Chuyến đi</span>
+            </button>
+            <button type="button" class="hub-hero-kpi" (click)="setTab('vouchers')">
+              <span class="val">{{ visibleVouchers().length }}</span>
+              <span class="lbl">Ưu đãi</span>
+            </button>
+            <button type="button" class="hub-hero-kpi" (click)="setTab('wishlist')">
+              <span class="val">{{ wishlistService.count() }}</span>
+              <span class="lbl">Đã lưu</span>
+            </button>
+            <button type="button" class="hub-hero-kpi" (click)="setTab('notifications')">
+              <span class="val" [class.accent]="notificationService.unreadCount() > 0">{{ notificationService.unreadCount() }}</span>
+              <span class="lbl">Chưa đọc</span>
+            </button>
           </div>
+        </div>
+      </section>
 
-          <!-- Followers & Following Network Card -->
-          <div class="mt-4 p-3 followers-container-box border rounded-4 text-start">
-            <h6 class="fw-bold section-title mb-3 d-flex align-items-center gap-2">
-              <i class="fas fa-users text-danger"></i>
-              <span>Mạng lưới Theo dõi</span>
-            </h6>
+      <!-- GROUP 1: CHUYẾN ĐI & ĐẶC QUYỀN -->
+      <section class="hub-tile-group">
+        <div class="hub-tile-group-head">
+          <span class="hub-tile-group-bar"></span>
+          <h6 class="hub-tile-group-title">Chuyến đi &amp; Đặc quyền</h6>
+        </div>
 
-            <!-- Nav Tabs -->
-            <div class="d-flex gap-2 mb-3 border-bottom border-secondary pb-2">
-              <button 
-                type="button"
-                class="btn btn-sm flex-fill fw-bold rounded-pill"
-                [class.btn-danger]="activeFollowTab() === 'followers'"
-                [class.btn-outline-secondary]="activeFollowTab() !== 'followers'"
-                (click)="activeFollowTab.set('followers')"
-              >
-                <i class="fas fa-user-friends me-1"></i> Người theo dõi
-                <span class="badge bg-white text-dark ms-1 rounded-pill">{{ followersList().length }}</span>
-              </button>
+        <div class="hub-tile-grid">
+          <button type="button" class="hub-tile-card" (click)="setTab('bookings')">
+            <div class="hub-tile-top">
+              <span class="hub-tile-ico"><i class="fas fa-suitcase-rolling"></i></span>
+              <span class="hub-tile-badge" [class.accent]="activeBookingsCount() > 0">
+                {{ activeBookingsCount() > 0 ? (activeBookingsCount() + ' đang hoạt động') : (totalBookingsCount() + ' đơn') }}
+              </span>
+            </div>
+            <h5 class="hub-tile-title">Chuyến đi &amp; Đặt phòng</h5>
+            <p class="hub-tile-desc">Theo dõi lịch nhận/trả phòng, xem biên lai điện tử, viết đánh giá hoặc gửi yêu cầu hoàn tiền.</p>
+            <span class="hub-tile-foot">Quản lý đơn đặt <i class="fas fa-arrow-right"></i></span>
+          </button>
 
-              <button 
-                type="button"
-                class="btn btn-sm flex-fill fw-bold rounded-pill"
-                [class.btn-danger]="activeFollowTab() === 'following'"
-                [class.btn-outline-secondary]="activeFollowTab() !== 'following'"
-                (click)="activeFollowTab.set('following')"
-              >
-                <i class="fas fa-user-check me-1"></i> Đang theo dõi
-                <span class="badge bg-white text-dark ms-1 rounded-pill">{{ followingList().length }}</span>
+          <button type="button" class="hub-tile-card" (click)="setTab('vip')">
+            <div class="hub-tile-top">
+              <span class="hub-tile-ico"><i class="fas fa-crown"></i></span>
+              <span class="hub-tile-badge accent">Cấp {{ loyaltyTier().level }} · {{ loyaltyTier().name }}</span>
+            </div>
+            <h5 class="hub-tile-title">SmartStay VIP Club</h5>
+            <p class="hub-tile-desc">Xem lộ trình 5 cấp độ VIP, hưởng chiết khấu tự động khi đặt phòng và đổi điểm lấy voucher độc quyền.</p>
+            <span class="hub-tile-foot">Tìm hiểu tặng thưởng VIP <i class="fas fa-arrow-right"></i></span>
+          </button>
+
+          <button type="button" class="hub-tile-card" (click)="setTab('vouchers')">
+            <div class="hub-tile-top">
+              <span class="hub-tile-ico"><i class="fas fa-ticket"></i></span>
+              <span class="hub-tile-badge">{{ visibleVouchers().length }} mã khả dụng</span>
+            </div>
+            <h5 class="hub-tile-title">Kho mã ưu đãi &amp; Voucher</h5>
+            <p class="hub-tile-desc">Lưu mã khuyến mãi sàn, quản lý voucher đổi điểm cá nhân và xem tổng số tiền bạn đã tiết kiệm.</p>
+            <span class="hub-tile-foot">Mở ví voucher <i class="fas fa-arrow-right"></i></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- GROUP 2: TRẢI NGHIỆM & HỖ TRỢ -->
+      <section class="hub-tile-group">
+        <div class="hub-tile-group-head">
+          <span class="hub-tile-group-bar"></span>
+          <h6 class="hub-tile-group-title">Trải nghiệm &amp; Hỗ trợ</h6>
+        </div>
+
+        <div class="hub-tile-grid">
+          <button type="button" class="hub-tile-card" (click)="setTab('wishlist')">
+            <div class="hub-tile-top">
+              <span class="hub-tile-ico"><i class="far fa-heart"></i></span>
+              <span class="hub-tile-badge">{{ wishlistService.count() }} chỗ nghỉ</span>
+            </div>
+            <h5 class="hub-tile-title">Phòng &amp; Chỗ nghỉ đã lưu</h5>
+            <p class="hub-tile-desc">Danh sách khách sạn, homestay và villa bạn đã đánh dấu để dễ dàng so sánh và đặt nhanh.</p>
+            <span class="hub-tile-foot">Xem danh sách lưu <i class="fas fa-arrow-right"></i></span>
+          </button>
+
+          <button type="button" class="hub-tile-card" (click)="setTab('notifications')">
+            <div class="hub-tile-top">
+              <span class="hub-tile-ico"><i class="far fa-bell"></i></span>
+              <span class="hub-tile-badge" [class.accent]="notificationService.unreadCount() > 0">
+                {{ notificationService.unreadCount() > 0 ? (notificationService.unreadCount() + ' chưa đọc') : 'Đã xem hết' }}
+              </span>
+            </div>
+            <h5 class="hub-tile-title">Trung tâm Thông báo</h5>
+            <p class="hub-tile-desc">Cập nhật thời gian thực về xác nhận đặt phòng, hoàn tiền online, nâng hạng VIP và ưu đãi mới.</p>
+            <span class="hub-tile-foot">Xem thông báo <i class="fas fa-arrow-right"></i></span>
+          </button>
+
+          <button type="button" class="hub-tile-card" (click)="setTab('support')">
+            <div class="hub-tile-top">
+              <span class="hub-tile-ico"><i class="fas fa-headset"></i></span>
+              <span class="hub-tile-badge accent">Realtime 24/7</span>
+            </div>
+            <h5 class="hub-tile-title">Hỗ trợ &amp; CSKH Sàn</h5>
+            <p class="hub-tile-desc">Trao đổi trực tiếp với chuyên viên SmartStay về sự cố nhận phòng, chất lượng lưu trú hoặc hoàn tiền.</p>
+            <span class="hub-tile-foot">Mở kênh hỗ trợ <i class="fas fa-arrow-right"></i></span>
+          </button>
+        </div>
+      </section>
+
+      <!-- GROUP 3: TÀI KHOẢN & BẢO MẬT -->
+      <section class="hub-tile-group">
+        <div class="hub-tile-group-head">
+          <span class="hub-tile-group-bar"></span>
+          <h6 class="hub-tile-group-title">Tài khoản &amp; Bảo mật</h6>
+        </div>
+
+        <div class="hub-tile-grid">
+          <button type="button" class="hub-tile-card" (click)="setTab('profile')">
+            <div class="hub-tile-top">
+              <span class="hub-tile-ico"><i class="far fa-id-card"></i></span>
+              <span class="hub-tile-badge">Hồ sơ</span>
+            </div>
+            <h5 class="hub-tile-title">Thông tin cá nhân</h5>
+            <p class="hub-tile-desc">Chỉnh sửa họ tên, số điện thoại, địa chỉ liên hệ và tra cứu mã định danh User ID 10 chữ số.</p>
+            <span class="hub-tile-foot">Cập nhật hồ sơ <i class="fas fa-arrow-right"></i></span>
+          </button>
+
+          <button type="button" class="hub-tile-card" (click)="setTab('security')">
+            <div class="hub-tile-top">
+              <span class="hub-tile-ico"><i class="fas fa-shield-halved"></i></span>
+              <span class="hub-tile-badge">An toàn</span>
+            </div>
+            <h5 class="hub-tile-title">Bảo mật &amp; Đổi mật khẩu</h5>
+            <p class="hub-tile-desc">Thay đổi mật khẩu định kỳ, kiểm tra độ mạnh mật khẩu và giữ an toàn tuyệt đối cho tài khoản.</p>
+            <span class="hub-tile-foot">Thiết lập bảo mật <i class="fas fa-arrow-right"></i></span>
+          </button>
+
+          <!-- Only shown for standard USER role (hidden for AGENT / ADMIN) -->
+          <button *ngIf="currentUser()?.role === 'USER'" type="button" class="hub-tile-card hub-tile-partner" (click)="setTab('partner')">
+            <div class="hub-tile-top">
+              <span class="hub-tile-ico"><i class="far fa-handshake"></i></span>
+              <span class="hub-tile-badge accent">
+                {{ upgradeStatus()?.status === 'PENDING' ? 'Đang chờ duyệt' : (upgradeStatus()?.status === 'APPROVED' ? 'Đã phê duyệt' : 'Đối tác OTA') }}
+              </span>
+            </div>
+            <h5 class="hub-tile-title">Trở thành Chủ cơ sở</h5>
+            <p class="hub-tile-desc">Nâng cấp tài khoản để đăng bán khách sạn, homestay lên sàn SmartStay và sử dụng trọn bộ PMS.</p>
+            <span class="hub-tile-foot">Đăng ký đối tác <i class="fas fa-arrow-right"></i></span>
+          </button>
+
+          <!-- Shown for AGENT / ADMIN instead of Partner Signup -->
+          <button *ngIf="currentUser()?.role === 'AGENT' || currentUser()?.role === 'ADMIN'" type="button" class="hub-tile-card hub-tile-partner" (click)="goToPortal()">
+            <div class="hub-tile-top">
+              <span class="hub-tile-ico"><i class="fas fa-gauge-high"></i></span>
+              <span class="hub-tile-badge accent">{{ currentUser()?.role === 'ADMIN' ? 'Admin' : 'Agent' }}</span>
+            </div>
+            <h5 class="hub-tile-title">Vào {{ currentUser()?.role === 'ADMIN' ? 'Admin Portal' : 'Agent Portal' }}</h5>
+            <p class="hub-tile-desc">Chuyển nhanh sang bảng điều khiển vận hành cơ sở lưu trú, đặt phòng và doanh thu của bạn.</p>
+            <span class="hub-tile-foot">Mở cổng quản trị <i class="fas fa-arrow-right"></i></span>
+          </button>
+        </div>
+      </section>
+
+    </ng-container>
+
+    <!-- =================================================================
+         MODE B: FOCUSED DETAIL MODULE VIEW (FULL WIDTH, NO SIDEBAR)
+         ================================================================= -->
+    <ng-container *ngIf="activeTab() !== 'hub'">
+
+      <!-- Clean Inline Breadcrumb Bar -->
+      <nav class="hub-detail-bar mb-3" aria-label="Breadcrumb">
+        <div class="hub-detail-bar-left">
+          <button type="button" class="hub-breadcrumb-link" (click)="openHub()">
+            Trung tâm Tài khoản
+          </button>
+          <span class="hub-detail-sep" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+          <span class="hub-detail-current">
+            <span>{{ activeTabMeta().label }}</span>
+          </span>
+        </div>
+      </nav>
+
+      <div class="hub-detail-canvas">
+
+        <!-- =======================================================
+             TAB 0: SMARTSTAY VIP CLUB & LOYALTY REWARDS
+             ======================================================= -->
+        <div *ngIf="activeTab() === 'vip'" class="d-flex flex-column gap-4">
+          <div class="hub-card p-4" *ngIf="vipService.profile() as vp">
+            <div class="hub-section-header">
+              <div>
+                <h4 class="hub-section-title d-flex align-items-center gap-2">
+                  <span>SmartStay VIP Club & Tích Điểm Thành Viên</span>
+                  <app-module-info-badge [moduleKey]="'USER_VIP'" [theme]="isDarkMode() ? 'dark' : 'light'"></app-module-info-badge>
+                </h4>
+                <p class="hub-section-sub">Tích điểm từ mỗi chuyến đi, giảm giá tự động khi đặt phòng và đổi điểm lấy voucher độc quyền.</p>
+              </div>
+              <button type="button" class="hub-btn-outline hub-btn-sm"
+                [disabled]="isSyncingVip()" (click)="syncVipPointsFromBookings()">
+                <i class="fas" [ngClass]="isSyncingVip() ? 'fa-spinner fa-spin' : 'fa-rotate'"></i>
+                <span>Đồng bộ điểm</span>
               </button>
             </div>
 
-            <!-- Followers List -->
-            <div *ngIf="activeFollowTab() === 'followers'" class="d-flex flex-column gap-2 overflow-auto custom-scroll" style="max-height: 260px;">
-              <div *ngIf="followersList().length === 0" class="text-secondary micro-text italic text-center py-3">
-                Chưa có ai theo dõi bạn.
-              </div>
-
-              <div *ngFor="let follower of followersList()" class="d-flex align-items-center justify-content-between p-2 follower-item-box rounded-3 border">
-                <div class="d-flex align-items-center gap-2 overflow-hidden">
-                  <div class="avatar-circle-sm bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.75rem;">
-                    {{ follower.username.charAt(0).toUpperCase() }}
+            <!-- Executive Membership Hero -->
+            <div class="vip-hero-banner p-4 mb-4" [ngClass]="vp.badgeClass">
+              <div class="row align-items-center g-4">
+                <div class="col-md-7">
+                  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <span class="vip-hero-chip">
+                      <i class="fas {{ vp.icon }}"></i>
+                      HẠNG {{ vp.tierName | uppercase }}
+                    </span>
+                    <span *ngIf="vp.autoDiscountPercent > 0" class="vip-hero-chip-subtle">
+                      Giảm -{{ vp.autoDiscountPercent }}% (tối đa {{ (vp.maxDiscountPerBookingVnd || 0) | number:'1.0-0' }}đ/đơn)
+                    </span>
+                    <span *ngIf="vp.autoDiscountPercent > 0" class="vip-hero-chip-subtle">
+                      <ng-container *ngIf="(vp.monthlyVipDiscountLimit || 0) > 0">
+                        Lượt tháng này: {{ vipService.monthlyVipUsedCount() }}/{{ vp.monthlyVipDiscountLimit }} đơn
+                      </ng-container>
+                      <ng-container *ngIf="(vp.monthlyVipDiscountLimit || 0) < 0">
+                        Lượt tháng này: Không giới hạn
+                      </ng-container>
+                    </span>
                   </div>
-                  <div class="text-truncate">
-                    <div class="fw-bold follower-name-text micro-text text-truncate">{{ follower.fullName || follower.username }}</div>
-                    <span class="text-secondary micro-text">@{{ follower.username }}</span>
+
+                  <div class="vip-points-figure mb-1">
+                    {{ vp.vipPoints | number }}
+                    <span>điểm VIP khả dụng</span>
+                  </div>
+
+                  <div class="vip-hero-meta mb-3">
+                    <span>Chi tiêu hoàn tất: <strong>{{ vp.vipTotalSpent | number:'1.0-0' }}đ</strong></span>
+                    <span class="vip-dot">·</span>
+                    <span><strong>{{ vp.vipCompletedTrips }}</strong> chuyến đã trả phòng</span>
+                    <ng-container *ngIf="vp.vipExpiresAt">
+                      <span class="vip-dot">·</span>
+                      <span>Gói VIP đến {{ vp.vipExpiresAt | date:'dd/MM/yyyy' }}</span>
+                    </ng-container>
+                  </div>
+
+                  <div *ngIf="vp.nextTier as nt" class="vip-progress-wrap">
+                    <div class="d-flex justify-content-between small mb-1">
+                      <span class="opacity-90">Tiến độ cày chay lên <strong>{{ nt.name }}</strong> (-{{ nt.autoDiscountPercent }}%)</span>
+                      <strong>{{ vp.progressPercent }}%</strong>
+                    </div>
+                    <div class="progress vip-hero-progress">
+                      <div class="progress-bar" [style.width.%]="vp.progressPercent"></div>
+                    </div>
+                    <div class="vip-criteria-grid mt-2">
+                      <div class="vip-criteria-pill">
+                        <span>Chuyến hoàn tất:</span>
+                        <strong>{{ vp.vipCompletedTrips }} / {{ nt.minTrips }} chuyến</strong>
+                      </div>
+                      <div class="vip-criteria-pill">
+                        <span>Chi tiêu phòng:</span>
+                        <strong>{{ vp.vipTotalSpent | number:'1.0-0' }}đ / {{ nt.minSpentVnd | number:'1.0-0' }}đ</strong>
+                      </div>
+                    </div>
+                    <div class="vip-hero-hint mt-2">
+                      Yêu cầu đạt <strong>đồng thời cả 2 tiêu chí</strong> từ đơn đã hoàn tất lưu trú (CHECKED_OUT). Quy đổi: 1 điểm = 10.000đ.
+                    </div>
                   </div>
                 </div>
 
-                <button 
-                  type="button"
-                  class="btn btn-xs rounded-pill px-2 py-1 micro-text fw-bold"
-                  [class.btn-outline-secondary]="follower.isFollowing"
-                  [class.btn-danger]="!follower.isFollowing"
-                  (click)="toggleFollow(follower.username, !!follower.isFollowing)"
-                >
-                  {{ follower.isFollowing ? 'Bỏ theo dõi' : 'Theo dõi lại' }}
+                <div class="col-md-5">
+                  <div class="vip-perks-panel">
+                    <div class="vip-perks-title">Đặc quyền đang kích hoạt</div>
+                    <ul class="list-unstyled mb-0 d-flex flex-column gap-2 small">
+                      <li *ngFor="let perk of vp.perks" class="d-flex align-items-start gap-2">
+                        <i class="fas fa-check vip-perk-check"></i>
+                        <span>{{ perk }}</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5-Tier Booking Genius-Style Roadmap (Perks per Level) -->
+            <div class="mb-4">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div>
+                  <div class="hub-sub-heading mb-1">Đặc quyền theo từng cấp độ SmartStay VIP</div>
+                  <span class="hub-muted small">Mở khóa từng cấp bằng số chuyến hoàn tất (CHECKED_OUT) &amp; tổng chi tiêu thực tế — càng đi nhiều ưu đãi càng sâu.</span>
+                </div>
+              </div>
+
+              <div class="vip-levels-deck">
+                <div class="vip-level-card"
+                     *ngFor="let t of vp.tiers"
+                     [class.is-current]="t.code === vp.vipTier"
+                     [class.is-unlocked]="t.level < vp.level">
+                  <div class="vip-level-head">
+                    <div class="vip-level-title-row">
+                      <span class="vip-level-ico"><i class="fas {{ t.icon }}"></i></span>
+                      <div>
+                        <div class="vip-level-eyebrow">SmartStay VIP · Cấp {{ t.level }}</div>
+                        <div class="vip-level-name">{{ t.name }}</div>
+                      </div>
+                    </div>
+                    <span class="vip-level-state"
+                          [class.current]="t.code === vp.vipTier"
+                          [class.unlocked]="t.level < vp.level">
+                      <i class="fas" [ngClass]="t.code === vp.vipTier ? 'fa-circle-check' : (t.level < vp.level ? 'fa-check' : 'fa-lock')"></i>
+                      <span>{{ t.code === vp.vipTier ? 'Hạng hiện tại' : (t.level < vp.level ? 'Đã mở khóa' : 'Mở khóa') }}</span>
+                    </span>
+                  </div>
+
+                  <div class="vip-level-discount-line">
+                    <ng-container *ngIf="t.autoDiscountPercent > 0">
+                      Giảm tự động <strong>-{{ t.autoDiscountPercent }}%</strong> tiền phòng
+                      <span *ngIf="t.maxDiscountPerBookingVnd" class="vip-level-cap">(tối đa {{ (t.maxDiscountPerBookingVnd / 1000) | number:'1.0-0' }}k/đơn)</span>
+                    </ng-container>
+                    <ng-container *ngIf="t.autoDiscountPercent === 0">
+                      Tích lũy điểm thưởng sau mỗi đơn trả phòng thành công
+                    </ng-container>
+                  </div>
+
+                  <ul class="vip-level-perks" *ngIf="t.perks && t.perks.length > 0">
+                    <li *ngFor="let pk of t.perks">
+                      <i class="fas fa-check"></i>
+                      <span>{{ pk }}</span>
+                    </li>
+                  </ul>
+
+                  <div class="vip-level-req">
+                    <ng-container *ngIf="t.minTrips === 0">
+                      <i class="fas fa-user-check"></i> Mặc định ngay khi tạo tài khoản SmartStay
+                    </ng-container>
+                    <ng-container *ngIf="t.minTrips > 0">
+                      <i class="fas fa-flag-checkered"></i> Yêu cầu: ≥ {{ t.minTrips }} chuyến hoàn tất &amp; ≥ {{ (t.minSpentVnd / 1000000) | number:'1.0-1' }} triệu đồng
+                    </ng-container>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fast-Track VIP Pass Upgrades -->
+            <div class="mb-4">
+              <div class="hub-sub-heading mb-1">Nâng hạng nhanh — Mua gói VIP theo kỳ hạn</div>
+              <p class="hub-muted small mb-3">
+                Hưởng ngay toàn bộ đặc quyền giảm giá tự động &amp; ưu đãi phòng trong suốt kỳ hạn 3 / 6 / 12 tháng mà không cần chờ tích đủ chuyến đi, kèm quà chào mừng nhỏ sau khi thanh toán được duyệt.
+              </p>
+
+              <!-- Active / Recent Pass Orders -->
+              <div *ngIf="vp.passOrders && vp.passOrders.length > 0" class="hub-sub-panel mb-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <span class="small fw-bold hub-heading">Đơn mua gói VIP của bạn</span>
+                  <span class="hub-muted" style="font-size: 0.74rem;">Hiển thị tối đa 10 đơn gần nhất</span>
+                </div>
+                <div class="d-flex flex-column gap-2">
+                  <div *ngFor="let ord of vp.passOrders" class="hub-list-row flex-wrap">
+                    <div style="min-width: 0;">
+                      <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="fw-bold small font-monospace hub-accent-text">{{ ord.orderCode }}</span>
+                        <span class="fw-semibold small hub-heading">{{ ord.passName }}</span>
+                        <span class="booking-status-badge"
+                          [ngClass]="{
+                            'status-pending': ord.status === 'PENDING_PAYMENT' || ord.status === 'WAITING_APPROVAL',
+                            'status-confirmed': ord.status === 'APPROVED',
+                            'status-cancelled': ord.status === 'REJECTED' || ord.status === 'CANCELLED'
+                          }">
+                          <span class="status-dot"></span>
+                          {{ getPassOrderStatusLabel(ord.status) }}
+                        </span>
+                      </div>
+                      <div class="hub-muted mt-1" style="font-size: 0.74rem;">
+                        {{ ord.priceVnd | number:'1.0-0' }}đ · Hiệu lực {{ ord.durationMonths }} tháng (hạng {{ ord.targetTier }})<span *ngIf="ord.bonusPoints > 0"> · Quà +{{ ord.bonusPoints | number }} điểm</span> · {{ ord.createdAt | date:'dd/MM/yyyy HH:mm' }}
+                        <span *ngIf="ord.adminNote"> · Ghi chú: {{ ord.adminNote }}</span>
+                      </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                      <button *ngIf="ord.status === 'PENDING_PAYMENT'" type="button" class="hub-btn-primary hub-btn-xs"
+                        (click)="openPassOrderPaymentModal(ord)">
+                        <i class="fas fa-qrcode"></i>
+                        <span>Thanh toán QR</span>
+                      </button>
+                      <button *ngIf="ord.status === 'PENDING_PAYMENT' || ord.status === 'WAITING_APPROVAL'" type="button" class="hub-btn-danger-ghost hub-btn-xs"
+                        (click)="cancelPassOrder(ord)">
+                        <span>Hủy</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-md-4" *ngFor="let pass of vp.passes">
+                  <div class="vip-pass-card h-100 d-flex flex-column justify-content-between">
+                    <div>
+                      <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="hub-tag-indigo">{{ pass.targetTier }}</span>
+                        <span class="small hub-muted fw-semibold">{{ pass.durationMonths }} tháng</span>
+                      </div>
+                      <div class="fw-bold hub-heading mb-1">{{ pass.name }}</div>
+                      <div class="vip-pass-price mb-2">{{ pass.priceVnd | number:'1.0-0' }}đ <span class="vip-pass-period">/ {{ pass.durationMonths }} tháng</span></div>
+                      <p class="small hub-muted mb-2">{{ pass.tagline }}</p>
+                      <ul *ngIf="pass.benefits && pass.benefits.length > 0" class="vip-pass-benefits list-unstyled mb-2">
+                        <li *ngFor="let b of pass.benefits">
+                          <i class="fas fa-check"></i>
+                          <span>{{ b }}</span>
+                        </li>
+                      </ul>
+                      <div *ngIf="pass.bonusPoints > 0" class="vip-bonus-line mb-3">
+                        <i class="fas fa-gift me-1"></i>Quà chào mừng: +{{ pass.bonusPoints | number }} điểm VIP
+                      </div>
+                    </div>
+                    <button type="button" class="hub-btn-primary hub-btn-sm w-100 justify-content-center"
+                      [disabled]="busyVipPass() !== null || hasOpenPassOrder()"
+                      (click)="activateVipPass(pass)">
+                      <i class="fas" [ngClass]="busyVipPass() === pass.passCode ? 'fa-spinner fa-spin' : 'fa-qrcode'"></i>
+                      <span>{{ hasOpenPassOrder() ? 'Đang có đơn chờ xử lý' : 'Đăng ký mua gói' }}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Redeem VIP Points for Real Vouchers -->
+            <div class="mb-4">
+              <div class="hub-sub-heading mb-2">Đổi điểm VIP lấy mã giảm giá</div>
+              <div *ngIf="lastRedeemedCode() as rcode" class="hub-callout hub-callout-indigo d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <span class="small">
+                  <i class="fas fa-circle-check me-2"></i>
+                  Mã voucher VIP cá nhân mới đổi: <strong class="font-monospace">{{ rcode }}</strong> (đã tự lưu vào Kho mã ưu đãi)
+                </span>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="hub-btn-outline hub-btn-xs" (click)="setTab('vouchers')">
+                    <i class="fas fa-ticket"></i>
+                    <span>Mở kho mã</span>
+                  </button>
+                  <button type="button" class="hub-btn-primary hub-btn-xs" (click)="copyVipVoucherCode(rcode)">
+                    <i class="far fa-copy"></i>
+                    <span>Sao chép mã</span>
+                  </button>
+                </div>
+              </div>
+              <div class="row g-3">
+                <div class="col-md-4" *ngFor="let pack of vp.rewardPacks">
+                  <div class="vip-reward-card h-100 d-flex flex-column justify-content-between">
+                    <div>
+                      <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="hub-tag-indigo">-{{ pack.discountPercent }}%</span>
+                        <span class="vip-cost-chip">{{ pack.pointsCost | number }} điểm</span>
+                      </div>
+                      <div class="fw-bold small hub-heading mb-1">{{ pack.title }}</div>
+                      <div class="hub-muted" style="font-size: 0.75rem;">
+                        Đơn từ {{ pack.minBookingVnd | number:'1.0-0' }}đ · Hiệu lực 90 ngày
+                      </div>
+                    </div>
+                    <button type="button" class="hub-btn-outline hub-btn-sm w-100 justify-content-center mt-3"
+                      [disabled]="vp.vipPoints < pack.pointsCost || busyRedeemPack() !== null"
+                      (click)="redeemVipPoints(pack)">
+                      <i class="fas" [ngClass]="busyRedeemPack() === pack.packCode ? 'fa-spinner fa-spin' : 'fa-arrow-right-arrow-left'"></i>
+                      <span>{{ vp.vipPoints >= pack.pointsCost ? 'Đổi ngay' : 'Chưa đủ điểm' }}</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Point History -->
+            <div class="hub-sub-panel">
+              <div class="hub-sub-heading mb-3">Lịch sử điểm &amp; Hạng VIP</div>
+              <div *ngIf="!vp.history || vp.history.length === 0" class="small hub-muted py-4 text-center">
+                Chưa có biến động điểm VIP nào.
+              </div>
+              <div class="d-flex flex-column gap-2 hub-scroll-list">
+                <div *ngFor="let h of vp.history" class="hub-list-row">
+                  <div style="min-width: 0;">
+                    <div class="small fw-semibold hub-heading text-truncate" [title]="h.description">{{ h.description }}</div>
+                    <div class="hub-muted mt-1" style="font-size: 0.72rem;">
+                      {{ h.createdAt | date:'dd/MM/yyyy HH:mm' }} · Hạng {{ h.tierAfter }}
+                    </div>
+                  </div>
+                  <span class="fw-bold font-monospace small flex-shrink-0"
+                    [ngClass]="h.pointsDelta >= 0 ? 'hub-delta-pos' : 'hub-delta-neg'">
+                    {{ h.pointsDelta >= 0 ? '+' : '' }}{{ h.pointsDelta | number }} điểm
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =======================================================
+             TAB 1: CHUYẾN ĐI & ĐẶT PHÒNG CỦA TÔI (BOOKINGS)
+             ======================================================= -->
+        <div *ngIf="activeTab() === 'bookings'" class="hub-card p-4">
+          <div class="hub-section-header">
+            <div>
+              <h4 class="hub-section-title d-flex align-items-center gap-2">
+                <span>Chuyến đi & Đơn đặt phòng</span>
+                <app-module-info-badge [moduleKey]="'USER_BOOKINGS'" [theme]="isDarkMode() ? 'dark' : 'light'"></app-module-info-badge>
+              </h4>
+              <p class="hub-section-sub">Theo dõi lịch nhận phòng, xem hóa đơn chi tiết hoặc quản lý đơn trực tuyến.</p>
+            </div>
+            <a routerLink="/" class="hub-btn-primary hub-btn-sm text-decoration-none">
+              <i class="fas fa-plus"></i>
+              <span>Đặt phòng mới</span>
+            </a>
+          </div>
+
+          <!-- KPI Strip -->
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+              <div class="kpi-tile">
+                <div class="kpi-label">Tổng chuyến đi</div>
+                <div class="kpi-value">{{ totalBookingsCount() }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-tile">
+                <div class="kpi-label">Sắp tới / Đang ở</div>
+                <div class="kpi-value kpi-value-accent">{{ activeBookingsCount() }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-tile">
+                <div class="kpi-label">Đã hoàn thành</div>
+                <div class="kpi-value">{{ completedBookingsCount() }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-tile">
+                <div class="kpi-label">Tổng chi tiêu</div>
+                <div class="kpi-value kpi-value-money">{{ totalSpentAmount() | number }}đ</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+            <div class="d-flex flex-wrap gap-1">
+              <button *ngFor="let st of [
+                  { code: 'ALL', label: 'Tất cả' },
+                  { code: 'PENDING', label: 'Chờ duyệt' },
+                  { code: 'CONFIRMED', label: 'Đã xác nhận' },
+                  { code: 'CHECKED_IN', label: 'Đang ở' },
+                  { code: 'CHECKED_OUT', label: 'Hoàn thành' },
+                  { code: 'CANCELLED', label: 'Đã hủy' }
+                ]"
+                type="button"
+                class="filter-pill"
+                [class.active]="bookingStatusFilter() === st.code"
+                (click)="setBookingStatusFilter(st.code)">
+                {{ st.label }}
+              </button>
+            </div>
+            <div class="hub-search-box">
+              <i class="fas fa-search"></i>
+              <input type="text"
+                [ngModel]="bookingSearchQuery()"
+                (ngModelChange)="onBookingSearchChange($event)"
+                placeholder="Tìm mã #BK, phòng, khách sạn...">
+            </div>
+          </div>
+
+          <!-- Loading -->
+          <div *ngIf="isLoadingBookings()" class="text-center py-5">
+            <div class="spinner-border hub-spinner mb-2"></div>
+            <div class="hub-muted small">Đang tải lịch sử chuyến đi của bạn...</div>
+          </div>
+
+          <!-- Empty State -->
+          <div *ngIf="!isLoadingBookings() && filteredBookings().length === 0" class="hub-empty-state">
+            <div class="empty-ico"><i class="far fa-calendar-xmark"></i></div>
+            <h5 class="fw-bold hub-heading mb-1">Chưa có đơn đặt phòng nào</h5>
+            <p class="hub-muted small mb-3">Khám phá hàng nghìn khách sạn, homestay đẹp và đặt chuyến đi đầu tiên ngay.</p>
+            <a routerLink="/" class="hub-btn-primary text-decoration-none">
+              <i class="fas fa-compass"></i>
+              <span>Khám phá chỗ nghỉ</span>
+            </a>
+          </div>
+
+          <!-- Booking Cards List (6 per batch + Load More) -->
+          <div *ngIf="!isLoadingBookings() && filteredBookings().length > 0" class="d-flex flex-column gap-3">
+            <div *ngFor="let b of displayedBookings()" class="booking-item-card">
+              <div class="booking-thumb-wrap">
+                <img [src]="getBookingImage(b)" [alt]="b.roomNumber || 'Phòng'" class="booking-thumb" loading="lazy">
+                <span class="booking-code-pill">#BK-{{ b.id }}</span>
+              </div>
+
+              <div class="booking-body flex-grow-1">
+                <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+                  <div>
+                    <div class="hub-muted small fw-semibold mb-1">
+                      {{ getPropertyName(b.propertyId) }}
+                    </div>
+                    <h6 class="booking-title mb-0">
+                      {{ b.roomNumber ? 'Phòng ' + b.roomNumber : 'Phòng #' + b.roomId }}
+                      <span *ngIf="b.bookingType" class="hub-tag-neutral ms-2">
+                        {{ b.bookingType === 'MONTHLY' ? 'Thuê tháng' : 'Theo đêm' }}
+                      </span>
+                    </h6>
+                  </div>
+                  <span class="booking-status-badge" [ngClass]="getStatusMeta(b.status).cls">
+                    <span class="status-dot"></span>
+                    {{ getStatusMeta(b.status).label }}
+                  </span>
+                </div>
+
+                <div class="booking-meta-row mb-3">
+                  <span><i class="far fa-calendar-check me-1"></i>Nhận: <strong>{{ b.checkInDate | date:'dd/MM/yyyy' }}</strong></span>
+                  <span *ngIf="b.checkOutDate"><i class="far fa-calendar-minus me-1"></i>Trả: <strong>{{ b.checkOutDate | date:'dd/MM/yyyy' }}</strong></span>
+                  <span *ngIf="b.nightsCount"><i class="far fa-moon me-1"></i>{{ b.nightsCount }} đêm</span>
+                  <span *ngIf="b.voucherCode" class="hub-accent-text fw-semibold"><i class="fas fa-ticket me-1"></i>{{ b.voucherCode }}</span>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-3 border-top hub-border">
+                  <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                    <span class="hub-muted small">Tổng thanh toán</span>
+                    <span class="booking-price">{{ b.totalAmount | number }}đ</span>
+                    <span *ngIf="b.deposit && b.deposit > 0" class="hub-muted small">(Cọc: {{ b.deposit | number }}đ)</span>
+                  </div>
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <button type="button" class="hub-btn-outline hub-btn-xs" (click)="openBookingDetail(b)">
+                      <i class="fas fa-receipt"></i>
+                      <span>Chi tiết</span>
+                    </button>
+                    <button type="button"
+                            [class]="b.status === 'CANCELLED' ? 'hub-btn-outline hub-btn-xs' : 'hub-btn-ghost hub-btn-xs'"
+                            (click)="openBookingComplaint(b)"
+                            [title]="b.status === 'CANCELLED' ? 'Khiếu nại đơn bị hủy & yêu cầu hoàn tiền Online' : 'Gửi khiếu nại phòng hoặc chat trực tiếp CSKH sàn'">
+                      <i class="fas" [ngClass]="b.status === 'CANCELLED' ? 'fa-rotate-left' : 'fa-headset'"></i>
+                      <span>{{ b.status === 'CANCELLED' ? 'Khiếu nại & Hoàn tiền' : 'Khiếu nại / CSKH' }}</span>
+                    </button>
+                    <a [routerLink]="['/listings', getListingRouteId(b)]" class="hub-btn-ghost hub-btn-xs text-decoration-none">
+                      <i class="fas fa-rotate-right"></i>
+                      <span>Đặt lại</span>
+                    </a>
+                    <button *ngIf="canReviewBooking(b)" type="button" class="hub-btn-primary hub-btn-xs" (click)="openReviewModal(b)">
+                      <i class="far fa-star"></i>
+                      <span>Viết đánh giá</span>
+                    </button>
+                    <span *ngIf="hasReviewedBooking(b)" class="hub-reviewed-pill">
+                      <i class="fas fa-check"></i> Đã đánh giá
+                    </span>
+                    <button *ngIf="canCancelBooking(b)" type="button" class="hub-btn-danger-ghost hub-btn-xs" (click)="openCancelModal(b)">
+                      <i class="fas fa-xmark"></i>
+                      <span>Hủy đơn</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Load More 6 Bookings Hyperlink -->
+            <div *ngIf="remainingBookingsCount() > 0" class="hub-load-more-bar">
+              <span class="hub-load-more-meta">
+                Đang hiển thị <strong>{{ displayedBookings().length }}</strong> / {{ filteredBookings().length }} đơn đặt phòng
+              </span>
+              <button type="button" class="hub-load-more-link" (click)="loadMoreBookings()">
+                <span>Xem thêm {{ remainingBookingsCount() >= 6 ? 6 : remainingBookingsCount() }} đơn tiếp theo</span>
+                <i class="fas fa-chevron-down"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- =======================================================
+             TAB 1.5: KHO MÃ ƯU ĐÃI & VOUCHER CỦA TÔI (VOUCHERS)
+             ======================================================= -->
+        <div *ngIf="activeTab() === 'vouchers'" class="hub-card p-4">
+          <div class="hub-section-header">
+            <div>
+              <h4 class="hub-section-title d-flex align-items-center gap-2">
+                <span>Kho mã ưu đãi &amp; Voucher của tôi</span>
+                <app-module-info-badge [moduleKey]="'USER_VOUCHERS'" [theme]="isDarkMode() ? 'dark' : 'light'"></app-module-info-badge>
+              </h4>
+              <p class="hub-section-sub">Lưu trữ mã khuyến mãi, quản lý voucher đổi điểm VIP và theo dõi lịch sử ưu đãi đã áp dụng.</p>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <button type="button" class="hub-btn-ghost hub-btn-sm" [disabled]="isLoadingVouchers()" (click)="loadAllVouchers()">
+                <i class="fas" [ngClass]="isLoadingVouchers() ? 'fa-spinner fa-spin' : 'fa-rotate'"></i>
+                <span>Làm mới</span>
+              </button>
+              <button type="button" class="hub-btn-primary hub-btn-sm" (click)="setTab('vip')">
+                <i class="fas fa-crown"></i>
+                <span>Đổi điểm VIP lấy mã</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Save Voucher Code Bar -->
+          <div class="voucher-save-bar mb-4">
+            <div class="voucher-save-input-wrap">
+              <i class="fas fa-ticket"></i>
+              <input type="text"
+                [ngModel]="saveVoucherCodeInput()"
+                (ngModelChange)="saveVoucherCodeInput.set($event)"
+                (keyup.enter)="saveManualVoucherCode()"
+                placeholder="Nhập mã ưu đãi để kiểm tra và lưu vào ví (VD: SUMMER20, VIP15-...)...">
+            </div>
+            <button type="button" class="hub-btn-primary hub-btn-sm"
+              [disabled]="isValidatingVoucherCode() || !saveVoucherCodeInput().trim()"
+              (click)="saveManualVoucherCode()">
+              <span *ngIf="isValidatingVoucherCode()" class="spinner-border spinner-border-sm"></span>
+              <i *ngIf="!isValidatingVoucherCode()" class="fas fa-bookmark"></i>
+              <span>Lưu mã vào ví</span>
+            </button>
+          </div>
+
+          <!-- KPI Strip -->
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+              <div class="kpi-tile">
+                <div class="kpi-label">Mã đang khả dụng</div>
+                <div class="kpi-value">{{ visibleVouchers().length }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-tile">
+                <div class="kpi-label">Đã lưu &amp; Cá nhân</div>
+                <div class="kpi-value kpi-value-accent">{{ savedOrPersonalVouchersCount() }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-tile">
+                <div class="kpi-label">Đặc quyền VIP</div>
+                <div class="kpi-value">{{ vipVouchersCount() }}</div>
+              </div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="kpi-tile">
+                <div class="kpi-label">Đã tiết kiệm ({{ usedVoucherBookings().length }} đơn)</div>
+                <div class="kpi-value kpi-value-money">{{ totalVoucherSavings() | number:'1.0-0' }}đ</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+            <div class="d-flex flex-wrap gap-1">
+              <button type="button" class="filter-pill" [class.active]="voucherCategoryFilter() === 'ALL'" (click)="setVoucherCategory('ALL')">
+                Tất cả ({{ visibleVouchers().length }})
+              </button>
+              <button type="button" class="filter-pill" [class.active]="voucherCategoryFilter() === 'SAVED'" (click)="setVoucherCategory('SAVED')">
+                Đã lưu &amp; Cá nhân ({{ savedOrPersonalVouchersCount() }})
+              </button>
+              <button type="button" class="filter-pill" [class.active]="voucherCategoryFilter() === 'PLATFORM'" (click)="setVoucherCategory('PLATFORM')">
+                Ưu đãi sàn
+              </button>
+              <button type="button" class="filter-pill" [class.active]="voucherCategoryFilter() === 'VIP'" (click)="setVoucherCategory('VIP')">
+                Độc quyền VIP ({{ vipVouchersCount() }})
+              </button>
+              <button type="button" class="filter-pill" [class.active]="voucherCategoryFilter() === 'USED'" (click)="setVoucherCategory('USED')">
+                Đã sử dụng ({{ usedVoucherBookings().length }})
+              </button>
+            </div>
+            <div *ngIf="voucherCategoryFilter() !== 'USED'" class="hub-search-box">
+              <i class="fas fa-search"></i>
+              <input type="text"
+                [ngModel]="voucherSearchQuery()"
+                (ngModelChange)="onVoucherSearchChange($event)"
+                placeholder="Tìm mã code, tỉnh thành, khách sạn...">
+            </div>
+          </div>
+
+          <!-- Loading -->
+          <div *ngIf="isLoadingVouchers()" class="text-center py-5">
+            <div class="spinner-border hub-spinner mb-2"></div>
+            <div class="hub-muted small">Đang tải kho mã ưu đãi của bạn...</div>
+          </div>
+
+          <!-- USED VOUCHERS HISTORY -->
+          <ng-container *ngIf="!isLoadingVouchers() && voucherCategoryFilter() === 'USED'">
+            <div *ngIf="usedVoucherBookings().length === 0" class="hub-empty-state">
+              <div class="empty-ico"><i class="fas fa-receipt"></i></div>
+              <h5 class="fw-bold hub-heading mb-1">Chưa có mã ưu đãi nào đã sử dụng</h5>
+              <p class="hub-muted small mb-3">Khi bạn áp dụng mã khuyến mãi vào đơn đặt phòng, lịch sử tiết kiệm sẽ được lưu tại đây.</p>
+              <button type="button" class="hub-btn-primary" (click)="voucherCategoryFilter.set('ALL')">
+                <span>Xem mã đang khả dụng</span>
+              </button>
+            </div>
+
+            <div *ngIf="usedVoucherBookings().length > 0" class="d-flex flex-column gap-2">
+              <div *ngFor="let b of displayedUsedVouchers()" class="hub-list-row flex-wrap">
+                <div style="min-width: 0;">
+                  <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="hub-tag-indigo font-monospace">{{ b.voucherCode }}</span>
+                    <span class="fw-bold small hub-heading">#BK-{{ b.id }} · {{ getPropertyName(b.propertyId) }}</span>
+                  </div>
+                  <div class="hub-muted mt-1" style="font-size: 0.76rem;">
+                    Nhận phòng {{ b.checkInDate | date:'dd/MM/yyyy' }} · Tổng đơn {{ b.totalAmount | number:'1.0-0' }}đ
+                  </div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                  <div class="text-end">
+                    <div class="hub-muted" style="font-size: 0.7rem;">Đã giảm</div>
+                    <div class="fw-bold small hub-accent-text">-{{ (b.discountAmount || 0) | number:'1.0-0' }}đ</div>
+                  </div>
+                  <button type="button" class="hub-btn-outline hub-btn-xs" (click)="openBookingDetail(b)">
+                    Xem đơn
+                  </button>
+                </div>
+              </div>
+
+              <div *ngIf="remainingUsedVouchersCount() > 0" class="hub-load-more-bar">
+                <span class="hub-load-more-meta">
+                  Đang hiển thị <strong>{{ displayedUsedVouchers().length }}</strong> / {{ usedVoucherBookings().length }} đơn đã dùng mã
+                </span>
+                <button type="button" class="hub-load-more-link" (click)="loadMoreVouchers()">
+                  <span>Xem thêm {{ remainingUsedVouchersCount() >= 6 ? 6 : remainingUsedVouchersCount() }} mục tiếp theo</span>
+                  <i class="fas fa-chevron-down"></i>
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- AVAILABLE VOUCHER TICKETS GRID -->
+          <ng-container *ngIf="!isLoadingVouchers() && voucherCategoryFilter() !== 'USED'">
+            <div *ngIf="filteredVouchers().length === 0" class="hub-empty-state">
+              <div class="empty-ico"><i class="fas fa-ticket"></i></div>
+              <h5 class="fw-bold hub-heading mb-1">Không tìm thấy mã ưu đãi phù hợp</h5>
+              <p class="hub-muted small mb-3">
+                {{ voucherCategoryFilter() === 'SAVED'
+                    ? 'Bạn chưa lưu mã nào vào ví. Hãy nhấn biểu tượng lưu trên các ưu đãi sàn hoặc đổi điểm VIP!'
+                    : 'Thử đổi bộ lọc hoặc kiểm tra lại từ khóa tìm kiếm.' }}
+              </p>
+              <button *ngIf="voucherCategoryFilter() !== 'ALL' || voucherSearchQuery()" type="button" class="hub-btn-outline"
+                (click)="voucherCategoryFilter.set('ALL'); voucherSearchQuery.set('')">
+                <span>Xem tất cả mã khả dụng</span>
+              </button>
+            </div>
+
+            <div *ngIf="filteredVouchers().length > 0" class="row g-3">
+              <div *ngFor="let v of displayedVouchers()" class="col-md-6">
+                <div class="voucher-ticket-card h-100" [class.voucher-saved]="isVoucherSaved(v)">
+                  <div class="voucher-stub">
+                    <div class="voucher-pct">-{{ v.discountPercent }}%</div>
+                    <div class="voucher-cap" *ngIf="v.maxDiscount">Tối đa {{ (v.maxDiscount / 1000) | number:'1.0-0' }}k</div>
+                  </div>
+
+                  <div class="voucher-content flex-grow-1 d-flex flex-column justify-content-between">
+                    <div>
+                      <div class="d-flex align-items-start justify-content-between gap-2 mb-1">
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                          <span class="voucher-code-text font-monospace">{{ v.code }}</span>
+                          <span *ngIf="isPersonalVipVoucher(v)" class="hub-tag-indigo">Cá nhân VIP</span>
+                          <span *ngIf="!isPersonalVipVoucher(v) && v.targetFeature === 'VIP_LOYALTY'" class="hub-tag-indigo">Độc quyền VIP</span>
+                          <span *ngIf="v.targetFeature !== 'VIP_LOYALTY'" class="hub-tag-neutral">Ưu đãi sàn</span>
+                        </div>
+                        <button type="button" class="voucher-bookmark-btn"
+                          [class.active]="isVoucherSaved(v)"
+                          (click)="toggleSaveVoucher(v)"
+                          [title]="isVoucherSaved(v) ? 'Bỏ lưu khỏi ví' : 'Lưu vào ví ưu đãi'">
+                          <i [class]="isVoucherSaved(v) ? 'fas fa-bookmark' : 'far fa-bookmark'"></i>
+                        </button>
+                      </div>
+
+                      <div class="fw-bold small hub-heading mb-1">{{ v.campaignName || 'Ưu đãi đặt phòng SmartStay' }}</div>
+                      <p *ngIf="v.description" class="hub-muted mb-2" style="font-size: 0.75rem; line-height: 1.4;">
+                        {{ v.description }}
+                      </p>
+
+                      <div class="voucher-meta-list mb-3">
+                        <span *ngIf="v.minBookingValue && v.minBookingValue > 0">
+                          <i class="fas fa-tag me-1"></i>Đơn từ {{ v.minBookingValue | number:'1.0-0' }}đ
+                        </span>
+                        <span *ngIf="v.appliedTargetDisplay">
+                          <i class="fas fa-location-dot me-1"></i>{{ v.appliedTargetDisplay }}
+                        </span>
+                        <span *ngIf="v.validUntil">
+                          <i class="far fa-clock me-1"></i>HSD: {{ v.validUntil | date:'dd/MM/yyyy' }}
+                        </span>
+                        <span>
+                          <i class="fas fa-layer-group me-1"></i>{{ getVoucherRemainingSlots(v) }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top hub-border">
+                      <button type="button" class="hub-btn-outline hub-btn-xs" (click)="copyVipVoucherCode(v.code)">
+                        <i class="far fa-copy"></i>
+                        <span>Sao chép</span>
+                      </button>
+                      <button type="button" class="hub-btn-primary hub-btn-xs" (click)="useVoucherForBooking(v.code)">
+                        <span>Dùng đặt phòng</span>
+                        <i class="fas fa-arrow-right"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Load More 6 Vouchers Hyperlink -->
+            <div *ngIf="remainingVouchersCount() > 0" class="hub-load-more-bar">
+              <span class="hub-load-more-meta">
+                Đang hiển thị <strong>{{ displayedVouchers().length }}</strong> / {{ filteredVouchers().length }} mã ưu đãi
+              </span>
+              <button type="button" class="hub-load-more-link" (click)="loadMoreVouchers()">
+                <span>Xem thêm {{ remainingVouchersCount() >= 6 ? 6 : remainingVouchersCount() }} mã ưu đãi tiếp theo</span>
+                <i class="fas fa-chevron-down"></i>
+              </button>
+            </div>
+          </ng-container>
+        </div>
+
+        <!-- =======================================================
+             TAB 2: PHÒNG ĐÃ LƯU / YÊU THÍCH (WISHLIST)
+             ======================================================= -->
+        <div *ngIf="activeTab() === 'wishlist'" class="hub-card p-4">
+          <div class="hub-section-header">
+            <div>
+              <h4 class="hub-section-title d-flex align-items-center gap-2">
+                <span>Phòng & Chỗ nghỉ đã lưu</span>
+                <app-module-info-badge [moduleKey]="'USER_WISHLIST'" [theme]="isDarkMode() ? 'dark' : 'light'"></app-module-info-badge>
+              </h4>
+              <p class="hub-section-sub">Danh sách những nơi nghỉ dưỡng bạn đã lưu để dễ dàng so sánh và đặt lại.</p>
+            </div>
+            <button *ngIf="wishlistedListings().length > 0" type="button" class="hub-btn-danger-ghost hub-btn-sm" (click)="clearAllWishlist()">
+              <i class="far fa-trash-can"></i>
+              <span>Xóa tất cả</span>
+            </button>
+          </div>
+
+          <div *ngIf="wishlistedListings().length === 0" class="hub-empty-state">
+            <div class="empty-ico"><i class="far fa-heart"></i></div>
+            <h5 class="fw-bold hub-heading mb-1">Chưa có phòng nào được lưu</h5>
+            <p class="hub-muted small mb-3">Nhấn biểu tượng trái tim trên bất kỳ phòng nào ngoài trang chủ để lưu lại tại đây.</p>
+            <a routerLink="/" class="hub-btn-primary text-decoration-none">
+              <i class="fas fa-search"></i>
+              <span>Tìm phòng yêu thích</span>
+            </a>
+          </div>
+
+          <div *ngIf="wishlistedListings().length > 0" class="row g-3">
+            <div *ngFor="let item of wishlistedListings()" class="col-md-6">
+              <div class="wishlist-card h-100 d-flex flex-column">
+                <div class="wishlist-media">
+                  <img [src]="item.imageUrl || 'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80'" [alt]="item.title || item.roomNumber">
+                  <button type="button" class="wishlist-remove-btn" (click)="removeWishlistItem(item)" title="Bỏ lưu">
+                    <i class="fas fa-heart"></i>
+                  </button>
+                  <span *ngIf="item.discountPercent && item.discountPercent > 0" class="wishlist-discount-badge">
+                    -{{ item.discountPercent }}%
+                  </span>
+                </div>
+                <div class="p-3 d-flex flex-column flex-grow-1">
+                  <div class="hub-muted small mb-1 text-truncate">{{ item.propertyName }}</div>
+                  <h6 class="wishlist-title mb-2">{{ item.title || item.roomNumber || item.roomType }}</h6>
+                  <div class="d-flex align-items-center gap-3 hub-muted small mb-3">
+                    <span><i class="fas fa-vector-square me-1 opacity-75"></i>{{ item.areaSquareMeter || 30 }}m²</span>
+                    <span><i class="fas fa-users me-1 opacity-75"></i>{{ item.maxOccupants || 2 }} khách</span>
+                    <span class="hub-heading fw-semibold"><i class="fas fa-star me-1 hub-star-ico"></i>{{ item.rating || 4.9 }}</span>
+                  </div>
+                  <div class="mt-auto d-flex align-items-center justify-content-between pt-3 border-top hub-border">
+                    <div>
+                      <span class="wishlist-price">{{ (item.finalOnlinePrice || item.otaPrice || 0) | number }}đ</span>
+                      <span class="hub-muted small"> / đêm</span>
+                    </div>
+                    <a [routerLink]="['/listings', item.id]" class="hub-btn-primary hub-btn-xs text-decoration-none">
+                      <span>Đặt ngay</span>
+                      <i class="fas fa-arrow-right"></i>
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =======================================================
+             TAB 3: TRUNG TÂM THÔNG BÁO (MODERN NOTIFICATION INBOX)
+             ======================================================= -->
+        <div *ngIf="activeTab() === 'notifications'" class="d-flex flex-column gap-3">
+
+          <!-- Header & Live Summary Card -->
+          <div class="hub-card p-4">
+            <div class="ntf-head-row">
+              <div>
+                <h4 class="hub-section-title d-flex align-items-center gap-2 mb-1">
+                  <span>Trung tâm Thông báo</span>
+                  <app-module-info-badge [moduleKey]="'USER_NOTIFICATIONS'" [theme]="isDarkMode() ? 'dark' : 'light'"></app-module-info-badge>
+                </h4>
+                <p class="hub-section-sub mb-0">
+                  Theo dõi cập nhật thời gian thực về đơn đặt phòng, hoàn tiền online, hạng VIP và thông báo tài khoản.
+                </p>
+              </div>
+
+              <div class="ntf-head-actions">
+                <span class="ntf-live-pill">
+                  <span class="ntf-live-dot"></span>
+                  <span>Realtime</span>
+                </span>
+                <button type="button" class="hub-btn-ghost hub-btn-sm" (click)="refreshNotifications()">
+                  <i class="fas fa-rotate" [class.fa-spin]="isRefreshingNotifs()"></i>
+                  <span>Làm mới</span>
+                </button>
+                <button *ngIf="notificationService.unreadCount() > 0" type="button" class="hub-btn-primary hub-btn-sm" (click)="markAllNotifsRead()">
+                  <i class="fas fa-check-double"></i>
+                  <span>Đánh dấu đã đọc hết</span>
                 </button>
               </div>
             </div>
 
-            <!-- Following List -->
-            <div *ngIf="activeFollowTab() === 'following'" class="d-flex flex-column gap-2 overflow-auto custom-scroll" style="max-height: 260px;">
-              <div *ngIf="followingList().length === 0" class="text-secondary micro-text italic text-center py-3">
-                Bạn chưa theo dõi kênh/người dùng nào.
+            <!-- 3 Clean KPI Tiles -->
+            <div class="ntf-kpi-strip">
+              <div class="ntf-kpi-tile">
+                <span class="ntf-kpi-ico"><i class="far fa-bell"></i></span>
+                <div>
+                  <div class="ntf-kpi-lbl">Tổng thông báo</div>
+                  <div class="ntf-kpi-val">{{ notificationService.notifications().length }}</div>
+                </div>
               </div>
+              <div class="ntf-kpi-tile" [class.is-highlight]="notificationService.unreadCount() > 0">
+                <span class="ntf-kpi-ico"><i class="fas fa-envelope-open-text"></i></span>
+                <div>
+                  <div class="ntf-kpi-lbl">Chưa đọc</div>
+                  <div class="ntf-kpi-val accent">{{ notificationService.unreadCount() }}</div>
+                </div>
+              </div>
+              <div class="ntf-kpi-tile">
+                <span class="ntf-kpi-ico"><i class="fas fa-circle-check"></i></span>
+                <div>
+                  <div class="ntf-kpi-lbl">Đã xem</div>
+                  <div class="ntf-kpi-val">{{ readNotificationsCount() }}</div>
+                </div>
+              </div>
+            </div>
+          </div>
 
-              <div *ngFor="let target of followingList()" class="d-flex align-items-center justify-content-between p-2 follower-item-box rounded-3 border">
-                <div class="d-flex align-items-center gap-2 overflow-hidden">
-                  <div class="avatar-circle-sm bg-success text-white rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 30px; height: 30px; font-size: 0.75rem;">
-                    {{ target.username.charAt(0).toUpperCase() }}
-                  </div>
-                  <div class="text-truncate">
-                    <div class="fw-bold follower-name-text micro-text text-truncate">{{ target.fullName || target.username }}</div>
-                    <span class="text-secondary micro-text">@{{ target.username }}</span>
-                  </div>
+          <!-- Inbox Filter Toolbar & Feed Card -->
+          <div class="hub-card p-4">
+            <div class="ntf-toolbar">
+              <div class="ntf-toolbar-left">
+                <!-- Segmented Status Switch -->
+                <div class="ntf-seg">
+                  <button type="button" class="ntf-seg-btn" [class.active]="notifFilter() === 'ALL'" (click)="setNotifFilter('ALL')">
+                    Tất cả
+                  </button>
+                  <button type="button" class="ntf-seg-btn" [class.active]="notifFilter() === 'UNREAD'" (click)="setNotifFilter('UNREAD')">
+                    Chưa đọc
+                    <span *ngIf="notificationService.unreadCount() > 0" class="ntf-seg-badge">{{ notificationService.unreadCount() }}</span>
+                  </button>
                 </div>
 
-                <button 
-                  type="button"
-                  class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 micro-text fw-bold"
-                  (click)="toggleFollow(target.username, true)"
-                >
-                  Bỏ theo dõi
+                <!-- Category Filter Pills -->
+                <div class="ntf-cat-pills">
+                  <button type="button" class="filter-pill" [class.active]="notifCategory() === 'ALL'" (click)="setNotifCategory('ALL')">
+                    Mọi mục
+                  </button>
+                  <button type="button" class="filter-pill" [class.active]="notifCategory() === 'BOOKING'" (click)="setNotifCategory('BOOKING')">
+                    Đặt phòng
+                  </button>
+                  <button type="button" class="filter-pill" [class.active]="notifCategory() === 'VIP_PROMO'" (click)="setNotifCategory('VIP_PROMO')">
+                    VIP &amp; Ưu đãi
+                  </button>
+                  <button type="button" class="filter-pill" [class.active]="notifCategory() === 'SUPPORT'" (click)="setNotifCategory('SUPPORT')">
+                    CSKH &amp; Hoàn tiền
+                  </button>
+                  <button type="button" class="filter-pill" [class.active]="notifCategory() === 'SYSTEM'" (click)="setNotifCategory('SYSTEM')">
+                    Hệ thống
+                  </button>
+                </div>
+              </div>
+
+              <!-- Search Input -->
+              <div class="hub-search-box ntf-search-box">
+                <i class="fas fa-magnifying-glass"></i>
+                <input
+                  type="text"
+                  [ngModel]="notifSearch()"
+                  (ngModelChange)="onNotifSearchChange($event)"
+                  placeholder="Tìm kiếm thông báo...">
+              </div>
+            </div>
+
+            <!-- Clean Empty State -->
+            <div *ngIf="filteredNotifications().length === 0" class="ntf-empty">
+              <div class="ntf-empty-ico">
+                <i class="far" [ngClass]="notifFilter() === 'UNREAD' ? 'fa-circle-check' : 'fa-bell-slash'"></i>
+              </div>
+              <h5 class="ntf-empty-title">
+                {{ notifFilter() === 'UNREAD' ? 'Bạn đã đọc hết mọi thông báo!' : 'Không có thông báo phù hợp' }}
+              </h5>
+              <p class="ntf-empty-sub">
+                {{ notifFilter() === 'UNREAD'
+                    ? 'Tất cả cập nhật về đặt phòng, ưu đãi VIP và CSKH của bạn đều đã được cập nhật.'
+                    : 'Mọi thông báo mới nhất về chuyến đi và tài khoản của bạn sẽ hiển thị ngay tại đây.' }}
+              </p>
+              <button *ngIf="notifFilter() !== 'ALL' || notifCategory() !== 'ALL' || notifSearch()"
+                      type="button" class="hub-btn-outline hub-btn-sm mt-3"
+                      (click)="notifFilter.set('ALL'); notifCategory.set('ALL'); notifSearch.set('')">
+                <i class="fas fa-rotate-left"></i>
+                <span>Xem tất cả thông báo</span>
+              </button>
+            </div>
+
+            <!-- Modern Notification Feed Cards (10 per batch + Load More) -->
+            <div *ngIf="filteredNotifications().length > 0" class="ntf-feed">
+              <div *ngFor="let n of displayedNotifications()"
+                   class="ntf-card"
+                   [class.is-unread]="!n.read"
+                   (click)="onNotificationClick(n)">
+
+                <div class="ntf-card-ico">
+                  <i [class]="n.icon || ('fas ' + getNotifCategory(n).icon)"></i>
+                </div>
+
+                <div class="ntf-card-body">
+                  <div class="ntf-card-top">
+                    <div class="ntf-card-title-row">
+                      <span *ngIf="!n.read" class="ntf-dot"></span>
+                      <span class="ntf-card-title">{{ n.title }}</span>
+                      <span *ngIf="!n.read" class="ntf-new-pill">Mới</span>
+                    </div>
+                    <span class="ntf-time">
+                      <i class="far fa-clock"></i>
+                      {{ n.time }}
+                    </span>
+                  </div>
+
+                  <p class="ntf-card-msg">{{ n.message }}</p>
+
+                  <div class="ntf-card-foot">
+                    <span class="ntf-cat-chip">
+                      <i class="fas" [ngClass]="getNotifCategory(n).icon"></i>
+                      <span>{{ getNotifCategory(n).label }}</span>
+                    </span>
+
+                    <div class="ntf-card-actions">
+                      <span *ngIf="n.targetUrl" class="ntf-open-hint">
+                        Xem chi tiết <i class="fas fa-arrow-right"></i>
+                      </span>
+                      <button *ngIf="!n.read" type="button" class="ntf-action-btn"
+                              (click)="markSingleNotifRead(n, $event)"
+                              title="Đánh dấu đã đọc">
+                        <i class="fas fa-check"></i>
+                        <span class="d-none d-sm-inline">Đã đọc</span>
+                      </button>
+                      <button type="button" class="ntf-action-btn danger"
+                              (click)="deleteNotification(n, $event)"
+                              title="Xóa thông báo">
+                        <i class="far fa-trash-can"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Load More 10 Notifications Hyperlink -->
+              <div *ngIf="remainingNotificationsCount() > 0" class="hub-load-more-bar">
+                <span class="hub-load-more-meta">
+                  Đang hiển thị <strong>{{ displayedNotifications().length }}</strong> / {{ filteredNotifications().length }} thông báo
+                </span>
+                <button type="button" class="hub-load-more-link" (click)="loadMoreNotifications()">
+                  <span>Xem thêm {{ remainingNotificationsCount() >= 10 ? 10 : remainingNotificationsCount() }} thông báo tiếp theo</span>
+                  <i class="fas fa-chevron-down"></i>
                 </button>
               </div>
             </div>
           </div>
 
         </div>
-      </div>
 
-      <!-- Right Column: Profile Edit Form -->
-      <div class="col-lg-8">
-        <div class="profile-main-card border p-4 rounded-4 shadow-lg">
-          <h4 class="fw-extrabold section-title mb-1 d-flex align-items-center gap-2">
-            <i class="fas fa-user-cog text-danger"></i>
-            <span>Cập Nhật Thông Tin Cá Nhân</span>
-          </h4>
-          <p class="text-secondary small mb-4">Quản lý họ tên và thông tin liên hệ tài khoản của bạn.</p>
+        <!-- =======================================================
+             TAB 4: HỒ SƠ CÁ NHÂN & THÔNG TIN LƯU TRÚ (MODERN PROFILE)
+             ======================================================= -->
+        <div *ngIf="activeTab() === 'profile'" class="d-flex flex-column gap-3">
 
-          <!-- Alert Messages -->
-          <div *ngIf="successMessage()" class="alert alert-success bg-success bg-opacity-20 text-success border-success rounded-3 small mb-3">
-            <i class="fas fa-check-circle me-2"></i>{{ successMessage() }}
-          </div>
-          <div *ngIf="errorMessage()" class="alert alert-danger bg-danger bg-opacity-20 text-danger border-danger rounded-3 small mb-3">
-            <i class="fas fa-exclamation-circle me-2"></i>{{ errorMessage() }}
-          </div>
-
-          <form [formGroup]="profileForm" (ngSubmit)="onSubmit()">
-            <div class="row g-3 mb-3">
-              <div class="col-md-6">
-                <label class="form-label form-label-custom small fw-bold">First Name (Tên)</label>
-                <input type="text" formControlName="firstName" class="form-control rounded-3" placeholder="Nhập tên..." />
+          <!-- 1. Executive Identity & Account Credentials Card -->
+          <section class="hub-card p-4">
+            <div class="prf-top-head">
+              <div class="prf-identity-left">
+                <div class="prf-avatar-ring">
+                  <div class="hub-avatar prf-avatar">{{ avatarInitials() }}</div>
+                </div>
+                <div class="min-w-0">
+                  <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                    <h4 class="hub-section-title mb-0">{{ displayFullName() }}</h4>
+                    <app-module-info-badge [moduleKey]="'USER_PROFILE'" [theme]="isDarkMode() ? 'dark' : 'light'"></app-module-info-badge>
+                  </div>
+                  <div class="prf-meta-pills">
+                    <span class="hub-tag-indigo">{{ currentUser()?.subRole || currentUser()?.role }}</span>
+                    <span class="prf-vip-pill">
+                      <i class="fas" [ngClass]="loyaltyTier().icon"></i>
+                      {{ loyaltyTier().name }}
+                    </span>
+                    <span class="prf-verified-pill">
+                      <i class="fas fa-circle-check"></i> Tài khoản xác thực
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <div class="col-md-6">
-                <label class="form-label form-label-custom small fw-bold">Last Name (Họ)</label>
-                <input type="text" formControlName="lastName" class="form-control rounded-3" placeholder="Nhập họ..." />
+              <!-- Profile Completion Gauge -->
+              <div class="prf-progress-box">
+                <div class="prf-progress-head">
+                  <span>Mức độ hoàn thiện hồ sơ</span>
+                  <strong>{{ getProfileCompletionPercent() }}%</strong>
+                </div>
+                <div class="prf-progress-track">
+                  <div class="prf-progress-fill" [style.width.%]="getProfileCompletionPercent()"></div>
+                </div>
+                <div class="prf-progress-hint">Hồ sơ đầy đủ giúp tự động điền thông tin nhận phòng chỉ trong 1 chạm.</div>
               </div>
             </div>
 
-            <div class="mb-3">
-              <label class="form-label form-label-custom small fw-bold">Username (Tên tài khoản cố định)</label>
-              <div class="input-group">
-                <span class="input-group-text readonly-addon">@</span>
-                <input type="text" [value]="currentUser()?.username" class="form-control form-control-readonly rounded-end" readonly />
+            <!-- 3 Clean Immutable System Identity Tiles -->
+            <div class="prf-readonly-grid">
+              <div class="prf-id-tile">
+                <div class="prf-id-ico"><i class="fas fa-fingerprint"></i></div>
+                <div class="min-w-0 flex-grow-1">
+                  <div class="prf-id-lbl">Mã User ID · Bất biến</div>
+                  <div class="prf-id-val font-monospace">{{ currentUser()?.userUid || '—' }}</div>
+                </div>
+                <button *ngIf="currentUser()?.userUid" type="button" class="prf-copy-btn" (click)="copyUserUid()" title="Sao chép mã User ID">
+                  <i class="far fa-copy"></i>
+                </button>
+              </div>
+
+              <div class="prf-id-tile">
+                <div class="prf-id-ico"><i class="fas fa-at"></i></div>
+                <div class="min-w-0 flex-grow-1">
+                  <div class="prf-id-lbl">Tên tài khoản</div>
+                  <div class="prf-id-val">&#64;{{ currentUser()?.username }}</div>
+                </div>
+                <button type="button" class="prf-copy-btn" (click)="copyUsername()" title="Sao chép tên tài khoản">
+                  <i class="far fa-copy"></i>
+                </button>
+              </div>
+
+              <div class="prf-id-tile">
+                <div class="prf-id-ico"><i class="far fa-envelope"></i></div>
+                <div class="min-w-0 flex-grow-1">
+                  <div class="prf-id-lbl">Email đăng nhập</div>
+                  <div class="prf-id-val text-truncate" [title]="currentUser()?.email || ''">{{ currentUser()?.email || '—' }}</div>
+                </div>
+                <span class="prf-lock-ico" title="Không thể thay đổi trực tiếp"><i class="fas fa-lock"></i></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Structured 2-Section Editable Form Card -->
+          <form [formGroup]="profileForm" (ngSubmit)="onSubmitProfile()" class="hub-card p-4">
+
+            <!-- Section A: Basic Info & Contact -->
+            <div class="prf-form-section">
+              <div class="prf-form-aside">
+                <div class="prf-sec-ico"><i class="far fa-user"></i></div>
+                <div>
+                  <h6 class="prf-sec-title">Thông tin cá nhân</h6>
+                  <p class="prf-sec-desc">Tên hiển thị, số điện thoại liên lạc và ngày sinh của bạn trên hệ thống SmartStay.</p>
+                </div>
+              </div>
+
+              <div class="prf-form-fields">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label hub-label">Họ (Last Name) <span class="hub-required">*</span></label>
+                    <div class="prf-input-wrap">
+                      <i class="far fa-user prf-input-ico"></i>
+                      <input type="text" formControlName="lastName" class="form-control hub-input prf-input" placeholder="VD: Nguyễn Văn">
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label hub-label">Tên (First Name) <span class="hub-required">*</span></label>
+                    <div class="prf-input-wrap">
+                      <i class="far fa-id-badge prf-input-ico"></i>
+                      <input type="text" formControlName="firstName" class="form-control hub-input prf-input" placeholder="VD: Minh">
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label hub-label">Số điện thoại</label>
+                    <div class="prf-input-wrap">
+                      <i class="fas fa-phone prf-input-ico"></i>
+                      <input type="tel" formControlName="phoneNumber" class="form-control hub-input prf-input" placeholder="09xx xxx xxx">
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label hub-label">Ngày sinh</label>
+                    <div class="prf-input-wrap">
+                      <i class="far fa-calendar prf-input-ico"></i>
+                      <input type="date" formControlName="birthDate" class="form-control hub-input prf-input">
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div class="mb-3">
-              <label class="form-label form-label-custom small fw-bold">Email Address (Địa chỉ email đăng nhập)</label>
-              <input type="email" [value]="currentUser()?.email" class="form-control form-control-readonly rounded-3" readonly />
-            </div>
-
-            <div class="mb-4">
-              <label class="form-label form-label-custom small fw-bold">Ngày sinh (DOB)</label>
-              <div class="input-group">
-                <span class="input-group-text readonly-addon date-picker-icon-box"><i class="fas fa-birthday-cake text-danger"></i></span>
-                <input 
-                  type="date" 
-                  formControlName="birthDate" 
-                  class="form-control form-control-premium rounded-end" 
-                  placeholder="Chọn ngày sinh..."
-                />
+            <!-- Section B: Stay & Check-in Details -->
+            <div class="prf-form-section">
+              <div class="prf-form-aside">
+                <div class="prf-sec-ico"><i class="far fa-id-card"></i></div>
+                <div>
+                  <h6 class="prf-sec-title">Thông tin lưu trú &amp; Check-in</h6>
+                  <p class="prf-sec-desc">Được sử dụng để tự động điền nhanh khi đặt phòng và hỗ trợ khai báo lưu trú tại lễ tân.</p>
+                </div>
               </div>
-              <small class="text-secondary mt-1 d-block">Ngày sinh thực giúp hiển thị nội dung cá nhân hóa tốt hơn.</small>
+
+              <div class="prf-form-fields">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label hub-label">Số CCCD / Hộ chiếu</label>
+                    <div class="prf-input-wrap">
+                      <i class="fas fa-address-card prf-input-ico"></i>
+                      <input type="text" formControlName="identityCard" class="form-control hub-input prf-input font-monospace" placeholder="12 số CCCD hoặc số Hộ chiếu">
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                      <label class="form-label hub-label mb-0">Địa chỉ liên hệ</label>
+                      <button type="button" class="prf-picker-pill" [class.active]="showAddressPicker()"
+                              (click)="showAddressPicker.set(!showAddressPicker())">
+                        <i class="fas fa-map-pin"></i>
+                        <span>{{ showAddressPicker() ? 'Ẩn chọn nhanh' : 'Chọn địa chỉ VN' }}</span>
+                      </button>
+                    </div>
+                    <div class="prf-input-wrap">
+                      <i class="fas fa-location-dot prf-input-ico"></i>
+                      <input type="text" formControlName="address" class="form-control hub-input prf-input" placeholder="Số nhà, Xã/Phường, Tỉnh/Thành phố...">
+                    </div>
+                  </div>
+
+                  <div class="col-12" *ngIf="showAddressPicker()">
+                    <div class="prf-picker-drawer">
+                      <app-location-picker (locationChange)="onLocationSelected($event)"></app-location-picker>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div class="d-flex justify-content-end">
-              <button type="submit" [disabled]="isLoading() || profileForm.invalid" class="btn btn-danger px-4 py-2 rounded-pill fw-bold d-flex align-items-center gap-2 shadow">
-                <i class="fas fa-save"></i>
-                <span>{{ isLoading() ? 'Đang lưu...' : 'Lưu thay đổi' }}</span>
-              </button>
+            <!-- Clean Action Footer -->
+            <div class="prf-form-footer">
+              <div class="prf-footer-left">
+                <span class="prf-sec-note">
+                  <i class="fas fa-shield-halved"></i>
+                  <span>Dữ liệu được mã hóa &amp; bảo mật tuyệt đối.</span>
+                </span>
+                <button type="button" class="hub-text-action" (click)="setTab('security')">
+                  Đổi mật khẩu &amp; Bảo mật →
+                </button>
+              </div>
+
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="hub-btn-ghost hub-btn-sm" [disabled]="isLoading() || profileForm.pristine" (click)="resetProfileForm()">
+                  <span>Khôi phục</span>
+                </button>
+                <button type="submit" [disabled]="isLoading() || profileForm.invalid" class="hub-btn-primary">
+                  <i class="fas" [ngClass]="isLoading() ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+                  <span>{{ isLoading() ? 'Đang lưu...' : 'Lưu thay đổi' }}</span>
+                </button>
+              </div>
             </div>
           </form>
+
+        </div>
+
+        <!-- =======================================================
+             TAB SUPPORT: TRUNG TÂM CHĂM SÓC KHÁCH HÀNG SÀN (CSKH)
+             ======================================================= -->
+        <div *ngIf="activeTab() === 'support'" class="d-flex flex-column gap-3">
+          <div class="hub-card p-3 p-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div>
+              <h4 class="hub-section-title d-flex align-items-center gap-2 mb-1">
+                <span>Trung tâm Hỗ trợ &amp; CSKH Sàn 24/7</span>
+                <app-module-info-badge [moduleKey]="'USER_SUPPORT'" [theme]="isDarkMode() ? 'dark' : 'light'"></app-module-info-badge>
+              </h4>
+              <p class="hub-section-sub mb-0">
+                Trao đổi trực tiếp theo thời gian thực với chuyên viên SmartStay về đơn đặt phòng, chất lượng lưu trú hoặc yêu cầu hoàn tiền 100% Online.
+              </p>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <span class="hub-tag-indigo">
+                <i class="fas fa-phone-volume me-1"></i>Hotline 1900 6868
+              </span>
+              <a routerLink="/support" class="hub-btn-outline hub-btn-sm text-decoration-none">
+                <i class="fas fa-up-right-from-square"></i>
+                <span>Mở toàn màn hình</span>
+              </a>
+            </div>
+          </div>
+
+          <app-user-support-center></app-user-support-center>
+        </div>
+
+        <!-- =======================================================
+             TAB 5: BẢO MẬT & CÀI ĐẶT TÀI KHOẢN (MODERN SECURITY CENTER)
+             ======================================================= -->
+        <div *ngIf="activeTab() === 'security'" class="d-flex flex-column gap-3">
+
+          <!-- 1. Security Posture Hero Card -->
+          <section class="hub-card p-4">
+            <div class="sec-hero-row">
+              <div class="sec-hero-left">
+                <div class="sec-shield-box">
+                  <i class="fas fa-shield-halved"></i>
+                </div>
+                <div>
+                  <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                    <h4 class="hub-section-title mb-0">Trung tâm Bảo mật &amp; An toàn Tài khoản</h4>
+                    <app-module-info-badge [moduleKey]="'USER_SECURITY'" [theme]="isDarkMode() ? 'dark' : 'light'"></app-module-info-badge>
+                  </div>
+                  <p class="hub-section-sub mb-0">
+                    Quản lý mật khẩu, mã PIN bảo vệ, cảnh báo đăng nhập, phiên thiết bị và quyền kiểm soát dữ liệu cá nhân.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Live Security Score Meter -->
+              <div class="sec-score-box">
+                <div class="sec-score-top">
+                  <span class="sec-score-lbl">Điểm bảo mật</span>
+                  <span class="sec-score-badge" [ngClass]="'tone-' + securityScore().tone">
+                    {{ securityScore().score }}/100 · {{ securityScore().label }}
+                  </span>
+                </div>
+                <div class="prf-progress-track mb-2">
+                  <div class="prf-progress-fill" [style.width.%]="securityScore().score"></div>
+                </div>
+                <a routerLink="/info/security-center" class="hub-text-action d-inline-flex align-items-center gap-1">
+                  <span>Xem hướng dẫn phòng chống lừa đảo</span>
+                  <i class="fas fa-arrow-right" style="font-size: 0.68rem;"></i>
+                </a>
+              </div>
+            </div>
+
+            <!-- 4 Quick Security Status Pills -->
+            <div class="sec-checks-grid">
+              <div class="sec-check-tile is-ok">
+                <i class="fas fa-circle-check"></i>
+                <span>Email &amp; Mã User ID 10 số đã định danh</span>
+              </div>
+              <div class="sec-check-tile" [class.is-ok]="securityPrefs().loginAlerts">
+                <i class="fas" [ngClass]="securityPrefs().loginAlerts ? 'fa-circle-check' : 'fa-circle-info'"></i>
+                <span>Cảnh báo đăng nhập mới: {{ securityPrefs().loginAlerts ? 'Đang bật' : 'Đang tắt' }}</span>
+              </div>
+              <div class="sec-check-tile" [class.is-ok]="securityPrefs().pinEnabled">
+                <i class="fas" [ngClass]="securityPrefs().pinEnabled ? 'fa-circle-check' : 'fa-lock'"></i>
+                <span>Mã PIN bảo mật 6 số: {{ securityPrefs().pinEnabled ? 'Đã kích hoạt' : 'Chưa thiết lập' }}</span>
+              </div>
+              <div class="sec-check-tile is-ok">
+                <i class="fas fa-qrcode"></i>
+                <span>Thanh toán 100% Online bảo vệ hoàn tiền</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Change Password + Strong Password Generator -->
+          <section class="hub-card p-4">
+            <div class="prf-form-section pt-0 pb-0 border-0">
+              <div class="prf-form-aside">
+                <div class="prf-sec-ico"><i class="fas fa-key"></i></div>
+                <div>
+                  <h6 class="prf-sec-title">Đổi mật khẩu đăng nhập</h6>
+                  <p class="prf-sec-desc">Nên đặt mật khẩu mạnh từ 8 ký tự trở lên kết hợp chữ hoa, chữ thường và số, thay đổi định kỳ mỗi 3–6 tháng.</p>
+                  <button type="button" class="prf-picker-pill mt-3" (click)="generateStrongPassword()">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    <span>Gợi ý mật khẩu mạnh</span>
+                  </button>
+                </div>
+              </div>
+
+              <form [formGroup]="passwordForm" (ngSubmit)="onSubmitChangePassword()" class="prf-form-fields">
+                <div class="mb-3">
+                  <label class="form-label hub-label">Mật khẩu hiện tại</label>
+                  <div class="sec-pass-wrap">
+                    <i class="fas fa-lock prf-input-ico"></i>
+                    <input [type]="showCurrentPass() ? 'text' : 'password'" formControlName="currentPassword"
+                           class="form-control hub-input prf-input sec-pass-input" placeholder="Nhập mật khẩu hiện tại...">
+                    <button type="button" class="sec-eye-btn" (click)="showCurrentPass.set(!showCurrentPass())" title="Hiện/ẩn mật khẩu">
+                      <i class="far" [ngClass]="showCurrentPass() ? 'fa-eye-slash' : 'fa-eye'"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                  <div class="col-md-6">
+                    <label class="form-label hub-label">Mật khẩu mới</label>
+                    <div class="sec-pass-wrap">
+                      <i class="fas fa-key prf-input-ico"></i>
+                      <input [type]="showNewPass() ? 'text' : 'password'" formControlName="newPassword"
+                             class="form-control hub-input prf-input sec-pass-input" placeholder="Ít nhất 8 ký tự...">
+                      <button type="button" class="sec-eye-btn" (click)="showNewPass.set(!showNewPass())" title="Hiện/ẩn mật khẩu mới">
+                        <i class="far" [ngClass]="showNewPass() ? 'fa-eye-slash' : 'fa-eye'"></i>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label hub-label">Xác nhận mật khẩu mới</label>
+                    <div class="sec-pass-wrap">
+                      <i class="fas fa-check-double prf-input-ico"></i>
+                      <input [type]="showNewPass() ? 'text' : 'password'" formControlName="confirmPassword"
+                             class="form-control hub-input prf-input" placeholder="Nhập lại mật khẩu mới...">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Interactive Password Strength & Rules -->
+                <div class="sec-pwd-rules mb-3">
+                  <span class="sec-rule-chip" [class.met]="getPasswordRules().minLen">
+                    <i class="fas" [ngClass]="getPasswordRules().minLen ? 'fa-check' : 'fa-circle'"></i> ≥ 8 ký tự
+                  </span>
+                  <span class="sec-rule-chip" [class.met]="getPasswordRules().upperLower">
+                    <i class="fas" [ngClass]="getPasswordRules().upperLower ? 'fa-check' : 'fa-circle'"></i> Chữ hoa &amp; thường
+                  </span>
+                  <span class="sec-rule-chip" [class.met]="getPasswordRules().hasNum">
+                    <i class="fas" [ngClass]="getPasswordRules().hasNum ? 'fa-check' : 'fa-circle'"></i> Có chữ số
+                  </span>
+                  <span class="sec-rule-chip" [class.met]="getPasswordRules().matches">
+                    <i class="fas" [ngClass]="getPasswordRules().matches ? 'fa-check' : 'fa-circle'"></i> Khớp xác nhận
+                  </span>
+                </div>
+
+                <div class="d-flex justify-content-end">
+                  <button type="submit" [disabled]="isChangingPassword() || passwordForm.invalid" class="hub-btn-primary">
+                    <i class="fas" [ngClass]="isChangingPassword() ? 'fa-spinner fa-spin' : 'fa-lock'"></i>
+                    <span>{{ isChangingPassword() ? 'Đang cập nhật...' : 'Cập nhật mật khẩu' }}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <!-- 3. Advanced Protection Controls (PIN, Login Alerts, Auto-Lock, Privacy Mask) -->
+          <section class="hub-card p-4">
+            <div class="sec-card-head">
+              <div>
+                <h5 class="prf-sec-title mb-1">Lớp bảo vệ nâng cao &amp; Quyền riêng tư</h5>
+                <p class="prf-sec-desc">Tăng cường an toàn cho tài khoản với mã PIN 6 số, cảnh báo đăng nhập và giới hạn thời gian phiên.</p>
+              </div>
+            </div>
+
+            <div class="sec-rows">
+              <!-- Row 1: 6-digit Security PIN -->
+              <div class="sec-row">
+                <div class="sec-row-left">
+                  <span class="sec-row-ico"><i class="fas fa-hashtag"></i></span>
+                  <div>
+                    <div class="sec-row-title">
+                      Mã PIN bảo mật 6 chữ số
+                      <span class="sec-pill" [class.is-on]="securityPrefs().pinEnabled">
+                        {{ securityPrefs().pinEnabled ? 'Đang bật' : 'Chưa bật' }}
+                      </span>
+                    </div>
+                    <div class="sec-row-desc">Tạo thêm lớp xác nhận nhanh 6 chữ số khi thực hiện thay đổi bảo mật quan trọng.</div>
+                  </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="hub-btn-outline hub-btn-xs" (click)="showPinDrawer.set(!showPinDrawer())">
+                    <i class="fas fa-shield"></i>
+                    <span>{{ securityPrefs().pinEnabled ? 'Đổi / Quản lý PIN' : 'Thiết lập PIN' }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Collapsible PIN Setup Drawer -->
+              <div *ngIf="showPinDrawer()" class="sec-pin-drawer">
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-4">
+                    <label class="form-label hub-label">Mã PIN mới (6 số)</label>
+                    <input type="password" maxlength="6" inputmode="numeric" class="form-control hub-input font-monospace"
+                           [ngModel]="pinInput()" (ngModelChange)="pinInput.set($event)" placeholder="••••••">
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label hub-label">Xác nhận mã PIN</label>
+                    <input type="password" maxlength="6" inputmode="numeric" class="form-control hub-input font-monospace"
+                           [ngModel]="pinConfirmInput()" (ngModelChange)="pinConfirmInput.set($event)" placeholder="••••••">
+                  </div>
+                  <div class="col-md-4 d-flex gap-2">
+                    <button type="button" class="hub-btn-primary hub-btn-sm" (click)="saveSecurityPin()">
+                      <i class="fas fa-check"></i><span>Lưu PIN</span>
+                    </button>
+                    <button *ngIf="securityPrefs().pinEnabled" type="button" class="hub-btn-danger-ghost hub-btn-sm" (click)="disableSecurityPin()">
+                      <span>Tắt PIN</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 2: Login Alerts -->
+              <div class="sec-row">
+                <div class="sec-row-left">
+                  <span class="sec-row-ico"><i class="fas fa-bell"></i></span>
+                  <div>
+                    <div class="sec-row-title">Cảnh báo đăng nhập từ thiết bị lạ</div>
+                    <div class="sec-row-desc">Gửi thông báo ngay khi phát hiện đăng nhập mới vào tài khoản SmartStay của bạn.</div>
+                  </div>
+                </div>
+                <label class="sec-switch">
+                  <input type="checkbox" [ngModel]="securityPrefs().loginAlerts" (ngModelChange)="updateSecurityPref('loginAlerts', $event)">
+                  <span class="sec-switch-track"></span>
+                </label>
+              </div>
+
+              <!-- Row 3: Mask sensitive info -->
+              <div class="sec-row">
+                <div class="sec-row-left">
+                  <span class="sec-row-ico"><i class="fas fa-eye-slash"></i></span>
+                  <div>
+                    <div class="sec-row-title">Chế độ ẩn thông tin nhạy cảm nơi công cộng</div>
+                    <div class="sec-row-desc">Che mờ tự động số CCCD/Hộ chiếu và SĐT khi mở nhanh tài khoản tại nơi đông người.</div>
+                  </div>
+                </div>
+                <label class="sec-switch">
+                  <input type="checkbox" [ngModel]="securityPrefs().maskSensitiveInfo" (ngModelChange)="updateSecurityPref('maskSensitiveInfo', $event)">
+                  <span class="sec-switch-track"></span>
+                </label>
+              </div>
+
+              <!-- Row 4: Auto-lock session timeout -->
+              <div class="sec-row">
+                <div class="sec-row-left">
+                  <span class="sec-row-ico"><i class="fas fa-hourglass-half"></i></span>
+                  <div>
+                    <div class="sec-row-title">Tự động bảo vệ phiên khi không hoạt động</div>
+                    <div class="sec-row-desc">Tự động yêu cầu xác thực lại nếu thiết bị không thao tác quá thời gian thiết lập.</div>
+                  </div>
+                </div>
+                <div class="sec-timeout-pills">
+                  <button *ngFor="let m of [0, 15, 30, 60]" type="button" class="filter-pill"
+                          [class.active]="securityPrefs().autoLockMinutes === m"
+                          (click)="updateSecurityPref('autoLockMinutes', m)">
+                    {{ m === 0 ? 'Tắt' : (m + ' phút') }}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Active Session, Device Info & Preferences -->
+          <div class="row g-3">
+            <!-- Left: Active Device & Session Controls -->
+            <div class="col-lg-7">
+              <section class="hub-card p-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                  <div class="sec-card-head">
+                    <div>
+                      <h5 class="prf-sec-title mb-1">Phiên đăng nhập &amp; Thiết bị hiện tại</h5>
+                      <p class="prf-sec-desc">Kiểm tra thiết bị đang truy cập và xoay vòng mã phiên JWT bất cứ lúc nào.</p>
+                    </div>
+                  </div>
+
+                  <div class="sec-device-card mb-3">
+                    <div class="sec-device-ico"><i class="fas fa-laptop"></i></div>
+                    <div class="flex-grow-1 min-w-0">
+                      <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="sec-row-title">{{ currentDeviceInfo().os }} · {{ currentDeviceInfo().browser }}</span>
+                        <span class="sec-pill is-on">Đang hoạt động</span>
+                      </div>
+                      <div class="sec-row-desc mt-1">
+                        Đăng nhập gần nhất: <strong>{{ (currentUser()?.lastLogin | date:'dd/MM/yyyy HH:mm') || 'Phiên hiện tại' }}</strong>
+                        · Thành viên từ: <strong>{{ currentUser()?.createdAt | date:'dd/MM/yyyy' }}</strong>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2 pt-2">
+                  <button type="button" class="hub-btn-outline hub-btn-sm" [disabled]="isRotatingToken()" (click)="rotateSecurityToken()">
+                    <i class="fas" [ngClass]="isRotatingToken() ? 'fa-spinner fa-spin' : 'fa-arrows-rotate'"></i>
+                    <span>Làm mới phiên JWT</span>
+                  </button>
+                  <button type="button" class="hub-btn-danger-ghost hub-btn-sm" (click)="onLogout()">
+                    <i class="fas fa-right-from-bracket"></i>
+                    <span>Đăng xuất thiết bị này</span>
+                  </button>
+                </div>
+              </section>
+            </div>
+
+            <!-- Right: Display Preferences & Data Portability -->
+            <div class="col-lg-5">
+              <section class="hub-card p-4 h-100 d-flex flex-column justify-content-between gap-3">
+                <div>
+                  <div class="sec-card-head">
+                    <div>
+                      <h5 class="prf-sec-title mb-1">Hiển thị &amp; Quyền dữ liệu</h5>
+                      <p class="prf-sec-desc">Cá nhân hóa giao diện và sao lưu dữ liệu tài khoản của bạn.</p>
+                    </div>
+                  </div>
+
+                  <div class="d-flex flex-column gap-2">
+                    <div class="sec-mini-pref">
+                      <div>
+                        <div class="sec-row-title">Giao diện hiển thị</div>
+                        <div class="sec-row-desc">Sáng / Tối tương phản cao</div>
+                      </div>
+                      <button type="button" class="hub-btn-outline hub-btn-xs" (click)="toggleTheme()">
+                        <i [class]="isDarkMode() ? 'fas fa-sun' : 'fas fa-moon'"></i>
+                        <span>{{ isDarkMode() ? 'Sáng' : 'Tối' }}</span>
+                      </button>
+                    </div>
+
+                    <div class="sec-mini-pref">
+                      <div>
+                        <div class="sec-row-title">Ngôn ngữ hệ thống</div>
+                        <div class="sec-row-desc">Tiếng Việt / English</div>
+                      </div>
+                      <app-language-selector></app-language-selector>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="sec-data-actions">
+                  <button type="button" class="hub-btn-ghost hub-btn-sm w-100 justify-content-center" (click)="exportMyProfileData()">
+                    <i class="fas fa-file-arrow-down"></i>
+                    <span>Tải bản sao dữ liệu của tôi (.JSON)</span>
+                  </button>
+                  <a routerLink="/support" [queryParams]="{ new: '1', type: 'GENERAL' }" class="hub-btn-danger-ghost hub-btn-sm w-100 justify-content-center text-decoration-none">
+                    <i class="fas fa-triangle-exclamation"></i>
+                    <span>Báo cáo sự cố bảo mật tới CSKH 24/7</span>
+                  </a>
+                </div>
+              </section>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- =======================================================
+             TAB 6: TRỞ THÀNH ĐỐI TÁC CHỦ CƠ SỞ (HOST PARTNER)
+             ======================================================= -->
+        <div *ngIf="activeTab() === 'partner'" class="hub-card p-4">
+          <div class="partner-hero-banner p-4 mb-4">
+            <span class="vip-hero-chip mb-3">
+              <i class="fas fa-hotel"></i>
+              SMARTSTAY HOST PARTNER
+            </span>
+            <h4 class="fw-bold mb-2 d-flex align-items-center gap-2 flex-wrap">
+              <span>Mở rộng kinh doanh Khách sạn & Homestay của bạn</span>
+              <app-module-info-badge [moduleKey]="'USER_PARTNER'" [theme]="'dark'"></app-module-info-badge>
+            </h4>
+            <p class="mb-0 small opacity-85" style="max-width: 640px;">
+              Quản lý toàn bộ sơ đồ phòng, đặt phòng, minibar, sổ quỹ thu chi, phân quyền nhân viên động và đăng bán trực tiếp lên sàn SmartStay OTA.
+            </p>
+          </div>
+
+          <!-- 4 Benefits -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-6 col-lg-3">
+              <div class="benefit-tile">
+                <span class="benefit-ico"><i class="fas fa-th-large"></i></span>
+                <div class="fw-bold hub-heading small mb-1">Sơ đồ phòng trực quan</div>
+                <div class="hub-muted" style="font-size:0.76rem;">Theo dõi trống, đang ở và dọn phòng thời gian thực.</div>
+              </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+              <div class="benefit-tile">
+                <span class="benefit-ico"><i class="fas fa-users-gear"></i></span>
+                <div class="fw-bold hub-heading small mb-1">Phân quyền linh hoạt</div>
+                <div class="hub-muted" style="font-size:0.76rem;">Tùy chỉnh quyền chi tiết theo từng vai trò nhân sự.</div>
+              </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+              <div class="benefit-tile">
+                <span class="benefit-ico"><i class="fas fa-chart-line"></i></span>
+                <div class="fw-bold hub-heading small mb-1">Sổ quỹ & Doanh thu</div>
+                <div class="hub-muted" style="font-size:0.76rem;">Báo cáo KPI, hóa đơn và đối soát tự động.</div>
+              </div>
+            </div>
+            <div class="col-md-6 col-lg-3">
+              <div class="benefit-tile">
+                <span class="benefit-ico"><i class="fas fa-globe"></i></span>
+                <div class="fw-bold hub-heading small mb-1">Tiếp cận triệu khách</div>
+                <div class="hub-muted" style="font-size:0.76rem;">Đăng bán phòng kèm hình ảnh, video 360° lên sàn.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Stepper -->
+          <div class="partner-stepper mb-4">
+            <div class="step-node done">
+              <div class="step-dot"><i class="fas fa-check"></i></div>
+              <div class="step-text">1. Tài khoản SmartStay</div>
+            </div>
+            <div class="step-line" [class.done]="upgradeStatus() != null"></div>
+            <div class="step-node" [class.done]="upgradeStatus()?.status === 'APPROVED'" [class.active]="upgradeStatus()?.status === 'PENDING'">
+              <div class="step-dot"><i class="fas fa-file-signature"></i></div>
+              <div class="step-text">2. Gửi hồ sơ cơ sở</div>
+            </div>
+            <div class="step-line" [class.done]="upgradeStatus()?.status === 'APPROVED'"></div>
+            <div class="step-node" [class.done]="upgradeStatus()?.status === 'APPROVED'">
+              <div class="step-dot"><i class="fas fa-hotel"></i></div>
+              <div class="step-text">3. Mở khóa Agent Portal</div>
+            </div>
+          </div>
+
+          <!-- Already Approved -->
+          <div *ngIf="upgradeStatus()?.status === 'APPROVED'" class="hub-callout hub-callout-indigo p-4 text-center">
+            <h5 class="fw-bold hub-heading mb-2">Hồ sơ Chủ cơ sở của bạn đã được phê duyệt</h5>
+            <p class="hub-muted small mb-3">Vui lòng đăng xuất và đăng nhập lại để kích hoạt đầy đủ quyền Agent Portal.</p>
+            <button type="button" class="hub-btn-primary" (click)="onLogout()">
+              <i class="fas fa-right-from-bracket"></i>
+              <span>Đăng xuất để làm mới quyền</span>
+            </button>
+          </div>
+
+          <!-- Pending Review -->
+          <div *ngIf="upgradeStatus()?.status === 'PENDING'" class="hub-callout hub-callout-neutral p-4">
+            <div class="d-flex align-items-center gap-3">
+              <span class="benefit-ico mb-0 flex-shrink-0"><i class="fas fa-hourglass-half"></i></span>
+              <div>
+                <h6 class="fw-bold hub-heading mb-1">Hồ sơ mở cơ sở đang chờ Ban Quản Trị xét duyệt</h6>
+                <p class="hub-muted small mb-0">Chúng tôi sẽ gửi thông báo thời gian thực ngay khi yêu cầu của bạn được phê duyệt.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rejected Notice -->
+          <div *ngIf="upgradeStatus()?.status === 'REJECTED'" class="hub-callout hub-callout-danger p-3 mb-3 small">
+            <strong>Yêu cầu trước đó chưa được duyệt: </strong>
+            <span>{{ upgradeStatus()?.adminNote || 'Vui lòng bổ sung đầy đủ thông tin cơ sở và gửi lại.' }}</span>
+          </div>
+
+          <!-- Registration Form (when no request or rejected) -->
+          <div *ngIf="!upgradeStatus() || upgradeStatus()?.status === 'REJECTED'" class="hub-sub-panel p-4">
+            <div class="hub-sub-heading mb-3">Đăng ký mở cơ sở lưu trú</div>
+            <div class="mb-3">
+              <label class="form-label hub-label">Tên Khách sạn / Homestay / Chuỗi phòng <span class="hub-required">*</span></label>
+              <input type="text" class="form-control hub-input"
+                [ngModel]="hotelNameInput()" (ngModelChange)="hotelNameInput.set($event)"
+                placeholder="VD: Khách Sạn Biển Xanh Đà Nẵng, Homestay Mây Trắng...">
+            </div>
+            <div class="mb-3">
+              <label class="form-label hub-label">Địa chỉ cơ sở <span class="hub-label-hint">(Tỉnh/TP → Xã/Phường → Thôn + Postcode)</span></label>
+              <app-location-picker (locationChange)="onPartnerLocationSelected($event)"></app-location-picker>
+              <div *ngIf="partnerAddressInput()"
+                   class="hub-callout hub-callout-indigo mt-2 py-2 px-3 small d-flex align-items-center gap-2">
+                <i class="fas fa-location-dot"></i>
+                <span class="fw-semibold">{{ partnerAddressInput() }}</span>
+              </div>
+            </div>
+            <div class="mb-4">
+              <label class="form-label hub-label">Mô tả quy mô & Kế hoạch kinh doanh</label>
+              <textarea rows="3" class="form-control hub-input"
+                [ngModel]="upgradeReasonInput()" (ngModelChange)="upgradeReasonInput.set($event)"
+                placeholder="Số lượng phòng, loại hình kinh doanh, dịch vụ nổi bật..."></textarea>
+            </div>
+            <div class="d-flex justify-content-end">
+              <button type="button" class="hub-btn-primary"
+                [disabled]="isSubmittingUpgrade()" (click)="submitUpgradeRequest()">
+                <span *ngIf="isSubmittingUpgrade()" class="spinner-border spinner-border-sm"></span>
+                <i *ngIf="!isSubmittingUpgrade()" class="fas fa-paper-plane"></i>
+                <span>{{ upgradeStatus()?.status === 'REJECTED' ? 'Gửi lại hồ sơ đăng ký' : 'Gửi đơn trở thành Chủ cơ sở' }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </ng-container>
+  </div>
+
+  <!-- Unified 5-Column SmartStay Footer -->
+  <app-site-footer *ngIf="!isAdminView()"></app-site-footer>
+
+  <!-- ===== MODAL: CHI TIẾT HÓA ĐƠN ĐẶT PHÒNG ===== -->
+  <div *ngIf="selectedBookingDetail() as detail" class="hub-modal-backdrop" (click)="closeBookingDetail()">
+    <div class="hub-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom hub-border">
+        <div>
+          <span class="hub-tag-indigo mb-1 d-inline-block">#BK-{{ detail.id }}</span>
+          <h5 class="fw-bold hub-heading mb-0">Chi tiết & Biên nhận đặt phòng</h5>
+        </div>
+        <button type="button" class="hub-modal-close" (click)="closeBookingDetail()">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="receipt-grid mb-4">
+        <div class="receipt-row">
+          <span class="hub-muted">Cơ sở lưu trú</span>
+          <strong class="hub-heading text-end">{{ getPropertyName(detail.propertyId) }}</strong>
+        </div>
+        <div class="receipt-row" *ngIf="getPropertyAddress(detail.propertyId)">
+          <span class="hub-muted">Địa chỉ</span>
+          <span class="hub-heading text-end">{{ getPropertyAddress(detail.propertyId) }}</span>
+        </div>
+        <div class="receipt-row">
+          <span class="hub-muted">Phòng</span>
+          <strong class="hub-heading">{{ detail.roomNumber ? 'Phòng ' + detail.roomNumber : 'Phòng #' + detail.roomId }}</strong>
+        </div>
+        <div class="receipt-row">
+          <span class="hub-muted">Trạng thái</span>
+          <span class="booking-status-badge" [ngClass]="getStatusMeta(detail.status).cls">
+            <span class="status-dot"></span>
+            {{ getStatusMeta(detail.status).label }}
+          </span>
+        </div>
+        <div class="receipt-row">
+          <span class="hub-muted">Khách lưu trú</span>
+          <span class="hub-heading text-end">{{ detail.customerName || displayFullName() }} {{ detail.customerPhone ? '(' + detail.customerPhone + ')' : '' }}</span>
+        </div>
+        <div class="receipt-row">
+          <span class="hub-muted">Nhận phòng → Trả phòng</span>
+          <strong class="hub-heading">{{ detail.checkInDate | date:'dd/MM/yyyy' }} → {{ detail.checkOutDate ? (detail.checkOutDate | date:'dd/MM/yyyy') : 'Linh hoạt' }}</strong>
+        </div>
+        <div class="receipt-row" *ngIf="detail.originalStayAmount && detail.discountAmount && detail.discountAmount > 0">
+          <span class="hub-muted">Giá phòng gốc</span>
+          <span class="hub-heading">{{ detail.originalStayAmount | number:'1.0-0' }}đ</span>
+        </div>
+        <div class="receipt-row" *ngIf="detail.voucherCode || (detail.discountAmount && detail.discountAmount > 0)">
+          <span class="hub-muted">{{ detail.voucherCode ? 'Ưu đãi & Mã giảm giá' : 'Ưu đãi hội viên VIP' }}</span>
+          <span class="hub-accent-text fw-bold">
+            <ng-container *ngIf="detail.voucherCode">{{ detail.voucherCode }} · </ng-container>-{{ detail.discountAmount || 0 | number:'1.0-0' }}đ
+          </span>
+        </div>
+        <div class="receipt-row" *ngIf="detail.pricingBreakdown">
+          <span class="hub-muted">Chi tiết áp dụng</span>
+          <span class="hub-muted text-end small">{{ detail.pricingBreakdown }}</span>
+        </div>
+        <div class="receipt-row pt-3 mt-1 border-top hub-border">
+          <span class="fw-bold hub-heading">Tổng thanh toán</span>
+          <strong class="booking-price">{{ detail.totalAmount | number }}đ</strong>
+        </div>
+        <div class="receipt-row" *ngIf="detail.deposit">
+          <span class="hub-muted">Tiền cọc</span>
+          <span class="hub-heading fw-semibold">{{ detail.deposit | number }}đ</span>
+        </div>
+        <div class="receipt-row" *ngIf="detail.notes">
+          <span class="hub-muted">Ghi chú</span>
+          <span class="hub-heading text-end small">{{ detail.notes }}</span>
         </div>
       </div>
 
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <button type="button" class="hub-btn-outline hub-btn-sm" (click)="openBookingComplaint(detail)">
+          <i class="fas fa-shield-halved"></i>
+          <span>{{ detail.status === 'CANCELLED' ? 'Khiếu nại & Yêu cầu hoàn tiền' : 'Khiếu nại / Chat CSKH' }}</span>
+        </button>
+        <div class="d-flex justify-content-end gap-2">
+          <button type="button" class="hub-btn-ghost hub-btn-sm" (click)="printBookingReceipt()">
+            <i class="fas fa-print"></i>
+            <span>In biên nhận</span>
+          </button>
+          <button type="button" class="hub-btn-primary hub-btn-sm" (click)="closeBookingDetail()">Đóng</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- User Upgrade Request Modal -->
-  <div class="modal fade show d-block login-modal-backdrop" *ngIf="isUpgradeModalOpen" tabindex="-1" style="background: rgba(0,0,0,0.85);">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content bg-dark text-white border-secondary rounded-4 shadow-lg">
-        
-        <div class="modal-header border-secondary">
-          <h5 class="modal-title fw-bold text-white d-flex align-items-center gap-2">
-            <i class="fas fa-rocket text-warning"></i>
-            <span>Đăng Ký Nâng Cấp Tài Khoản Agent Creator</span>
-          </h5>
-          <button type="button" class="btn-close btn-close-white" (click)="closeUpgradeModal()"></button>
+  <!-- ===== MODAL: VIẾT ĐÁNH GIÁ CHUYẾN ĐI ===== -->
+  <div *ngIf="reviewingBooking() as revBooking" class="hub-modal-backdrop" (click)="closeReviewModal()">
+    <div class="hub-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="d-flex align-items-start justify-content-between mb-3">
+        <div>
+          <h5 class="fw-bold hub-heading mb-1">Đánh giá đơn #BK-{{ revBooking.id }}</h5>
+          <p class="hub-muted small mb-0">
+            {{ getPropertyName(revBooking.propertyId) }} · {{ revBooking.roomNumber ? 'Phòng ' + revBooking.roomNumber : '#' + revBooking.roomId }}
+          </p>
         </div>
+        <button type="button" class="hub-modal-close" (click)="closeReviewModal()">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
 
-        <div class="modal-body p-4">
-          <p class="text-secondary small mb-3">Phiếu yêu cầu sẽ được gửi trực tiếp tới Admin. Sau khi Admin phê duyệt, tài khoản của bạn sẽ được chuyển sang quyền **AGENT** để tải video và quản lý kênh.</p>
+      <div class="mb-3">
+        <label class="form-label hub-label d-block">Chọn mức độ hài lòng</label>
+        <div class="d-flex align-items-center gap-1">
+          <button *ngFor="let star of [1, 2, 3, 4, 5]" type="button"
+                  class="btn btn-sm p-1 border-0 bg-transparent"
+                  (click)="reviewRatingInput.set(star)">
+            <i class="fas fa-star fs-4" [style.color]="star <= reviewRatingInput() ? '#4f46e5' : '#cbd5e1'"></i>
+          </button>
+          <strong class="hub-heading ms-2 small">{{ reviewRatingInput() }} / 5 sao</strong>
+        </div>
+      </div>
 
-          <div class="mb-3">
-            <label class="form-label text-light small fw-bold">Tên Kênh Sáng Tạo (Channel Name)</label>
-            <input 
-              type="text" 
-              class="form-control bg-black text-white border-secondary rounded-3" 
-              [ngModel]="channelNameInput()" 
-              (ngModelChange)="channelNameInput.set($event)"
-              placeholder="Nhập tên kênh muốn tạo..."
-            />
+      <div class="mb-4">
+        <label class="form-label hub-label">Nhận xét chi tiết <span class="hub-required">*</span></label>
+        <textarea rows="3" class="form-control hub-input"
+          [ngModel]="reviewCommentInput()" (ngModelChange)="reviewCommentInput.set($event)"
+          placeholder="Chia sẻ trải nghiệm thực tế của bạn về phòng ốc, dịch vụ, vệ sinh..."></textarea>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="hub-btn-ghost hub-btn-sm" (click)="closeReviewModal()">Đóng</button>
+        <button type="button" class="hub-btn-primary hub-btn-sm" [disabled]="isSubmittingBookingReview()" (click)="submitBookingReview()">
+          <span *ngIf="isSubmittingBookingReview()" class="spinner-border spinner-border-sm"></span>
+          <span>Gửi đánh giá</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL: THANH TOÁN GÓI VIP FAST-TRACK PASS (VIETQR) ===== -->
+  <div *ngIf="activePassOrderModal() as ord" class="hub-modal-backdrop" (click)="closePassOrderModal()">
+    <div class="hub-modal-dialog hub-modal-dialog-lg" (click)="$event.stopPropagation()">
+      <div class="d-flex align-items-start justify-content-between pb-3 mb-3 border-bottom hub-border">
+        <div>
+          <span class="hub-tag-indigo mb-1 d-inline-block">{{ ord.orderCode }}</span>
+          <h5 class="fw-bold hub-heading mb-0">Thanh toán {{ ord.passName }}</h5>
+        </div>
+        <button type="button" class="hub-modal-close" (click)="closePassOrderModal()">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="row g-3 align-items-center mb-3" *ngIf="ord.paymentInfo as pay">
+        <div class="col-md-5 text-center">
+          <div class="vip-qr-box">
+            <img [src]="pay.qrUrl" [alt]="ord.orderCode" class="img-fluid rounded-3">
+          </div>
+          <div class="hub-muted mt-2" style="font-size: 0.74rem;">Quét bằng ứng dụng ngân hàng (VietQR)</div>
+        </div>
+        <div class="col-md-7">
+          <div class="receipt-grid">
+            <div class="receipt-row">
+              <span class="hub-muted">Ngân hàng</span>
+              <strong class="hub-heading">{{ pay.bankName }}</strong>
+            </div>
+            <div class="receipt-row">
+              <span class="hub-muted">Số tài khoản</span>
+              <button type="button" class="hub-copy-inline" (click)="copyPaymentText('Số tài khoản', pay.accountNumber)">
+                <strong class="font-monospace">{{ pay.accountNumber }}</strong>
+                <i class="far fa-copy"></i>
+              </button>
+            </div>
+            <div class="receipt-row">
+              <span class="hub-muted">Chủ tài khoản</span>
+              <strong class="hub-heading text-end">{{ pay.accountHolder }}</strong>
+            </div>
+            <div class="receipt-row">
+              <span class="hub-muted">Số tiền</span>
+              <strong class="booking-price">{{ pay.amount | number:'1.0-0' }}đ</strong>
+            </div>
+            <div class="receipt-row">
+              <span class="hub-muted">Nội dung CK</span>
+              <button type="button" class="hub-copy-inline hub-accent-text" (click)="copyPaymentText('Nội dung chuyển khoản', pay.transferContent)">
+                <strong class="font-monospace">{{ pay.transferContent }}</strong>
+                <i class="far fa-copy"></i>
+              </button>
+            </div>
           </div>
 
-          <div class="mb-3">
-            <label class="form-label text-light small fw-bold">Lý Do Đăng Ký Nâng Cấp</label>
-            <textarea 
-              class="form-control bg-black text-white border-secondary rounded-3" 
-              rows="3" 
-              [ngModel]="upgradeReasonInput()" 
-              (ngModelChange)="upgradeReasonInput.set($event)"
-              placeholder="Mô tả kế hoạch phát triển nội dung kênh của bạn..."
-            ></textarea>
+          <div class="mt-3">
+            <label class="form-label hub-label">Mã giao dịch ngân hàng <span class="hub-label-hint">(tuỳ chọn, giúp duyệt nhanh hơn)</span></label>
+            <input type="text" class="form-control hub-input"
+              [ngModel]="passTransferRefInput()"
+              (ngModelChange)="passTransferRefInput.set($event)"
+              placeholder="VD: FT26353123456...">
           </div>
         </div>
+      </div>
 
-        <div class="modal-footer border-secondary justify-content-end gap-2">
-          <button type="button" class="btn btn-outline-secondary rounded-pill px-4" (click)="closeUpgradeModal()">Hủy</button>
-          <button 
-            type="button" 
-            class="btn btn-warning rounded-pill px-4 fw-bold d-flex align-items-center gap-2"
-            [disabled]="isSubmittingUpgrade()"
-            (click)="submitUpgradeRequest()"
-          >
-            <span *ngIf="isSubmittingUpgrade()" class="spinner-border spinner-border-sm me-1"></span>
-            <span>Gửi Phiếu Cho Admin</span>
+      <div class="hub-callout hub-callout-neutral small mb-3">
+        Sau khi chuyển khoản thành công, nhấn <strong>"Tôi đã chuyển khoản"</strong>. Ban Quản Trị sẽ đối soát giao dịch và kích hoạt đặc quyền hạng <strong>{{ ord.targetTier }}</strong> trong <strong>{{ ord.durationMonths }} tháng</strong><span *ngIf="ord.bonusPoints > 0"> (kèm quà chào mừng +{{ ord.bonusPoints | number }} điểm)</span> cho bạn.
+      </div>
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <button type="button" class="hub-btn-danger-ghost hub-btn-sm" (click)="cancelPassOrder(ord)">
+          Hủy đơn này
+        </button>
+        <div class="d-flex gap-2">
+          <button type="button" class="hub-btn-ghost hub-btn-sm" (click)="closePassOrderModal()">Để sau</button>
+          <button type="button" class="hub-btn-primary hub-btn-sm" [disabled]="isSubmittingPassPayment()" (click)="confirmPassOrderTransfer()">
+            <span *ngIf="isSubmittingPassPayment()" class="spinner-border spinner-border-sm"></span>
+            <i *ngIf="!isSubmittingPassPayment()" class="fas fa-check"></i>
+            <span>Tôi đã chuyển khoản</span>
           </button>
         </div>
+      </div>
+    </div>
+  </div>
 
+  <!-- ===== MODAL: XÁC NHẬN HỦY ĐƠN ===== -->
+  <div *ngIf="cancellingBooking() as cancelItem" class="hub-modal-backdrop" (click)="closeCancelModal()">
+    <div class="hub-modal-dialog" (click)="$event.stopPropagation()">
+      <div class="d-flex align-items-start justify-content-between mb-2">
+        <h5 class="fw-bold hub-heading mb-0">Xác nhận hủy đơn #BK-{{ cancelItem.id }}</h5>
+        <button type="button" class="hub-modal-close" (click)="closeCancelModal()">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+      <p class="hub-muted small mb-3">
+        Bạn có chắc chắn muốn hủy đặt phòng <strong>{{ cancelItem.roomNumber ? 'Phòng ' + cancelItem.roomNumber : '#' + cancelItem.roomId }}</strong> tại <strong>{{ getPropertyName(cancelItem.propertyId) }}</strong> không?
+      </p>
+      <div class="mb-4">
+        <label class="form-label hub-label">Lý do hủy đơn</label>
+        <textarea rows="2" class="form-control hub-input"
+          [ngModel]="cancelReasonInput()" (ngModelChange)="cancelReasonInput.set($event)"
+          placeholder="Nhập lý do hủy..."></textarea>
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="hub-btn-ghost hub-btn-sm" (click)="closeCancelModal()">Giữ lại đơn</button>
+        <button type="button" class="hub-btn-danger hub-btn-sm" [disabled]="isCancelling()" (click)="confirmCancelBooking()">
+          <span *ngIf="isCancelling()" class="spinner-border spinner-border-sm"></span>
+          <span>Xác nhận hủy</span>
+        </button>
       </div>
     </div>
   </div>

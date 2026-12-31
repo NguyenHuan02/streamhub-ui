@@ -1,0 +1,145 @@
+<div class="reg-step-fade w-100">
+  <!-- Step Heading -->
+  <div class="reg-step-head mb-4">
+    <h3 class="reg-step-title mb-1">Xác nhận hồ sơ &amp; Thỏa thuận</h3>
+    <p class="reg-step-sub mb-0">
+      Kiểm tra lại thông tin cơ sở lưu trú và xác nhận điều khoản hợp tác trước khi gửi hồ sơ kích hoạt.
+    </p>
+  </div>
+
+  <!-- 1. Executive Property Dossier Summary -->
+  <div class="reg-summary-card mb-4">
+    <div class="reg-summary-head">
+      <div class="d-flex align-items-center gap-3 min-w-0">
+        <div class="reg-summary-avatar">
+          <i class="fas fa-hotel"></i>
+        </div>
+        <div class="min-w-0">
+          <h4 class="reg-summary-name text-truncate mb-1">
+            {{ state.registerForm.get('propertyName')?.value || 'Cơ sở lưu trú của bạn' }}
+          </h4>
+          <div class="reg-summary-addr">
+            <i class="fas fa-location-dot"></i>
+            <span>{{ state.registerForm.get('city')?.value ? (state.registerForm.get('city')?.value + ' · ' + (state.registerForm.get('address')?.value || '')) : 'Chưa cập nhật địa chỉ' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <span class="reg-status-pill">
+        <i class="fas fa-circle-check"></i>
+        <span>Hồ sơ hợp lệ</span>
+      </span>
+    </div>
+
+    <div class="row g-2">
+      <div class="col-6 col-md-3">
+        <div class="reg-spec-box">
+          <span class="reg-spec-label">Người đại diện</span>
+          <span class="reg-spec-val text-truncate">
+            {{ ((state.registerForm.get('lastName')?.value || '') + ' ' + (state.registerForm.get('firstName')?.value || '')).trim() || 'Chủ cơ sở' }}
+          </span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="reg-spec-box">
+          <span class="reg-spec-label">Hotline liên hệ</span>
+          <span class="reg-spec-val text-truncate">
+            {{ state.registerForm.get('propertyPhone')?.value || state.registerForm.get('phoneNumber')?.value || 'Chưa cập nhật' }}
+          </span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="reg-spec-box">
+          <span class="reg-spec-label">Quy mô dự kiến</span>
+          <span class="reg-spec-val">{{ state.registerForm.get('totalRooms')?.value || 10 }} phòng</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="reg-spec-box">
+          <span class="reg-spec-label">Tiện ích đã chọn</span>
+          <span class="reg-spec-val reg-spec-val-accent">{{ state.selectedFacilities().size }} mục</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Partner Agreement Clauses -->
+  <div class="mb-4">
+    <div class="reg-section-title mb-2">
+      <i class="fas fa-shield-halved"></i>
+      <span>Thỏa thuận hợp tác &amp; Điều khoản dịch vụ</span>
+    </div>
+
+    <div class="reg-legal-card">
+      <div class="reg-legal-item">
+        <span class="reg-legal-num">01</span>
+        <div>
+          <div class="reg-legal-heading">Mục đích &amp; Phạm vi hợp tác</div>
+          <p class="reg-legal-text mb-0">
+            SmartStay cung cấp nền tảng quản lý vận hành (PMS), phân phối phòng trực tuyến và đối soát doanh thu cho Cơ sở Lưu trú.
+          </p>
+        </div>
+      </div>
+
+      <div class="reg-legal-item">
+        <span class="reg-legal-num">02</span>
+        <div>
+          <div class="reg-legal-heading">Cam kết chất lượng &amp; Tránh Overbooking</div>
+          <p class="reg-legal-text mb-0">
+            Đối tác đảm bảo thông tin niêm yết (hạng phòng, giá bán, tiện ích) trung thực và ưu tiên giữ đúng phòng cho mọi đơn đặt đã xác nhận.
+          </p>
+        </div>
+      </div>
+
+      <div class="reg-legal-item">
+        <span class="reg-legal-num">03</span>
+        <div>
+          <div class="reg-legal-heading">Dùng thử 60 ngày &amp; Đối soát định kỳ</div>
+          <p class="reg-legal-text mb-0">
+            Miễn phí 100% phí phần mềm trong 60 ngày đầu. Doanh thu thu hộ được đối soát minh bạch và chuyển khoản định kỳ vào ngày <strong>05</strong> và <strong>20</strong> hàng tháng.
+          </p>
+        </div>
+      </div>
+
+      <div class="reg-legal-item">
+        <span class="reg-legal-num">04</span>
+        <div>
+          <div class="reg-legal-heading">Bảo mật thông tin &amp; An toàn dữ liệu</div>
+          <p class="reg-legal-text mb-0">
+            Dữ liệu vận hành và danh sách khách lưu trú thuộc quyền sở hữu của Đối tác, được bảo vệ bằng chuẩn mã hóa SSL 256-bit.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Consent Checkbox -->
+  <label class="reg-consent-box mb-2" [class.checked]="state.termsAccepted()" for="termsCheckbox">
+    <input
+      class="reg-checkbox"
+      type="checkbox"
+      id="termsCheckbox"
+      [checked]="state.termsAccepted()"
+      (change)="toggleTerms()"
+    >
+    <span class="reg-consent-text">
+      Tôi xác nhận các thông tin trên là chính xác và đồng ý với <strong>Thỏa thuận Dịch vụ SmartStay</strong>.
+    </span>
+  </label>
+
+  <!-- Step 4 Actions -->
+  <div class="reg-actions-bar justify-content-between">
+    <button type="button" class="reg-btn-ghost" (click)="goToPrevStep()">
+      <i class="fas fa-arrow-left"></i>
+      <span>Quay lại</span>
+    </button>
+    <button
+      type="submit"
+      class="reg-btn-primary"
+      [disabled]="!state.termsAccepted() || state.isLoading()"
+    >
+      <i class="fas" [ngClass]="state.isLoading() ? 'fa-spinner fa-spin' : 'fa-check'"></i>
+      <span>{{ state.isLoading() ? 'Đang kích hoạt tài khoản...' : 'Kích hoạt Cơ sở Lưu trú' }}</span>
+    </button>
+  </div>
+</div>

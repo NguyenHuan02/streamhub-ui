@@ -1,0 +1,488 @@
+<div class="hs-page">
+
+  <!-- ================================================================
+       1. TOP EXECUTIVE BAR (CONTEXT + PRIMARY ACTIONS)
+       ================================================================ -->
+  <div class="hs-topbar">
+    <div class="hs-title-block">
+      <div class="hs-eyebrow">
+        <i class="fas fa-concierge-bell"></i>
+        <span>{{ selectedProperty?.name || 'Cơ sở lưu trú của bạn' }}</span>
+      </div>
+      <h2 class="hs-heading">Dịch Vụ, Minibar &amp; Tiện Ích</h2>
+      <p class="hs-subheading">
+        Quản lý danh mục dịch vụ tính phí, lịch sử gọi món tại phòng và trang bị tiện ích hiển thị đồng bộ trên sàn SmartStay.
+      </p>
+    </div>
+
+    <div class="hs-top-actions">
+      <button
+        *ngIf="canManageFacilities"
+        type="button"
+        class="hs-btn hs-btn-ghost"
+        (click)="openFacilitiesModal()">
+        <i class="fas fa-sliders"></i>
+        <span>Chỉnh sửa tiện ích</span>
+      </button>
+
+      <button
+        *ngIf="canCreateOrder"
+        type="button"
+        class="hs-btn hs-btn-soft"
+        (click)="onOpenAddServiceOrder.emit()">
+        <i class="fas fa-cart-plus"></i>
+        <span>Gọi món cho phòng</span>
+      </button>
+
+      <button
+        *ngIf="canCreateItem"
+        type="button"
+        class="hs-btn hs-btn-primary"
+        (click)="onOpenAddServiceItem.emit()">
+        <i class="fas fa-plus"></i>
+        <span>Thêm món mới</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       2. 4 MONOCHROME KPI TILES
+       ================================================================ -->
+  <div class="hs-kpi-grid">
+    <div class="hs-kpi-card" (click)="activeSection.set('MENU')">
+      <div class="hs-kpi-ico"><i class="fas fa-utensils"></i></div>
+      <div class="hs-kpi-meta">
+        <span class="hs-kpi-label">Menu Dịch Vụ</span>
+        <strong class="hs-kpi-val">{{ serviceCatalog.length }}</strong>
+        <span class="hs-kpi-sub">món minibar &amp; dịch vụ phụ trợ</span>
+      </div>
+    </div>
+
+    <div class="hs-kpi-card" (click)="activeSection.set('ORDERS')">
+      <div class="hs-kpi-ico"><i class="fas fa-receipt"></i></div>
+      <div class="hs-kpi-meta">
+        <span class="hs-kpi-label">Lượt Gọi Dịch Vụ</span>
+        <strong class="hs-kpi-val">{{ serviceOrders.length }}</strong>
+        <span class="hs-kpi-sub">
+          <ng-container *ngIf="pendingOrdersCount() > 0">{{ pendingOrdersCount() }} đang chuẩn bị</ng-container>
+          <ng-container *ngIf="pendingOrdersCount() === 0">Tất cả đã xử lý xong</ng-container>
+        </span>
+      </div>
+    </div>
+
+    <div class="hs-kpi-card" (click)="activeSection.set('ORDERS')">
+      <div class="hs-kpi-ico"><i class="fas fa-coins"></i></div>
+      <div class="hs-kpi-meta">
+        <span class="hs-kpi-label">Doanh Thu Dịch Vụ</span>
+        <strong class="hs-kpi-val">{{ totalServiceRevenue() | number }}<small>đ</small></strong>
+        <span class="hs-kpi-sub">tự động cộng vào hóa đơn checkout</span>
+      </div>
+    </div>
+
+    <div class="hs-kpi-card" (click)="activeSection.set('FACILITIES')">
+      <div class="hs-kpi-ico"><i class="fas fa-hotel"></i></div>
+      <div class="hs-kpi-meta">
+        <span class="hs-kpi-label">Tiện Ích Kích Hoạt</span>
+        <strong class="hs-kpi-val">{{ parsedPropertyFacilities().length }}<small>/{{ allStandardFacilities.length }}</small></strong>
+        <span class="hs-kpi-sub">đồng bộ hiển thị trên storefront</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       3. SEGMENTED WORKSPACE SWITCHER
+       ================================================================ -->
+  <div class="hs-nav-bar">
+    <div class="hs-seg-tabs" role="tablist">
+      <button
+        type="button"
+        class="hs-seg-btn"
+        [class.active]="activeSection() === 'MENU'"
+        (click)="activeSection.set('MENU')">
+        <i class="fas fa-list-ul"></i>
+        <span>Menu &amp; Minibar</span>
+        <span class="hs-seg-count">{{ serviceCatalog.length }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="hs-seg-btn"
+        [class.active]="activeSection() === 'ORDERS'"
+        (click)="activeSection.set('ORDERS')">
+        <i class="fas fa-clock-rotate-left"></i>
+        <span>Lịch sử Gọi món</span>
+        <span class="hs-seg-count">{{ serviceOrders.length }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="hs-seg-btn"
+        [class.active]="activeSection() === 'FACILITIES'"
+        (click)="activeSection.set('FACILITIES')">
+        <i class="fas fa-hotel"></i>
+        <span>Tiện ích Cơ sở</span>
+        <span class="hs-seg-count">{{ parsedPropertyFacilities().length }}</span>
+      </button>
+    </div>
+
+    <!-- Quick Facility Summary Pill on Menu Tab -->
+    <div *ngIf="activeSection() === 'MENU' && parsedPropertyFacilities().length > 0" class="hs-nav-hint">
+      <i class="fas fa-circle-check"></i>
+      <span>{{ parsedPropertyFacilities().length }} tiện ích đang bật</span>
+      <button type="button" class="hs-link-btn" (click)="activeSection.set('FACILITIES')">Xem &amp; chỉnh</button>
+    </div>
+  </div>
+
+  <!-- ================================================================
+       TAB 1: MENU DỊCH VỤ & MINIBAR
+       ================================================================ -->
+  <section *ngIf="activeSection() === 'MENU'" class="hs-panel">
+    <div class="hs-panel-toolbar">
+      <div class="hs-filter-pills">
+        <button
+          *ngFor="let cat of categoryOptions"
+          type="button"
+          class="hs-pill"
+          [class.active]="serviceCatalogFilterCategory() === cat.key"
+          (click)="serviceCatalogFilterCategory.set(cat.key)">
+          <i class="fas" [ngClass]="cat.icon"></i>
+          <span>{{ cat.label }}</span>
+          <span class="hs-pill-num">{{ categoryCount(cat.key) }}</span>
+        </button>
+      </div>
+
+      <div class="hs-toolbar-right">
+        <div class="hs-search-box">
+          <i class="fas fa-magnifying-glass"></i>
+          <input
+            type="text"
+            placeholder="Tìm tên món, đơn vị..."
+            [ngModel]="menuSearch()"
+            (ngModelChange)="menuSearch.set($event)" />
+          <button *ngIf="menuSearch()" type="button" class="hs-search-clear" (click)="menuSearch.set('')" aria-label="Xóa tìm kiếm">
+            <i class="fas fa-xmark"></i>
+          </button>
+        </div>
+
+        <button
+          *ngIf="serviceCatalog.length === 0 && canCreateItem"
+          type="button"
+          class="hs-btn hs-btn-soft hs-btn-sm"
+          (click)="onSeedDefaultServices.emit()">
+          <i class="fas fa-wand-magic-sparkles"></i>
+          <span>Tạo gói menu mẫu</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="visibleMenuItems().length === 0" class="hs-empty">
+      <div class="hs-empty-ico">
+        <i class="fas fa-utensils"></i>
+      </div>
+      <h4>{{ serviceCatalog.length === 0 ? 'Chưa có món dịch vụ hoặc minibar nào' : 'Không tìm thấy món phù hợp' }}</h4>
+      <p>
+        {{ serviceCatalog.length === 0
+          ? 'Thiết lập danh mục đồ uống, đồ ăn, giặt ủi hoặc thuê xe để lễ tân tạo đơn nhanh và cộng dồn vào hóa đơn phòng.'
+          : 'Thử đổi danh mục hoặc từ khóa tìm kiếm khác.' }}
+      </p>
+      <div class="hs-empty-actions">
+        <button *ngIf="serviceCatalog.length === 0" type="button" class="hs-btn hs-btn-soft" (click)="onSeedDefaultServices.emit()">
+          <i class="fas fa-wand-magic-sparkles"></i>
+          <span>Khởi tạo gói menu mẫu</span>
+        </button>
+        <button *ngIf="canCreateItem" type="button" class="hs-btn hs-btn-primary" (click)="onOpenAddServiceItem.emit()">
+          <i class="fas fa-plus"></i>
+          <span>Thêm món mới</span>
+        </button>
+        <button *ngIf="menuSearch() || serviceCatalogFilterCategory() !== 'ALL'" type="button" class="hs-btn hs-btn-ghost" (click)="menuSearch.set(''); serviceCatalogFilterCategory.set('ALL')">
+          Đặt lại bộ lọc
+        </button>
+      </div>
+    </div>
+
+    <!-- Clean 3-Column Menu Grid -->
+    <div *ngIf="visibleMenuItems().length > 0" class="hs-menu-grid">
+      <article *ngFor="let item of visibleMenuItems()" class="hs-menu-card">
+        <div class="hs-menu-top">
+          <div class="hs-menu-ico">
+            <i class="fas" [ngClass]="item.icon || 'fa-concierge-bell'"></i>
+          </div>
+          <span class="hs-cat-tag">{{ categoryLabel(item.category) }}</span>
+        </div>
+
+        <div class="hs-menu-body">
+          <h4 class="hs-menu-name" [title]="item.name">{{ item.name }}</h4>
+          <div class="hs-menu-unit">Đơn vị tính: <span>{{ item.unit }}</span></div>
+        </div>
+
+        <div class="hs-menu-foot">
+          <div class="hs-menu-price">
+            {{ item.price | number }}<small>đ</small>
+          </div>
+          <div class="hs-menu-actions" *ngIf="canEditItem || canDeleteItem">
+            <button
+              *ngIf="canEditItem"
+              type="button"
+              class="hs-icon-btn"
+              (click)="onOpenEditServiceItem.emit(item)"
+              title="Chỉnh sửa món">
+              <i class="fas fa-pen"></i>
+            </button>
+            <button
+              *ngIf="canDeleteItem"
+              type="button"
+              class="hs-icon-btn hs-icon-btn-danger"
+              (click)="onDeleteServiceItem.emit(item)"
+              title="Xóa món">
+              <i class="fas fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       TAB 2: LỊCH SỬ GỌI MÓN & DỊCH VỤ
+       ================================================================ -->
+  <section *ngIf="activeSection() === 'ORDERS'" class="hs-panel">
+    <div class="hs-panel-toolbar">
+      <div class="hs-filter-pills">
+        <button type="button" class="hs-pill" [class.active]="orderStatusFilter() === 'ALL'" (click)="setOrderStatusFilter('ALL')">
+          Tất cả <span class="hs-pill-num">{{ serviceOrders.length }}</span>
+        </button>
+        <button type="button" class="hs-pill" [class.active]="orderStatusFilter() === 'PENDING'" (click)="setOrderStatusFilter('PENDING')">
+          Đang chuẩn bị
+        </button>
+        <button type="button" class="hs-pill" [class.active]="orderStatusFilter() === 'DELIVERED'" (click)="setOrderStatusFilter('DELIVERED')">
+          Đã phục vụ
+        </button>
+        <button type="button" class="hs-pill" [class.active]="orderStatusFilter() === 'BILLED'" (click)="setOrderStatusFilter('BILLED')">
+          Đã vào bill
+        </button>
+      </div>
+
+      <div class="hs-toolbar-right">
+        <div class="hs-search-box">
+          <i class="fas fa-magnifying-glass"></i>
+          <input
+            type="text"
+            placeholder="Tìm mã order, số phòng, khách, món..."
+            [ngModel]="orderSearch()"
+            (ngModelChange)="onOrderSearchChange($event)" />
+          <button *ngIf="orderSearch()" type="button" class="hs-search-clear" (click)="onOrderSearchChange('')" aria-label="Xóa tìm kiếm">
+            <i class="fas fa-xmark"></i>
+          </button>
+        </div>
+
+        <button *ngIf="canCreateOrder" type="button" class="hs-btn hs-btn-primary hs-btn-sm" (click)="onOpenAddServiceOrder.emit()">
+          <i class="fas fa-cart-plus"></i>
+          <span>Gọi món mới</span>
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="filteredOrders().length === 0" class="hs-empty">
+      <div class="hs-empty-ico"><i class="fas fa-receipt"></i></div>
+      <h4>{{ serviceOrders.length === 0 ? 'Chưa có lượt gọi dịch vụ nào' : 'Không tìm thấy đơn dịch vụ phù hợp' }}</h4>
+      <p>
+        {{ serviceOrders.length === 0
+          ? 'Khi lễ tân tạo order minibar hoặc dịch vụ cho phòng đang lưu trú, hệ thống sẽ ghi nhận và tự động cộng vào hóa đơn checkout.'
+          : 'Thử thay đổi bộ lọc trạng thái hoặc từ khóa tìm kiếm.' }}
+      </p>
+      <div class="hs-empty-actions">
+        <button *ngIf="canCreateOrder" type="button" class="hs-btn hs-btn-primary" (click)="onOpenAddServiceOrder.emit()">
+          <i class="fas fa-cart-plus"></i>
+          <span>Tạo order đầu tiên</span>
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="filteredOrders().length > 0" class="hs-table-wrap">
+      <table class="hs-table">
+        <thead>
+          <tr>
+            <th>Mã Order</th>
+            <th>Phòng</th>
+            <th>Khách hàng</th>
+            <th>Dịch vụ / Món</th>
+            <th class="text-center">SL</th>
+            <th class="text-end">Thành tiền</th>
+            <th class="text-end">Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let ord of paginatedOrders()">
+            <td><span class="hs-order-code">#SRV-{{ ord.id }}</span></td>
+            <td>
+              <span class="hs-room-badge">
+                <i class="fas fa-door-closed"></i>
+                {{ ord.roomNumber }}
+              </span>
+            </td>
+            <td class="hs-td-strong">{{ ord.customerName }}</td>
+            <td class="hs-td-item">{{ ord.itemName }}</td>
+            <td class="text-center"><span class="hs-qty-pill">×{{ ord.quantity }}</span></td>
+            <td class="text-end hs-td-amount">{{ ord.totalPrice | number }}đ</td>
+            <td class="text-end">
+              <span
+                class="hs-status"
+                [ngClass]="ord.status === 'DELIVERED' ? 'is-delivered' : (ord.status === 'BILLED' ? 'is-billed' : 'is-pending')">
+                <span class="hs-status-dot"></span>
+                {{ ord.status === 'DELIVERED' ? 'Đã phục vụ' : (ord.status === 'BILLED' ? 'Đã vào bill' : 'Đang chuẩn bị') }}
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="hs-table-pagination">
+        <app-table-pagination
+          [totalItems]="filteredOrders().length"
+          [pageIndex]="orderPageIndex()"
+          [pageSize]="orderPageSize()"
+          itemLabel="order"
+          (pageIndexChange)="orderPageIndex.set($event)"
+          (pageSizeChange)="orderPageSize.set($event)">
+        </app-table-pagination>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       TAB 3: TRANG BỊ & TIỆN ÍCH CƠ SỞ LƯU TRÚ
+       ================================================================ -->
+  <section *ngIf="activeSection() === 'FACILITIES'" class="hs-panel">
+    <div class="hs-panel-toolbar">
+      <div class="hs-fac-head">
+        <h3 class="hs-panel-title">Tiện ích đang hiển thị trên SmartStay</h3>
+        <p class="hs-panel-sub">
+          Nhấn trực tiếp vào từng thẻ để bật/tắt nhanh, hoặc dùng hộp thoại chọn hàng loạt.
+        </p>
+      </div>
+
+      <div class="hs-toolbar-right">
+        <button
+          *ngIf="parsedPropertyFacilities().length === 0 && canManageFacilities"
+          type="button"
+          class="hs-btn hs-btn-soft hs-btn-sm"
+          (click)="activateRecommendedFacilities()">
+          <i class="fas fa-wand-magic-sparkles"></i>
+          <span>Kích hoạt gói gợi ý</span>
+        </button>
+
+        <button
+          *ngIf="canManageFacilities"
+          type="button"
+          class="hs-btn hs-btn-primary hs-btn-sm"
+          (click)="openFacilitiesModal()">
+          <i class="fas fa-sliders"></i>
+          <span>Chỉnh sửa hàng loạt</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Chips Preview -->
+    <div *ngIf="parsedPropertyFacilities().length > 0" class="hs-active-strip">
+      <span class="hs-active-label">Đang bật ({{ parsedPropertyFacilities().length }}):</span>
+      <div class="hs-active-chips">
+        <span *ngFor="let fac of parsedPropertyFacilities()" class="hs-fac-chip">
+          <i class="fas" [ngClass]="getFacilityIcon(fac)"></i>
+          <span>{{ fac }}</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- Categorized Facilities Matrix -->
+    <div class="hs-fac-groups">
+      <div *ngFor="let group of facilityGroups" class="hs-fac-group">
+        <div class="hs-fac-group-title">
+          <i class="fas" [ngClass]="group.icon"></i>
+          <span>{{ group.title }}</span>
+        </div>
+        <div class="hs-fac-grid">
+          <button
+            *ngFor="let fac of group.items"
+            type="button"
+            class="hs-fac-card"
+            [class.is-active]="isFacilityActive(fac)"
+            [disabled]="!canManageFacilities"
+            (click)="toggleFacilityDirectly(fac)">
+            <span class="hs-fac-card-ico">
+              <i class="fas" [ngClass]="getFacilityIcon(fac)"></i>
+            </span>
+            <span class="hs-fac-card-name">{{ fac }}</span>
+            <span class="hs-fac-check">
+              <i class="fas" [ngClass]="isFacilityActive(fac) ? 'fa-check' : 'fa-plus'"></i>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       MODAL: QUẢN LÝ TIỆN ÍCH HÀNG LOẠT (LIGHT + DARK SYNCED)
+       ================================================================ -->
+  <div *ngIf="showFacilitiesModal()" class="hs-modal-backdrop" (click)="closeFacilitiesModal()">
+    <div class="hs-modal-card" (click)="$event.stopPropagation()">
+      <div class="hs-modal-header">
+        <div class="hs-modal-title-wrap">
+          <div class="hs-modal-ico"><i class="fas fa-sliders"></i></div>
+          <div>
+            <h4>Quản Lý Tiện Ích Cơ Sở</h4>
+            <p>Bật hoặc tắt các trang bị tiêu chuẩn cho <strong>{{ selectedProperty?.name || 'cơ sở này' }}</strong></p>
+          </div>
+        </div>
+        <button type="button" class="hs-modal-close" (click)="closeFacilitiesModal()" aria-label="Đóng">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="hs-modal-subbar">
+        <div class="hs-search-box hs-search-box-modal">
+          <i class="fas fa-magnifying-glass"></i>
+          <input
+            type="text"
+            placeholder="Tìm tiện ích..."
+            [ngModel]="facilitySearch()"
+            (ngModelChange)="facilitySearch.set($event)" />
+        </div>
+
+        <div class="hs-modal-bulk">
+          <span class="hs-selected-count">Đã chọn <strong>{{ modalSelectedFacilities().size }}</strong>/{{ allStandardFacilities.length }}</span>
+          <button type="button" class="hs-link-btn" (click)="selectAllFacilities()">Chọn hết</button>
+          <span class="hs-dot-sep">·</span>
+          <button type="button" class="hs-link-btn" (click)="clearAllFacilities()">Bỏ hết</button>
+        </div>
+      </div>
+
+      <div class="hs-modal-body">
+        <div *ngFor="let group of filteredFacilityGroups()" class="hs-modal-group">
+          <div class="hs-modal-group-lbl">{{ group.title }}</div>
+          <div class="hs-modal-grid">
+            <button
+              *ngFor="let fac of group.items"
+              type="button"
+              class="hs-modal-toggle"
+              [class.is-selected]="modalSelectedFacilities().has(fac)"
+              (click)="toggleFacilityInModal(fac)">
+              <i [class]="modalSelectedFacilities().has(fac) ? 'fas fa-square-check' : 'far fa-square'"></i>
+              <span>{{ fac }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hs-modal-footer">
+        <button type="button" class="hs-btn hs-btn-ghost" (click)="closeFacilitiesModal()">Hủy bỏ</button>
+        <button type="button" class="hs-btn hs-btn-primary" (click)="saveFacilities()">
+          <i class="fas fa-check"></i>
+          <span>Lưu tiện ích ({{ modalSelectedFacilities().size }})</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,74 @@
+<div class="reg-step-fade w-100">
+  <!-- Step Heading & Quick Actions -->
+  <div class="reg-step-head d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+    <div>
+      <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+        <h3 class="reg-step-title mb-0">Trang bị &amp; Tiện ích nổi bật</h3>
+        <span class="reg-count-pill">
+          {{ state.selectedFacilities().size }} mục đã chọn
+        </span>
+      </div>
+      <p class="reg-step-sub mb-0">
+        Chọn các tiện nghi có tại cơ sở để hiển thị trực tiếp trên trang chi tiết phòng và bộ lọc tìm kiếm.
+      </p>
+    </div>
+
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <button type="button" class="reg-quick-btn" (click)="selectRecommended()">
+        <i class="fas fa-wand-magic-sparkles"></i>
+        <span>Gợi ý chuẩn</span>
+      </button>
+      <button type="button" class="reg-quick-btn" (click)="selectAll()">
+        <i class="fas fa-check-double"></i>
+        <span>Chọn tất cả</span>
+      </button>
+      <button type="button" class="reg-quick-btn reg-quick-btn-muted" (click)="clearAll()"
+        [disabled]="state.selectedFacilities().size === 0">
+        <i class="fas fa-rotate-left"></i>
+        <span>Bỏ chọn</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Categorized Amenity Groups -->
+  <div class="d-flex flex-column gap-3 mb-2">
+    <div class="reg-cat-card" *ngFor="let cat of amenityCategories">
+      <div class="reg-cat-head">
+        <div class="d-flex align-items-center gap-2">
+          <span class="reg-cat-ico"><i class="fas {{ cat.categoryIcon }}"></i></span>
+          <span class="reg-cat-name">{{ cat.categoryName }}</span>
+        </div>
+        <span class="reg-cat-count">{{ cat.items.length }} tiện ích</span>
+      </div>
+
+      <div class="reg-amenity-grid">
+        <button
+          type="button"
+          *ngFor="let item of cat.items"
+          class="reg-amenity-chip"
+          [class.active]="state.selectedFacilities().has(item.name)"
+          (click)="state.toggleFacility(item.name)"
+        >
+          <span class="reg-amenity-left">
+            <span class="reg-amenity-ico"><i class="fas {{ item.icon }}"></i></span>
+            <span class="reg-amenity-label">{{ item.name }}</span>
+          </span>
+          <i class="fas reg-amenity-check"
+            [ngClass]="state.selectedFacilities().has(item.name) ? 'fa-circle-check' : 'fa-plus'"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3 Actions -->
+  <div class="reg-actions-bar justify-content-between">
+    <button type="button" class="reg-btn-ghost" (click)="goToPrevStep()">
+      <i class="fas fa-arrow-left"></i>
+      <span>Quay lại</span>
+    </button>
+    <button type="button" class="reg-btn-primary" (click)="goToNextStep()">
+      <span>Tiếp tục: Xác nhận &amp; Thỏa thuận</span>
+      <i class="fas fa-arrow-right"></i>
+    </button>
+  </div>
+</div>

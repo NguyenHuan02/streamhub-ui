@@ -66,4 +66,11 @@ export class UserService {
       map(res => this.mapUser(res))
     );
   }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.baseUrl}/users/change-password`, {
+      currentPassword,
+      newPassword
+    });
+  }
 }

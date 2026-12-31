@@ -1,0 +1,864 @@
+<div class="modern-admin-layout" [class.light-mode]="currentTheme() === 'light'" [class.sidebar-collapsed]="isSidebarCollapsed()">
+  
+  <!-- Floating Sidebar Edge Collapse / Expand Toggle Button (Kiểu 1 - Notion/Jira/Linear Style) -->
+  <button
+    type="button"
+    class="sidebar-edge-toggle-btn"
+    (click)="toggleSidebar()"
+    [title]="isSidebarCollapsed() ? 'Phóng to thanh menu module' : 'Thu nhỏ thanh menu module'">
+    <i class="fas fa-chevron-left"></i>
+  </button>
+
+  <!-- Left Navigation Sidebar -->
+  <aside class="modern-sidebar">
+    <div>
+      <!-- Brand Logo Header Card -->
+      <div class="brand-badge-box mb-3">
+        <div class="brand-logo-icon" (click)="isSidebarCollapsed() && toggleSidebar()" [title]="isSidebarCollapsed() ? 'Phóng to thanh menu' : 'SMARTSTAY ENTERPRISE'" style="cursor: pointer;">
+          <i class="fas fa-crown"></i>
+        </div>
+        <div class="brand-text-wrap flex-grow-1 overflow-hidden">
+          <div class="fw-bold text-white small text-truncate">SMARTSTAY ENTERPRISE</div>
+          <div class="text-secondary micro-text text-truncate" style="font-size: 0.7rem;">Operations Control Center</div>
+        </div>
+      </div>
+
+      <!-- TẦNG 2: SUPER ADMIN / PLATFORM ADMIN MENU (LỌC THEO VAI TRÒ RBAC) -->
+      <ng-container *ngIf="isSuperAdmin()">
+        <div *ngIf="canAccessAdminTab('ADMIN_ANALYTICS')" class="nav-section-label">
+          <i class="fas fa-chart-pie me-1"></i> <span class="nav-label-text">TỔNG QUAN &amp; BÁO CÁO</span>
+        </div>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_ANALYTICS')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_ANALYTICS'"
+          (click)="setTab('ADMIN_ANALYTICS')"
+          [title]="'nav.admin_analytics' | translate"
+        >
+          <span class="admin-nav-icon nav-ico-sky"><i class="fas fa-chart-line"></i></span>
+          <span class="nav-label-text">{{ 'nav.admin_analytics' | translate }}</span>
+        </button>
+
+        <div *ngIf="canAccessAdminTab('ADMIN_HOSTS') || canAccessAdminTab('ADMIN_HOTELS') || canAccessAdminTab('ADMIN_BOOKINGS') || canAccessAdminTab('ADMIN_REQUESTS')" class="nav-section-label mt-2">
+          <i class="fas fa-hotel me-1"></i> <span class="nav-label-text">THỊ TRƯỜNG &amp; ĐỐI TÁC</span>
+        </div>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_HOSTS')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_HOSTS'"
+          (click)="setTab('ADMIN_HOSTS')"
+          [title]="'nav.admin_hosts' | translate"
+        >
+          <span class="admin-nav-icon nav-ico-amber"><i class="fas fa-users-cog"></i></span>
+          <span class="nav-label-text">{{ 'nav.admin_hosts' | translate }}</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_HOTELS')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_HOTELS'"
+          (click)="setTab('ADMIN_HOTELS')"
+          title="Khách Sạn & Chỗ Nghỉ"
+        >
+          <span class="admin-nav-icon nav-ico-emerald"><i class="fas fa-city"></i></span>
+          <span class="nav-label-text">Khách Sạn &amp; Chỗ Nghỉ</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_BOOKINGS')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_BOOKINGS'"
+          (click)="setTab('ADMIN_BOOKINGS')"
+          title="Đơn Đặt & Hoàn Hủy"
+        >
+          <span class="admin-nav-icon nav-ico-indigo"><i class="fas fa-receipt"></i></span>
+          <span class="nav-label-text">Đơn Đặt &amp; Hoàn Hủy</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_REQUESTS')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_REQUESTS'"
+          (click)="setTab('ADMIN_REQUESTS')"
+          [title]="'nav.admin_requests' | translate"
+        >
+          <span class="admin-nav-icon nav-ico-rose"><i class="fas fa-inbox"></i></span>
+          <span class="nav-label-text">{{ 'nav.admin_requests' | translate }}</span>
+          <span *ngIf="pendingRequestsCount() > 0" class="badge bg-secondary text-white rounded-pill ms-auto micro-text nav-badge-pill">{{ 'common.new' | translate }}</span>
+        </button>
+
+        <div *ngIf="canAccessAdminTab('ADMIN_FINANCE')" class="nav-section-label mt-2">
+          <i class="fas fa-wallet me-1"></i> <span class="nav-label-text">TÀI CHÍNH &amp; VẬN HÀNH</span>
+        </div>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_FINANCE')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_FINANCE'"
+          (click)="setTab('ADMIN_FINANCE')"
+          title="Quyết Toán & Payout"
+        >
+          <span class="admin-nav-icon nav-ico-teal"><i class="fas fa-file-invoice-dollar"></i></span>
+          <span class="nav-label-text">Quyết Toán &amp; Payout</span>
+          <span *ngIf="pendingSettlementCount() > 0" class="badge bg-danger text-white rounded-pill ms-auto micro-text nav-badge-pill">{{ pendingSettlementCount() }}</span>
+        </button>
+
+        <div *ngIf="canAccessAdminTab('ADMIN_PROMOTIONS') || canAccessAdminTab('ADMIN_REVIEWS') || canAccessAdminTab('ADMIN_SUPPORT') || canAccessAdminTab('ADMIN_CONTENT') || canAccessAdminTab('ADMIN_BLOG') || canAccessAdminTab('ADMIN_LOCATIONS')" class="nav-section-label mt-2">
+          <i class="fas fa-bullhorn me-1"></i> <span class="nav-label-text">CSKH, MARKETING &amp; NỘI DUNG</span>
+        </div>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_PROMOTIONS')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_PROMOTIONS'"
+          (click)="setTab('ADMIN_PROMOTIONS')"
+          title="Khuyến Mãi & Campaign"
+        >
+          <span class="admin-nav-icon nav-ico-orange"><i class="fas fa-tags"></i></span>
+          <span class="nav-label-text">Khuyến Mãi &amp; Campaign</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_REVIEWS')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_REVIEWS'"
+          (click)="setTab('ADMIN_REVIEWS')"
+          title="Đánh Giá & Kiểm Duyệt"
+        >
+          <span class="admin-nav-icon nav-ico-yellow"><i class="fas fa-star-half-stroke"></i></span>
+          <span class="nav-label-text">Đánh Giá &amp; Kiểm Duyệt</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_SUPPORT')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_SUPPORT'"
+          (click)="setTab('ADMIN_SUPPORT')"
+          title="CSKH, Khiếu nại Phòng &amp; Hoàn tiền Online"
+        >
+          <span class="admin-nav-icon nav-ico-indigo"><i class="fas fa-headset"></i></span>
+          <span class="nav-label-text">CSKH &amp; Khiếu nại</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_CONTENT')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_CONTENT'"
+          (click)="setTab('ADMIN_CONTENT')"
+          title="CMS & Banner Sàn"
+        >
+          <span class="admin-nav-icon nav-ico-purple"><i class="fas fa-layer-group"></i></span>
+          <span class="nav-label-text">CMS &amp; Banner Sàn</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_BLOG')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_BLOG'"
+          (click)="setTab('ADMIN_BLOG')"
+          title="Tin Tức, Blog & Kiểm Duyệt Bài Báo"
+        >
+          <span class="admin-nav-icon nav-ico-indigo"><i class="fas fa-newspaper"></i></span>
+          <span class="nav-label-text">Tin Tức &amp; Blog Sàn</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_LOCATIONS')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_LOCATIONS'"
+          (click)="setTab('ADMIN_LOCATIONS')"
+          title="Quản Lý Địa Danh"
+        >
+          <span class="admin-nav-icon nav-ico-blue"><i class="fas fa-map-location-dot"></i></span>
+          <span class="nav-label-text">Quản Lý Địa Danh</span>
+        </button>
+
+        <div *ngIf="canAccessAdminTab('ADMIN_ACCOUNTS') || canAccessAdminTab('ADMIN_RBAC_MATRIX') || canAccessAdminTab('ADMIN_SETTINGS') || canAccessAdminTab('ADMIN_AUDIT_LOG')" class="nav-section-label mt-2">
+          <i class="fas fa-shield-alt me-1"></i> <span class="nav-label-text">HỆ THỐNG &amp; BẢO MẬT</span>
+        </div>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_ACCOUNTS')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_ACCOUNTS'"
+          (click)="setTab('ADMIN_ACCOUNTS')"
+          [title]="'nav.admin_accounts' | translate"
+        >
+          <span class="admin-nav-icon nav-ico-pink"><i class="fas fa-key"></i></span>
+          <span class="nav-label-text">{{ 'nav.admin_accounts' | translate }}</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_RBAC_MATRIX')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_RBAC_MATRIX'"
+          (click)="setTab('ADMIN_RBAC_MATRIX')"
+          title="Ma Trận RBAC & Matrix"
+        >
+          <span class="admin-nav-icon nav-ico-violet"><i class="fas fa-network-wired"></i></span>
+          <span class="nav-label-text">Ma Trận RBAC &amp; Matrix</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_SETTINGS')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_SETTINGS'"
+          (click)="setTab('ADMIN_SETTINGS')"
+          title="Cấu Hình Sàn & Phí"
+        >
+          <span class="admin-nav-icon nav-ico-green"><i class="fas fa-sliders"></i></span>
+          <span class="nav-label-text">Cấu Hình Sàn &amp; Phí</span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_AUDIT_LOG')"
+          class="nav-item-btn" 
+          [class.active]="activeNavTab() === 'ADMIN_AUDIT_LOG'"
+          (click)="setTab('ADMIN_AUDIT_LOG')"
+          [title]="'nav.admin_audit_log' | translate"
+        >
+          <span class="admin-nav-icon nav-ico-red"><i class="fas fa-shield-halved"></i></span>
+          <span class="nav-label-text">{{ 'nav.admin_audit_log' | translate }}</span>
+        </button>
+
+        <div *ngIf="canAccessAdminTab('ADMIN_AI_ENGINE') || canAccessAdminTab('ADMIN_JOBS') || canAccessAdminTab('ADMIN_FINDER')" class="nav-section-label mt-3">
+          <i class="fas fa-server me-1"></i> <span class="nav-label-text">HỆ THỐNG &amp; LOGS</span>
+        </div>
+
+        <button
+          *ngIf="canAccessAdminTab('ADMIN_AI_ENGINE')"
+          class="nav-item-btn"
+          [class.active]="activeNavTab() === 'ADMIN_AI_ENGINE'"
+          (click)="setTab('ADMIN_AI_ENGINE')"
+          title="Quản lý AI Bot & LLM Engine (Chọn Ollama Server hoặc Google Gemini)"
+        >
+          <span class="admin-nav-icon nav-ico-indigo"><i class="fas fa-robot"></i></span>
+          <span class="nav-label-text">AI Bot &amp; LLM Engine</span>
+          <span *ngIf="aiEngineStatus() as ai"
+                class="badge rounded-pill ms-auto micro-text nav-badge-pill bg-secondary bg-opacity-25 text-secondary">
+            {{ !ai.aiEnabled ? 'OFF' : ai.activeProvider }}
+          </span>
+        </button>
+
+        <button
+          *ngIf="canAccessAdminTab('ADMIN_JOBS')"
+          class="nav-item-btn"
+          [class.active]="activeNavTab() === 'ADMIN_JOBS'"
+          (click)="setTab('ADMIN_JOBS')"
+          title="Điều Khiển Job Service & Giới Hạn Tài Nguyên"
+        >
+          <span class="admin-nav-icon nav-ico-indigo"><i class="fas fa-microchip"></i></span>
+          <span class="nav-label-text">Job Service &amp; Tài Nguyên</span>
+          <span *ngIf="jobServiceStatus() as js"
+                class="badge rounded-pill ms-auto micro-text nav-badge-pill bg-secondary bg-opacity-25 text-secondary">
+            {{ js.engineEnabled ? 'ON' : 'OFF' }}
+          </span>
+        </button>
+
+        <button 
+          *ngIf="canAccessAdminTab('ADMIN_FINDER')"
+          class="nav-item-btn fw-bold" 
+          (click)="openFinderInNewTab()"
+          title="Mở System Finder & Logs trong tab mới"
+        >
+          <span class="admin-nav-icon nav-ico-indigo"><i class="fas fa-folder-tree"></i></span>
+          <span class="nav-label-text">System Finder &amp; Logs</span>
+          <i class="fas fa-arrow-up-right-from-square ms-auto micro-text opacity-75 nav-badge-pill"></i>
+        </button>
+      </ng-container>
+
+      <!-- BOTTOM LOGOUT -->
+    </div>
+    <div class="pt-2 border-top border-secondary border-opacity-25 sidebar-bottom-box">
+      <button class="btn btn-outline-secondary btn-sm w-100 rounded-pill fw-bold py-2 micro-text shadow-sm sidebar-logout-btn" (click)="logout()" title="Đăng Xuất">
+        <i class="fas fa-sign-out-alt" [class.me-1]="!isSidebarCollapsed()"></i> <span class="nav-label-text">Đăng Xuất</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Canvas View -->
+  <main class="modern-main-content">
+    
+    <!-- Floating Top Header Bar -->
+    <header class="top-control-bar">
+      <div class="d-flex align-items-center gap-3">
+        <div class="header-icon-box shadow-sm">
+          <i class="fas fa-shield-halved text-slate-300"></i>
+        </div>
+        <div>
+          <h4 class="top-title-text fw-bold mb-0">
+            {{ 'header.admin_title' | translate }}
+          </h4>
+          <div class="header-subtitle">
+            <span class="badge bg-slate-800 text-slate-300 border border-secondary border-opacity-25 rounded-pill px-2 py-0 micro-text fw-bold">
+              {{ currentUserSubRole() || 'ADMIN' }}
+            </span>
+            <span class="text-secondary micro-text ms-2 font-monospace">Hệ thống trung tâm SmartStay Platform</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <!-- Quick Start/Stop Job Service Control (ONLY when FULL permission on JOB_ENGINE) -->
+        <div *ngIf="canEditAdminTab('ADMIN_JOBS')" class="d-flex align-items-center gap-1">
+          <button
+            type="button"
+            class="job-quick-pill-btn"
+            [class.job-quick-on]="jobServiceStatus()?.engineEnabled"
+            [class.job-quick-off]="jobServiceStatus() && !jobServiceStatus()?.engineEnabled"
+            [disabled]="isTogglingJobService()"
+            (click)="toggleJobServiceFromHeader()"
+            [title]="jobServiceStatus() ? (jobServiceStatus()?.engineEnabled ? 'Bấm để TẮT Job Service ngay (giảm CPU/nhiệt máy)' : 'Bấm để BẬT Job Service') : 'Mở Trung Tâm Điều Khiển Job Service'">
+            <span class="job-quick-dot"
+                  [class.dot-on]="jobServiceStatus()?.engineEnabled"
+                  [class.dot-off]="jobServiceStatus() && !jobServiceStatus()?.engineEnabled"
+                  [class.dot-offline]="!jobServiceStatus()"></span>
+            <i *ngIf="isTogglingJobService()" class="fas fa-spinner fa-spin"></i>
+            <span class="job-quick-label">
+              Job: {{ jobServiceStatus() ? (jobServiceStatus()?.engineEnabled ? 'ON' : 'OFF') : '8085' }}
+            </span>
+            <span *ngIf="jobServiceStatus() as js" class="job-quick-ram">
+              {{ js.usedRamMb }}/{{ js.effectiveRamLimitMb }}MB
+            </span>
+          </button>
+          <button
+            type="button"
+            class="btn-icon-control"
+            (click)="setTab('ADMIN_JOBS')"
+            title="Cấu hình giới hạn RAM/CPU & Luồng Job Service (Super Admin)">
+            <i class="fas fa-microchip text-warning"></i>
+          </button>
+        </div>
+
+        <app-portal-notification-bell
+          [showAutoJobTab]="false"
+          (selectNotification)="handleAdminNotificationClick($event)">
+        </app-portal-notification-bell>
+
+        <button 
+          type="button" 
+          class="btn-icon-control" 
+          (click)="openFinderInNewTab()" 
+          title="Mở System Finder & Centralized Logs (Tab mới)"
+        >
+          <i class="fas fa-folder-tree text-cyan-400"></i>
+        </button>
+
+        <button 
+          type="button" 
+          class="btn-icon-control" 
+          (click)="loadData()" 
+          title="Làm mới dữ liệu"
+        >
+          <i class="fas fa-arrows-rotate"></i>
+        </button>
+
+        <button 
+          type="button" 
+          class="btn-icon-control" 
+          (click)="toggleTheme()" 
+          [title]="currentTheme() === 'light' ? 'Chế độ Tối' : 'Chế độ Sáng'"
+        >
+          <i class="fas" [ngClass]="currentTheme() === 'light' ? 'fa-moon text-slate-300' : 'fa-sun text-slate-300'"></i>
+        </button>
+
+        <app-language-selector></app-language-selector>
+
+        <div class="header-divider-v"></div>
+
+        <div class="user-capsule-badge shadow-sm">
+          <div class="user-capsule-avatar shadow-sm">
+            <i class="fas fa-crown text-slate-300"></i>
+          </div>
+          <div class="user-capsule-info">
+            <span class="user-capsule-name">{{ currentUser()?.firstName || currentUser()?.username }}</span>
+            <span class="user-capsule-role">{{ currentUserSubRole() || 'Admin' }}</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- In-Page Module Context Bar with Hover Business Info Icon (i) -->
+    <div *ngIf="isAdminPortal()" class="d-flex align-items-center justify-content-between gap-2 px-1 mb-3">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="fw-bold" [style.color]="currentTheme() === 'light' ? '#0f172a' : '#f1f5f9'" style="font-size: 0.96rem; letter-spacing: -0.01em;">
+          {{ getActiveAdminModuleTitle() }}
+        </span>
+        <app-module-info-badge [moduleKey]="activeNavTab()" [theme]="currentTheme()"></app-module-info-badge>
+      </div>
+    </div>
+
+    <!-- Read-Only RBAC Banner (Displayed when role only has VIEW permission on current Admin module) -->
+    <div *ngIf="isAdminPortal() && activeNavTab() !== 'ADMIN_ANALYTICS' && activeNavTab() !== 'ADMIN_AUDIT_LOG' && !canEditAdminTab(activeNavTab())"
+         class="d-flex align-items-center gap-2 px-3 py-2 mb-3 rounded-3"
+         style="background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28); font-size: 0.78rem; color: var(--bs-body-color);">
+      <i class="fas fa-eye" style="color: #6366f1;"></i>
+      <span>
+        <strong>Chế độ Chỉ xem (Read-Only):</strong>
+        Vai trò <span class="font-monospace fw-bold">{{ currentUserSubRole() }}</span> chỉ được cấp <strong>Quyền Xem</strong> tại phân hệ này — các nút thêm, sửa, duyệt và lưu dữ liệu đã được ẩn.
+      </span>
+    </div>
+
+    <!-- TAB ADMIN 1: PHÂN TÍCH SỐ LIỆU & TRAFFIC TOÀN SÀN -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_ANALYTICS'">
+      <app-admin-analytics
+        [grossMerchandiseVolume]="grossMerchandiseVolume"
+        [platformCommissionRevenue]="platformCommissionRevenue"
+        [totalViewsWeekly]="totalViewsWeekly"
+        [totalUniqueVisitorsWeekly]="totalUniqueVisitorsWeekly"
+        [dailyTrafficData]="dailyTrafficData()"
+        [categoryBreakdown]="categoryBreakdown()"
+        [topDestinations]="topDestinations()"
+        (onExportCsv)="exportAdminPlatformReportCSV()"
+        (onNavigateTab)="setTab($event)">
+      </app-admin-analytics>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: MA TRẬN PHÂN QUYỀN RBAC & DATA SCOPE (MATRIX) -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_RBAC_MATRIX'">
+      <app-admin-rbac
+        [theme]="currentTheme()"
+        [canEdit]="canEditAdminTab('ADMIN_RBAC_MATRIX')"
+        [userAccounts]="userAccounts()"
+        [rbacCategoryFilter]="rbacCategoryFilter"
+        [filteredRbacRoles]="filteredRbacRoles()"
+        [selectedRbacRole]="selectedRbacRole()"
+        [rbacModulesList]="rbacModulesList"
+        [hasRolePermission]="hasRolePermission.bind(this)"
+        (onSelectRole)="selectRbacRole($event)"
+        (onTogglePermission)="toggleRolePermission($event.code, $event.resource, $event.action)">
+      </app-admin-rbac>
+    </ng-container>
+
+    <!-- TAB ADMIN 2: QUẢN LÝ TÀI KHOẢN & PHÂN QUYỀN (ACCOUNTS & ROLES) -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_ACCOUNTS'">
+      <app-admin-accounts
+        [canEdit]="canEditAdminTab('ADMIN_ACCOUNTS')"
+        [userAccounts]="userAccounts()"
+        (onExportCsv)="exportAdminPlatformReportCSV()"
+        (onOpenCreateAccount)="openCreateAccountModal()"
+        (onUpgradeUserToAgent)="upgradeUserToAgent($event)"
+        (onChangeUserRole)="changeUserRole($event.acc, $event.role)"
+        (onToggleAccountLock)="toggleAccountLock($event)"
+        (onDeleteUserAccount)="deleteUserAccount($event)">
+      </app-admin-accounts>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: TÀI CHÍNH, HOA HỒNG SÀN & QUYẾT TOÁN PAYOUT   -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_FINANCE'">
+      <app-admin-finance
+        [canEdit]="canEditAdminTab('ADMIN_FINANCE')"
+        [grossMerchandiseVolume]="grossMerchandiseVolume"
+        [platformCommissionRevenue]="platformCommissionRevenue"
+        [totalPendingPayoutAmount]="totalPendingPayoutAmount"
+        [pendingSettlementCount]="pendingSettlementCount"
+        [totalPaidPayoutAmount]="totalPaidPayoutAmount"
+        [settlements]="settlements()"
+        (onExportCsv)="exportSettlementsCSV()"
+        (onApprovePayout)="approveSettlementPayout($event)"
+        (onRejectPayout)="rejectSettlementPayout($event)">
+      </app-admin-finance>
+    </ng-container>
+
+    <!-- TAB ADMIN 3: QUẢN LÝ CHỦ CƠ SỞ ĐỐI TÁC (PARTNER HOSTS) -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_HOSTS'">
+      <app-admin-hosts
+        [canEdit]="canEditAdminTab('ADMIN_HOSTS')"
+        [totalHostsCount]="totalHostsCount"
+        [activeHostsCount]="activeHostsCount"
+        [suspendedHostsCount]="suspendedHostsCount"
+        [hostSearchQuery]="hostSearchQuery"
+        [hostTypeFilter]="hostTypeFilter"
+        [hostStatusFilter]="hostStatusFilter"
+        [filteredHosts]="filteredHosts()"
+        (onSuspendHost)="suspendHost($event)"
+        (onReactivateHost)="reactivateHost($event)">
+      </app-admin-hosts>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: QUẢN LÝ KHÁCH SẠN & CHỖ NGHỈ TOÀN SÀN         -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_HOTELS'">
+      <app-admin-hotels [canEdit]="canEditAdminTab('ADMIN_HOTELS')" [hotels]="adminHotels()"></app-admin-hotels>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: QUẢN LÝ ĐƠN ĐẶT PHÒNG, HOÀN HỦY & REFUND      -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_BOOKINGS'">
+      <app-admin-bookings
+        [canEdit]="canEditAdminTab('ADMIN_BOOKINGS')"
+        [bookings]="adminBookings()"
+        (onDateRangeChange)="loadAdminBookingsFiltered($event)">
+      </app-admin-bookings>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: PROMOTION, VOUCHER & CHIẾN DỊCH MARKETING     -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_PROMOTIONS'">
+      <app-admin-promotions [canEdit]="canEditAdminTab('ADMIN_PROMOTIONS')" [promotions]="adminPromotions()"></app-admin-promotions>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: QUẢN LÝ ĐÁNH GIÁ & KIỂM DUYỆT (REVIEWS)       -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_REVIEWS'">
+      <app-admin-reviews [canEdit]="canEditAdminTab('ADMIN_REVIEWS')"></app-admin-reviews>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: CHĂM SÓC KHÁCH HÀNG SÀN (SMART CSKH :8089)    -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_SUPPORT'">
+      <app-admin-support [theme]="currentTheme()" [canEdit]="canEditAdminTab('ADMIN_SUPPORT')"></app-admin-support>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: CMS QUẢN TRỊ NỘI DUNG & BANNER TRANG CHỦ      -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_CONTENT'">
+      <app-admin-content [canEdit]="canEditAdminTab('ADMIN_CONTENT')"></app-admin-content>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: QUẢN LÝ ĐỊA DANH & BẢN ĐỒ ĐIỂM ĐẾN (LOCATIONS) -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_LOCATIONS'">
+      <app-admin-locations [canEdit]="canEditAdminTab('ADMIN_LOCATIONS')"></app-admin-locations>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: CẤU HÌNH HỆ THỐNG & HOA HỒNG (SETTINGS)        -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_SETTINGS'">
+      <app-admin-settings
+        [canEdit]="canEditAdminTab('ADMIN_SETTINGS')"
+        (onOpenFinance)="setTab('ADMIN_FINANCE')">
+      </app-admin-settings>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: QUẢN LÝ AI BOT & LLM ENGINE (OLLAMA / GEMINI)  -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_AI_ENGINE'">
+      <app-admin-ai-engine [canEdit]="canEditAdminTab('ADMIN_AI_ENGINE')" (statusChanged)="onAiEngineStatusChanged($event)"></app-admin-ai-engine>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: ĐIỀU KHIỂN JOB SERVICE & TÀI NGUYÊN           -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_JOBS' && canAccessAdminTab('ADMIN_JOBS')">
+      <app-admin-job-service [canEdit]="canEditAdminTab('ADMIN_JOBS')" (statusChanged)="onJobServiceStatusChanged($event)"></app-admin-job-service>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: DUYỆT HỒ SƠ ĐỐI TÁC AGENT (ONBOARDING APPROVAL) -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_REQUESTS'">
+      <app-admin-requests
+        [canEdit]="canEditAdminTab('ADMIN_REQUESTS')"
+        [requests]="onboardingRequests()"
+        [pendingRequestsCount]="pendingRequestsCount"
+        (onApprove)="approveOnboarding($event)"
+        (onReject)="rejectOnboarding($event)"
+        (onViewDetail)="openRequestDetail($event)">
+      </app-admin-requests>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: NHẬT KÝ AUDIT LOG & BẢO MẬT HỆ THỐNG          -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_AUDIT_LOG'">
+      <app-admin-audit-log
+        [auditLogs]="auditLogs()"
+        (onExportCsv)="exportAuditLogsCSV()">
+      </app-admin-audit-log>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB ADMIN: TIN TỨC, BLOG & KIỂM DUYỆT BÀI BÁO            -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'ADMIN_BLOG'">
+      <app-admin-blog
+        [canEdit]="canEditAdminTab('ADMIN_BLOG')"
+        [theme]="currentTheme()">
+      </app-admin-blog>
+    </ng-container>
+
+  </main>
+
+  <!-- MODAL: TẠO TÀI KHOẢN HỆ THỐNG MỚI (SUPER ADMIN) -->
+  <div class="adm-backdrop" *ngIf="isCreateAccountModalOpen()" (click)="closeCreateAccountModal()">
+    <div class="adm-dialog adm-dialog-sm" (click)="$event.stopPropagation()">
+      <div class="adm-header">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <span class="adm-head-ico"><i class="fas fa-user-plus"></i></span>
+          <div class="min-w-0">
+            <h5 class="adm-title">{{ 'admin.accounts.modal_create_title' | translate }}</h5>
+            <div class="adm-sub">{{ 'admin.accounts.modal_create_subtitle' | translate }}</div>
+          </div>
+        </div>
+        <button type="button" class="adm-close" (click)="closeCreateAccountModal()" title="Đóng">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="adm-body">
+        <form id="adminCreateAccountForm" (ngSubmit)="submitCreateAccount()">
+          <div class="adm-card mb-3">
+            <div class="adm-sec-head">
+              <span class="adm-sec-num">01</span>
+              <span class="adm-sec-title">Thông tin tài khoản &amp; liên hệ</span>
+            </div>
+            <div class="row g-3">
+              <div class="col-12 col-sm-6">
+                <label class="adm-label">{{ 'admin.accounts.label_username' | translate }} <span class="adm-req">*</span></label>
+                <input type="text" class="adm-input font-monospace" [(ngModel)]="newAccountForm.username" name="username" placeholder="VD: tuan_agent101" required>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="adm-label">{{ 'admin.accounts.label_fullname' | translate }} <span class="adm-req">*</span></label>
+                <input type="text" class="adm-input" [(ngModel)]="newAccountForm.fullName" name="fullName" placeholder="VD: Nguyễn Tuấn Anh" required>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="adm-label">{{ 'admin.accounts.label_email' | translate }}</label>
+                <input type="email" class="adm-input" [(ngModel)]="newAccountForm.email" name="email" placeholder="tuan@gmail.com">
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="adm-label">{{ 'admin.accounts.label_phone' | translate }}</label>
+                <input type="text" class="adm-input font-monospace" [(ngModel)]="newAccountForm.phone" name="phone" placeholder="0901234567">
+              </div>
+              <div class="col-12">
+                <label class="adm-label">Mật khẩu đăng nhập</label>
+                <div class="adm-input-group">
+                  <input
+                    [type]="showAccountPassword() ? 'text' : 'password'"
+                    class="adm-input"
+                    [(ngModel)]="newAccountForm.password"
+                    name="password"
+                    placeholder="Để trống để dùng mật khẩu mặc định Password123!">
+                  <button
+                    type="button"
+                    class="adm-icon-btn"
+                    (click)="showAccountPassword.set(!showAccountPassword())"
+                    title="Ẩn / Hiện mật khẩu">
+                    <i class="fas" [class.fa-eye]="!showAccountPassword()" [class.fa-eye-slash]="showAccountPassword()"></i>
+                  </button>
+                </div>
+                <div class="adm-hint">Nếu để trống, hệ thống tự khởi tạo mật khẩu mặc định <span class="font-monospace fw-semibold">Password123!</span>.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="adm-card">
+            <div class="adm-sec-head">
+              <span class="adm-sec-num">02</span>
+              <span class="adm-sec-title">Vai trò &amp; phạm vi quản trị</span>
+            </div>
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="adm-label">{{ 'admin.accounts.label_role' | translate }}</label>
+                <select class="adm-select" [(ngModel)]="newAccountForm.role" name="role">
+                  <optgroup label="PLATFORM ADMIN (7 ROLES)">
+                    <option value="SUPER_ADMIN">SUPER_ADMIN (Chủ Sàn - Toàn Quyền)</option>
+                    <option value="SYSTEM_ADMIN">SYSTEM_ADMIN (Quản Trị Hệ Thống)</option>
+                    <option value="CONTENT_ADMIN">CONTENT_ADMIN (Quản Trị Nội Dung)</option>
+                    <option value="FINANCE_ADMIN">FINANCE_ADMIN (Quản Trị Tài Chính Sàn)</option>
+                    <option value="BOOKING_ADMIN">BOOKING_ADMIN (Quản Trị Đặt Phòng Sàn)</option>
+                    <option value="REPORT_ADMIN">REPORT_ADMIN (Báo Cáo Số Liệu Sàn)</option>
+                    <option value="SUPPORT_ADMIN">SUPPORT_ADMIN (Chăm Sóc Khách Hàng)</option>
+                  </optgroup>
+                  <optgroup label="AGENT PARTNER (6 ROLES)">
+                    <option value="AGENT_ADMIN">AGENT_ADMIN (Chủ Cơ Sở / Host Trực Tiếp)</option>
+                    <option value="BOOKING_STAFF">BOOKING_STAFF (Lễ Tân / Đặt Phòng)</option>
+                    <option value="PROPERTY_MANAGER">PROPERTY_MANAGER (Quản Lý Chi Nhánh)</option>
+                    <option value="CONTENT_STAFF">CONTENT_STAFF (Media &amp; Nội Dung)</option>
+                    <option value="FINANCE_STAFF">FINANCE_STAFF (Kế Toán Cơ Sở)</option>
+                    <option value="REPORT_STAFF">REPORT_STAFF (Báo Cáo Cơ Sở)</option>
+                  </optgroup>
+                  <optgroup label="KHÁCH HÀNG">
+                    <option value="USER">USER (Khách Hàng Thông Thường)</option>
+                  </optgroup>
+                </select>
+              </div>
+
+              <div class="col-12" *ngIf="isStaffRole(newAccountForm.role)">
+                <label class="adm-label">Gán trực thuộc Agent chủ quản <span class="adm-req">*</span></label>
+                <select class="adm-select" [(ngModel)]="newAccountForm.parentAgentId" name="parentAgentId">
+                  <option [ngValue]="undefined" disabled>-- Chọn Agent Chủ Quản --</option>
+                  <option *ngFor="let agent of mainAgentsList()" [ngValue]="agent.id">
+                    {{ agent.fullName }} ({{ agent.propertyName || 'Cơ sở' }}) - @{{ agent.username }}
+                  </option>
+                </select>
+                <div class="adm-hint">Nhân viên sẽ được tự động gom nhóm dưới Agent chủ quản đã chọn.</div>
+              </div>
+
+              <div class="col-12" *ngIf="newAccountForm.role === 'AGENT_ADMIN'">
+                <label class="adm-label">Tên cơ sở quản lý (Khách sạn / Homestay / Resort) <span class="adm-req">*</span></label>
+                <input
+                  type="text"
+                  class="adm-input"
+                  [(ngModel)]="newAccountForm.propertyName"
+                  name="propertyName"
+                  placeholder="VD: Grand Tourane Hotel Đà Nẵng..."
+                  required>
+                <div class="adm-hint">Hiển thị là cơ sở chính của Host và tự liên kết với đội ngũ nhân sự trực thuộc.</div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="adm-footer">
+        <span class="adm-hint m-0">Các mục <span class="adm-req">*</span> là bắt buộc</span>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="adm-btn adm-btn-ghost" (click)="closeCreateAccountModal()">{{ 'common.cancel' | translate }}</button>
+          <button type="submit" form="adminCreateAccountForm" class="adm-btn adm-btn-primary">
+            <i class="fas fa-check"></i>
+            <span>{{ 'admin.accounts.btn_submit_create' | translate }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: XEM CHI TIẾT HỒ SƠ ĐĂNG KÝ ĐỐI TÁC LÊN SÀN (COMPACT ZERO-SCROLL 2-COL) -->
+  <div class="adm-backdrop" *ngIf="selectedRequestDetail() as req" (click)="closeRequestDetail()">
+    <div class="adm-dialog adm-dialog-lg" (click)="$event.stopPropagation()">
+      <!-- Compact Header with integrated Status Pill -->
+      <div class="adm-header">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <span class="adm-head-ico">
+            <i class="fas" [ngClass]="getPropertyTypeIcon(req.propertyType)"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+              <h5 class="adm-title text-truncate">{{ req.propertyName }}</h5>
+              <span class="adm-pill font-monospace">#REQ-{{ req.id }}</span>
+              <span class="adm-pill" [ngClass]="req.status === 'APPROVED' ? 'success' : (req.status === 'REJECTED' ? 'danger' : 'accent')">
+                <i class="fas" [ngClass]="req.status === 'APPROVED' ? 'fa-circle-check' : (req.status === 'REJECTED' ? 'fa-ban' : 'fa-clock')"></i>
+                {{ req.status === 'APPROVED' ? 'Đã duyệt' : (req.status === 'REJECTED' ? 'Từ chối' : 'Chờ duyệt') }}
+              </span>
+            </div>
+            <div class="adm-sub">
+              Hồ sơ đăng ký đối tác lên sàn SmartStay · Ngày gửi: <span class="font-monospace">{{ req.requestDate || 'Hôm nay' }}</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" class="adm-close" (click)="closeRequestDetail()" title="Đóng">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Zero-Scroll Body -->
+      <div class="adm-body" style="padding: 18px 24px;">
+        <!-- Top 4-Fact Strip -->
+        <div class="adm-kpi-row mb-3">
+          <div class="adm-kpi-box">
+            <div class="adm-kpi-lbl">Loại hình lưu trú</div>
+            <div class="adm-kpi-val" style="font-size: 0.92rem;">{{ formatPropertyType(req.propertyType) }}</div>
+          </div>
+          <div class="adm-kpi-box highlight">
+            <div class="adm-kpi-lbl">Quy mô phòng</div>
+            <div class="adm-kpi-val font-monospace" style="font-size: 0.96rem;">{{ req.totalRooms || 0 }} phòng</div>
+          </div>
+          <div class="adm-kpi-box">
+            <div class="adm-kpi-lbl">Tỉnh / Thành phố</div>
+            <div class="adm-kpi-val text-truncate" style="font-size: 0.92rem;" [title]="req.city">{{ req.city || 'Chưa cập nhật' }}</div>
+          </div>
+          <div class="adm-kpi-box">
+            <div class="adm-kpi-lbl">Ngày đăng ký</div>
+            <div class="adm-kpi-val font-monospace" style="font-size: 0.9rem;">{{ req.requestDate || 'Hôm nay' }}</div>
+          </div>
+        </div>
+
+        <!-- 2-Column Side-by-Side Cards -->
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <div class="adm-card h-100">
+              <div class="adm-sec-head">
+                <span class="adm-sec-num">01</span>
+                <span class="adm-sec-title">Người đại diện cơ sở</span>
+              </div>
+              <div class="adm-kv-row">
+                <span class="adm-kv-k">Chủ sở hữu</span>
+                <span class="adm-kv-v">{{ req.ownerName || 'Chưa cập nhật' }}</span>
+              </div>
+              <div class="adm-kv-row">
+                <span class="adm-kv-k">Số điện thoại</span>
+                <a [href]="'tel:' + req.phone" class="adm-kv-v font-monospace text-decoration-none" style="color: var(--am-accent);">
+                  {{ req.phone || 'Chưa có SĐT' }}
+                </a>
+              </div>
+              <div class="adm-kv-row">
+                <span class="adm-kv-k">Email liên hệ</span>
+                <a [href]="'mailto:' + req.email" class="adm-kv-v font-monospace text-decoration-none text-truncate" style="max-width: 65%; color: var(--am-text);" [title]="req.email">
+                  {{ req.email || 'Chưa có email' }}
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <div class="adm-card h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="adm-sec-head">
+                  <span class="adm-sec-num">02</span>
+                  <span class="adm-sec-title">Địa chỉ &amp; trạng thái kiểm duyệt</span>
+                </div>
+                <div class="adm-kv-row">
+                  <span class="adm-kv-k">Tỉnh / TP</span>
+                  <span class="adm-kv-v">{{ req.city || 'Chưa cập nhật' }}</span>
+                </div>
+                <div class="adm-kv-row" style="align-items: flex-start;">
+                  <span class="adm-kv-k">Địa chỉ</span>
+                  <span class="adm-kv-v fw-normal" style="max-width: 72%; line-height: 1.45; color: var(--am-secondary);">
+                    {{ req.address || 'Chưa cập nhật địa chỉ chi tiết' }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="adm-note mt-2" [class.danger]="req.status === 'REJECTED'">
+                <i class="fas" [ngClass]="req.status === 'APPROVED' ? 'fa-circle-check' : (req.status === 'REJECTED' ? 'fa-ban' : 'fa-circle-info')"></i>
+                <span>
+                  {{ req.status === 'APPROVED' ? 'Cơ sở đã được cấp phép vận hành trên sàn SmartStay.' : (req.status === 'REJECTED' ? 'Hồ sơ chưa đạt tiêu chuẩn kiểm duyệt của sàn.' : 'Kiểm tra thông tin liên hệ và địa chỉ trước khi phê duyệt.') }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Actions -->
+      <div class="adm-footer">
+        <button type="button" class="adm-btn adm-btn-ghost" (click)="closeRequestDetail()">Đóng</button>
+
+        <div class="d-flex align-items-center gap-2" *ngIf="req.status === 'PENDING' && canEditAdminTab('ADMIN_REQUESTS')">
+          <button type="button" class="adm-btn adm-btn-danger" (click)="rejectOnboarding(req); closeRequestDetail()">
+            <i class="fas fa-xmark"></i>
+            <span>Từ chối</span>
+          </button>
+          <button type="button" class="adm-btn adm-btn-primary" (click)="approveOnboarding(req); closeRequestDetail()">
+            <i class="fas fa-check"></i>
+            <span>Duyệt lên sàn</span>
+          </button>
+        </div>
+
+        <span *ngIf="req.status === 'APPROVED'" class="adm-pill success">
+          <i class="fas fa-circle-check"></i> Đã phê duyệt lên sàn
+        </span>
+        <span *ngIf="req.status === 'REJECTED'" class="adm-pill danger">
+          <i class="fas fa-ban"></i> Đã từ chối đơn đăng ký
+        </span>
+      </div>
+    </div>
+  </div>
+
+</div>

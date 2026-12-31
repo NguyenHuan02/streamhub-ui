@@ -1,0 +1,1205 @@
+<div class="finder-shell" [class.finder-light]="currentTheme() === 'light'">
+  <div
+    class="finder-window"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave($event)"
+    (drop)="onDropFiles($event)">
+
+    <!-- Hidden File Input for Upload -->
+    <input
+      #fileUploadInput
+      type="file"
+      multiple
+      class="hidden-file-input"
+      (change)="onFileInputSelected($event)" />
+
+    <!-- Drag & Drop Overlay -->
+    @if (isDraggingOver()) {
+      <div class="drop-overlay">
+        <div class="drop-overlay-card">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <h3>Thả tệp tin vào đây để tải lên</h3>
+          <p>Đích đến: <code>{{ currentPath() }}</code></p>
+        </div>
+      </div>
+    }
+
+    <!-- ===================================================================
+         TOP MACOS OPERATIONS TITLEBAR
+         =================================================================== -->
+    <header class="finder-topbar">
+      <div class="topbar-left">
+        <div class="mac-dots" title="SmartStay System Finder">
+          <span class="dot dot-red" routerLink="/admin" title="Quay lại Admin Portal"></span>
+          <span class="dot dot-yellow" (click)="onRefreshAll()" title="Làm mới dữ liệu"></span>
+          <span class="dot dot-green" (click)="toggleTheme()" title="Đổi giao diện Sáng / Tối"></span>
+        </div>
+
+        <div class="nav-btn-group">
+          <button
+            class="icon-btn"
+            (click)="onNavigateBack()"
+            [disabled]="storage.historyIndex() <= 0"
+            title="Quay lại">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <button
+            class="icon-btn"
+            (click)="onNavigateForward()"
+            [disabled]="storage.historyIndex() >= storage.history().length - 1"
+            title="Tiến tới">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+          <button
+            class="icon-btn"
+            (click)="onNavigateUp()"
+            [disabled]="currentPath() === '/'"
+            title="Thư mục cha">
+            <i class="fa-solid fa-arrow-up"></i>
+          </button>
+        </div>
+
+        <!-- 4-Mode Segmented Workspace Switcher -->
+        <nav class="workspace-tabs" aria-label="Finder Workspace Mode">
+          <button
+            class="ws-tab"
+            [class.active]="activeWorkspace() === 'EXPLORER'"
+            (click)="switchWorkspace('EXPLORER')">
+            <i class="fa-solid fa-folder-tree"></i>
+            <span>Tệp & Thư mục</span>
+          </button>
+          <button
+            class="ws-tab"
+            [class.active]="activeWorkspace() === 'SERVICES'"
+            (click)="switchWorkspace('SERVICES')">
+            <i class="fa-solid fa-server"></i>
+            <span>Services</span>
+            @if (servicesHealth(); as sh) {
+              <span class="ws-badge" [class.all-up]="sh.onlineCount === sh.totalCount">
+                {{ sh.onlineCount }}/{{ sh.totalCount }}
+              </span>
+            }
+          </button>
+          <button
+            class="ws-tab"
+            [class.active]="activeWorkspace() === 'CONSOLE'"
+            (click)="switchWorkspace('CONSOLE')">
+            <i class="fa-solid fa-terminal"></i>
+            <span>Live Console</span>
+            @if (isLiveTailActive()) {
+              <span class="live-dot-pulse"></span>
+            }
+          </button>
+          <button
+            class="ws-tab"
+            [class.active]="activeWorkspace() === 'SWAGGER'"
+            (click)="switchWorkspace('SWAGGER')">
+            <i class="fa-solid fa-book-open"></i>
+            <span>Swagger</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <!-- Global Server Search -->
+        <div class="search-wrap" [class.has-query]="searchQuery().length > 0">
+          <i class="fa-solid" [class.fa-magnifying-glass]="!isSearching()" [class.fa-spinner]="isSearching()" [class.fa-spin]="isSearching()"></i>
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="onSearchInputChange($event)"
+            placeholder="Tìm tệp hoặc nội dung toàn hệ thống..." />
+          <button
+            class="search-mode-chip"
+            [class.active]="searchIncludeContent()"
+            (click)="toggleSearchContent()"
+            title="Bật để tìm cả bên trong nội dung tệp log/config">
+            <i class="fa-solid fa-file-code"></i>
+            <span>Nội dung</span>
+          </button>
+          @if (searchQuery()) {
+            <button class="search-clear" (click)="clearSearch()" title="Xóa tìm kiếm">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          }
+        </div>
+
+        <button class="icon-btn" (click)="onRefreshAll()" title="Đồng bộ tất cả">
+          <i class="fa-solid fa-rotate" [class.fa-spin]="isLoadingDir() || isLoadingHealth()"></i>
+        </button>
+
+        <button class="icon-btn" (click)="toggleTheme()" [title]="currentTheme() === 'dark' ? 'Chuyển sang Giao diện Sáng' : 'Chuyển sang Giao diện Tối'">
+          <i class="fa-solid" [class.fa-sun]="currentTheme() === 'dark'" [class.fa-moon]="currentTheme() === 'light'"></i>
+        </button>
+
+        <a routerLink="/admin" class="back-admin-btn">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Admin</span>
+        </a>
+      </div>
+    </header>
+
+    <!-- ===================================================================
+         MAIN BODY: SIDEBAR + WORKSPACE STAGE
+         =================================================================== -->
+    <div class="finder-body">
+
+      <!-- LEFT SIDEBAR -->
+      <aside class="finder-sidebar">
+        <div class="sidebar-scroll">
+          <!-- Section 1: Quick Directories -->
+          <div class="sb-section">
+            <div class="sb-title">TRUY CẬP NHANH</div>
+            @for (folder of quickFolders; track folder.path) {
+              <button
+                class="sb-item"
+                [class.active]="activeWorkspace() === 'EXPLORER' && currentPath() === folder.path && searchResults() === null"
+                (click)="onSelectQuickFolder(folder.path)">
+                <i class="fa-solid {{ folder.icon }}"></i>
+                <span class="sb-label">{{ folder.label }}</span>
+                @if (folder.path === '/temp') {
+                  <span
+                    class="sb-mini-act"
+                    (click)="$event.stopPropagation(); cleanupTempFolder()"
+                    title="Dọn rác /temp">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </span>
+                }
+              </button>
+            }
+          </div>
+
+          <!-- Section 2: All 8 Live Microservices -->
+          <div class="sb-section">
+            <div class="sb-title-row">
+              <span class="sb-title">LIVE SERVICES ({{ servicesList().length }})</span>
+              <button class="sb-link" (click)="switchWorkspace('SERVICES')">Quản lý</button>
+            </div>
+
+            @for (svc of servicesList(); track svc.key) {
+              <button
+                class="sb-svc-item"
+                [class.active]="activeWorkspace() === 'CONSOLE' && consoleLogPath() === svc.liveLogPath"
+                (click)="onSelectServiceInSidebar(svc)"
+                [title]="svc.name + ' (:' + svc.port + ') — Click để xem live log'">
+                <span class="svc-dot" [class.online]="svc.online" [class.offline]="!svc.online"></span>
+                <span class="sb-label">{{ svc.key }}</span>
+                <span class="sb-svc-ram" *ngIf="svc.online && svc.usedHeapMb > 0">
+                  {{ svc.usedHeapMb }}M
+                </span>
+                <span class="sb-svc-port" *ngIf="!svc.online || svc.usedHeapMb <= 0">
+                  :{{ svc.port }}
+                </span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Sidebar Real Storage & Infra Footer -->
+        <div class="sb-footer">
+          <div class="storage-widget">
+            <div class="storage-row">
+              <span><i class="fa-solid fa-hard-drive"></i> Ổ đĩa máy chủ</span>
+              <strong>{{ diskMetrics().pct }}%</strong>
+            </div>
+            <div class="storage-bar">
+              <div class="storage-fill" [style.width.%]="diskMetrics().pct" [class.warn]="diskMetrics().pct > 80"></div>
+            </div>
+            <div class="storage-sub">
+              <span>{{ diskMetrics().usedText }} / {{ diskMetrics().totalText }}</span>
+              <span>{{ systemStats().totalFiles }} tệp</span>
+            </div>
+          </div>
+
+          @if (servicesHealth(); as sh) {
+            <div class="infra-pills">
+              <span class="infra-pill" [class.up]="sh.infra.postgresOnline" title="PostgreSQL :5432">
+                <span class="dot-xs"></span>PG
+              </span>
+              <span class="infra-pill" [class.up]="sh.infra.redisOnline" title="Redis :6379">
+                <span class="dot-xs"></span>Redis
+              </span>
+              <span class="infra-pill" [class.up]="sh.infra.rabbitmqOnline" title="RabbitMQ :5672">
+                <span class="dot-xs"></span>MQ
+              </span>
+              <span class="infra-pill" [class.up]="sh.infra.frontendOnline" title="Angular UI :4200">
+                <span class="dot-xs"></span>UI
+              </span>
+            </div>
+          }
+        </div>
+      </aside>
+
+      <!-- =================================================================
+           WORKSPACE 1: FILE EXPLORER + RIGHT INSPECTOR PANEL
+           ================================================================= -->
+      @if (activeWorkspace() === 'EXPLORER') {
+        <section class="explorer-stage" (click)="clearSelection()">
+
+          <!-- Explorer Sub-Toolbar (Breadcrumbs + Actions) -->
+          <div class="stage-toolbar" (click)="$event.stopPropagation()">
+            <div class="breadcrumb-bar">
+              @if (searchResults() !== null) {
+                <span class="search-result-badge">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  Kết quả cho "{{ searchQuery() }}" ({{ items().length }})
+                </span>
+                <button class="btn-xs ghost" (click)="clearSearch()">Đóng tìm kiếm</button>
+              } @else {
+                @for (crumb of breadcrumbs(); track crumb.path; let last = $last) {
+                  <button
+                    class="crumb-btn"
+                    [class.current]="last"
+                    (click)="onNavigate(crumb.path)">
+                    @if ($first) {
+                      <i class="fa-solid fa-house"></i>
+                    } @else {
+                      {{ crumb.name }}
+                    }
+                  </button>
+                  @if (!last) {
+                    <i class="fa-solid fa-chevron-right crumb-sep"></i>
+                  }
+                }
+                <button
+                  class="crumb-copy"
+                  (click)="copyPath(currentPath())"
+                  title="Sao chép đường dẫn hiện tại">
+                  <i class="fa-regular fa-copy"></i>
+                </button>
+              }
+            </div>
+
+            <div class="toolbar-actions">
+              <button class="tool-btn primary" (click)="triggerUploadPicker()" [disabled]="isUploading()">
+                <i class="fa-solid" [class.fa-cloud-arrow-up]="!isUploading()" [class.fa-spinner]="isUploading()" [class.fa-spin]="isUploading()"></i>
+                <span>Tải lên</span>
+              </button>
+              <button class="tool-btn" (click)="openCreateFileModal()">
+                <i class="fa-solid fa-file-circle-plus"></i>
+                <span>Tệp mới</span>
+              </button>
+              <button class="tool-btn" (click)="openNewFolderModal()">
+                <i class="fa-solid fa-folder-plus"></i>
+                <span>Thư mục</span>
+              </button>
+              <button class="tool-btn" (click)="openNewChunkModal()">
+                <i class="fa-solid fa-scissors"></i>
+                <span>Log Chunk</span>
+              </button>
+              <button
+                class="tool-btn accent"
+                (click)="compressSelectedOrItem()"
+                [disabled]="isCompressing() || (checkedCount === 0 && !selectedItem())"
+                title="Nén mục đã chọn thành tệp .zip trong /backups">
+                <i class="fa-solid" [class.fa-file-zipper]="!isCompressing()" [class.fa-spinner]="isCompressing()" [class.fa-spin]="isCompressing()"></i>
+                <span>Nén ZIP{{ checkedCount > 0 ? ' (' + checkedCount + ')' : '' }}</span>
+              </button>
+
+              <div class="view-toggle">
+                <button [class.active]="viewMode() === 'list'" (click)="viewMode.set('list')" title="Dạng danh sách">
+                  <i class="fa-solid fa-list"></i>
+                </button>
+                <button [class.active]="viewMode() === 'grid'" (click)="viewMode.set('grid')" title="Dạng lưới">
+                  <i class="fa-solid fa-grip"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Split Content: File List/Grid + Inspector -->
+          <div class="explorer-split">
+            <div class="file-canvas">
+              @if (isLoadingDir()) {
+                <div class="empty-canvas">
+                  <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                  <p>Đang đọc hệ thống tệp tin thực tế...</p>
+                </div>
+              } @else if (items().length === 0) {
+                <div class="empty-canvas">
+                  <div class="empty-icon-ring">
+                    <i class="fa-regular fa-folder-open"></i>
+                  </div>
+                  <h4>Thư mục đang trống</h4>
+                  <p>Kéo thả tệp vào đây để tải lên, hoặc tạo tệp cấu hình / thư mục mới.</p>
+                  <div class="empty-actions">
+                    <button class="tool-btn primary" (click)="triggerUploadPicker()">
+                      <i class="fa-solid fa-cloud-arrow-up"></i> Tải tệp lên
+                    </button>
+                    <button class="tool-btn" (click)="openCreateFileModal()">
+                      <i class="fa-solid fa-file-circle-plus"></i> Tạo tệp mới
+                    </button>
+                  </div>
+                </div>
+              } @else if (viewMode() === 'list') {
+                <!-- LIST VIEW -->
+                <div class="table-wrap">
+                  <table class="finder-table">
+                    <thead>
+                      <tr>
+                        <th class="col-check" (click)="$event.stopPropagation()">
+                          <input type="checkbox" (change)="toggleCheckAllOnPage()" />
+                        </th>
+                        <th class="sortable" (click)="setSort('name')">
+                          Tên tệp / thư mục
+                          @if (sortBy() === 'name') {
+                            <i class="fa-solid" [class.fa-caret-up]="sortAsc()" [class.fa-caret-down]="!sortAsc()"></i>
+                          }
+                        </th>
+                        <th class="col-type sortable" (click)="setSort('type')">Loại</th>
+                        <th class="col-size sortable" (click)="setSort('size')">
+                          Kích thước
+                          @if (sortBy() === 'size') {
+                            <i class="fa-solid" [class.fa-caret-up]="sortAsc()" [class.fa-caret-down]="!sortAsc()"></i>
+                          }
+                        </th>
+                        <th class="col-date sortable" (click)="setSort('date')">
+                          Cập nhật
+                          @if (sortBy() === 'date') {
+                            <i class="fa-solid" [class.fa-caret-up]="sortAsc()" [class.fa-caret-down]="!sortAsc()"></i>
+                          }
+                        </th>
+                        <th class="col-act">Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (item of paginatedItems(); track item.path) {
+                        <tr
+                          [class.selected]="selectedItem()?.path === item.path"
+                          (click)="selectItem(item, $event)"
+                          (dblclick)="openItem(item)">
+                          <td class="col-check" (click)="$event.stopPropagation()">
+                            <input
+                              type="checkbox"
+                              [checked]="isChecked(item.path)"
+                              (change)="toggleCheck(item, $event)" />
+                          </td>
+                          <td class="col-name">
+                            <i class="fa-solid item-ico {{ getItemIcon(item) }}"></i>
+                            <div class="name-stack">
+                              <span class="item-title">{{ item.name }}</span>
+                              @if (searchResults() !== null) {
+                                <span class="item-subpath">{{ item.path }}</span>
+                              }
+                            </div>
+                            @if (item.type === 'log' && item.lineCount) {
+                              <span class="lines-pill" [class.warn]="item.isThresholdReached">
+                                {{ item.lineCount | number }} dòng
+                              </span>
+                            }
+                          </td>
+                          <td class="col-type">
+                            <span class="type-badge type-{{ item.type }}">{{ getItemBadge(item) }}</span>
+                          </td>
+                          <td class="col-size mono">
+                            {{ item.type === 'folder' ? '--' : formatBytes(item.sizeBytes) }}
+                          </td>
+                          <td class="col-date">{{ formatDate(item.lastModified) }}</td>
+                          <td class="col-act" (click)="$event.stopPropagation()">
+                            <div class="row-actions">
+                              <button class="mini-act" (click)="openItem(item)" [title]="item.type === 'folder' ? 'Mở thư mục' : 'Mở / Xem'">
+                                <i class="fa-solid" [class.fa-folder-open]="item.type === 'folder'" [class.fa-eye]="item.type !== 'folder'"></i>
+                              </button>
+                              @if (item.type !== 'folder') {
+                                <button class="mini-act" (click)="downloadItem(item, $event)" title="Tải xuống">
+                                  <i class="fa-solid fa-download"></i>
+                                </button>
+                              }
+                              <button class="mini-act" (click)="openRenameModal(item, $event)" title="Đổi tên">
+                                <i class="fa-solid fa-pen"></i>
+                              </button>
+                              <button class="mini-act danger" (click)="openDeleteModal(item, $event)" title="Xóa">
+                                <i class="fa-solid fa-trash"></i>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <!-- GRID VIEW -->
+                <div class="finder-grid">
+                  @for (item of paginatedItems(); track item.path) {
+                    <div
+                      class="grid-card"
+                      [class.selected]="selectedItem()?.path === item.path"
+                      (click)="selectItem(item, $event)"
+                      (dblclick)="openItem(item)">
+                      <input
+                        type="checkbox"
+                        class="grid-check"
+                        [checked]="isChecked(item.path)"
+                        (click)="$event.stopPropagation()"
+                        (change)="toggleCheck(item, $event)" />
+                      <div class="grid-ico">
+                        <i class="fa-solid {{ getItemIcon(item) }}"></i>
+                      </div>
+                      <div class="grid-name" [title]="item.name">{{ item.name }}</div>
+                      <div class="grid-meta">
+                        <span>{{ getItemBadge(item) }}</span>
+                        <span>{{ item.type === 'folder' ? '--' : formatBytes(item.sizeBytes) }}</span>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (items().length > pageSize()) {
+                <div class="pagination-strip" (click)="$event.stopPropagation()">
+                  <app-table-pagination
+                    [totalItems]="items().length"
+                    [pageSize]="pageSize()"
+                    [pageIndex]="pageIndex()"
+                    itemLabel="mục"
+                    (pageIndexChange)="pageIndex.set($event)"
+                    (pageSizeChange)="pageSize.set($event); pageIndex.set(0)">
+                  </app-table-pagination>
+                </div>
+              }
+            </div>
+
+            <!-- RIGHT-HAND INSPECTOR PANEL -->
+            @if (selectedItem(); as sel) {
+              <aside class="inspector-pane" (click)="$event.stopPropagation()">
+                <div class="inspector-header">
+                  <span>CHI TIẾT MỤC</span>
+                  <button class="icon-btn sm" (click)="clearSelection()" title="Đóng">
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+
+                <div class="inspector-preview">
+                  @if (sel.type === 'image' && inspectorThumbUrl()) {
+                    <img [src]="inspectorThumbUrl()" [alt]="sel.name" (click)="openMediaLightbox(sel)" />
+                  } @else {
+                    <div class="inspector-big-ico">
+                      <i class="fa-solid {{ getItemIcon(sel) }}"></i>
+                    </div>
+                  }
+                  <h4 class="inspector-name" [title]="sel.name">{{ sel.name }}</h4>
+                  <span class="type-badge type-{{ sel.type }}">{{ getItemBadge(sel) }}</span>
+                </div>
+
+                <div class="inspector-meta">
+                  <div class="meta-row">
+                    <span>Đường dẫn</span>
+                    <code class="meta-path" (click)="copyPath(sel.path)" title="Click để sao chép">{{ sel.path }}</code>
+                  </div>
+                  <div class="meta-row">
+                    <span>Dung lượng</span>
+                    <strong>{{ sel.type === 'folder' ? 'Thư mục' : formatBytes(sel.sizeBytes) }}</strong>
+                  </div>
+                  @if (sel.lineCount !== undefined && sel.lineCount !== null) {
+                    <div class="meta-row">
+                      <span>Số dòng</span>
+                      <strong>{{ sel.lineCount | number }}</strong>
+                    </div>
+                  }
+                  <div class="meta-row">
+                    <span>Cập nhật</span>
+                    <strong>{{ formatDate(sel.lastModified) }}</strong>
+                  </div>
+                </div>
+
+                <div class="inspector-actions">
+                  <button class="ins-btn primary" (click)="openItem(sel)">
+                    <i class="fa-solid" [class.fa-terminal]="sel.type === 'log'" [class.fa-code]="sel.type === 'config' || sel.type === 'json' || sel.type === 'file'" [class.fa-eye]="sel.type === 'image' || sel.type === 'video'" [class.fa-folder-open]="sel.type === 'folder'" [class.fa-download]="sel.type === 'archive'"></i>
+                    <span>
+                      @if (sel.type === 'log') { Xem Live Tail }
+                      @else if (sel.type === 'folder') { Mở thư mục }
+                      @else if (sel.type === 'image' || sel.type === 'video') { Xem toàn màn hình }
+                      @else if (sel.type === 'archive') { Tải tệp nén }
+                      @else { Chỉnh sửa tệp }
+                    </span>
+                  </button>
+
+                  <div class="ins-btn-grid">
+                    <button class="ins-btn" (click)="downloadItem(sel)">
+                      <i class="fa-solid fa-download"></i>
+                      <span>{{ sel.type === 'folder' ? 'Nén & Lưu' : 'Tải về' }}</span>
+                    </button>
+                    <button class="ins-btn" (click)="openRenameModal(sel)">
+                      <i class="fa-solid fa-pen"></i>
+                      <span>Đổi tên</span>
+                    </button>
+                    <button class="ins-btn" (click)="openTransferModal(sel, 'copy')">
+                      <i class="fa-regular fa-copy"></i>
+                      <span>Sao chép</span>
+                    </button>
+                    <button class="ins-btn" (click)="openTransferModal(sel, 'move')">
+                      <i class="fa-solid fa-arrows-up-down-left-right"></i>
+                      <span>Di chuyển</span>
+                    </button>
+                    <button class="ins-btn" (click)="compressSelectedOrItem(sel)">
+                      <i class="fa-solid fa-file-zipper"></i>
+                      <span>Nén ZIP</span>
+                    </button>
+                    <button class="ins-btn" (click)="copyPath(sel.path)">
+                      <i class="fa-solid fa-link"></i>
+                      <span>Copy Path</span>
+                    </button>
+                  </div>
+
+                  @if (sel.type === 'log' || sel.type === 'file') {
+                    <button class="ins-btn warn" (click)="truncateFileFromExplorer(sel)">
+                      <i class="fa-solid fa-eraser"></i>
+                      <span>Làm sạch nội dung (0 B)</span>
+                    </button>
+                  }
+
+                  <button class="ins-btn danger" (click)="openDeleteModal(sel)">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Xóa vĩnh viễn</span>
+                  </button>
+                </div>
+              </aside>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- =================================================================
+           WORKSPACE 2: LIVE MICROSERVICES OPS HUB (ALL 8 SERVICES)
+           ================================================================= -->
+      @if (activeWorkspace() === 'SERVICES') {
+        <section class="ops-stage">
+          <div class="ops-header">
+            <div>
+              <h2>Trung tâm vận hành 8 Microservices</h2>
+              <p>Giám sát sức khỏe thời gian thực, RAM/CPU từng JVM, bật/tắt dịch vụ và truy cập nhanh Live Log</p>
+            </div>
+            <div class="ops-header-actions">
+              <!-- Super Admin Job Service Quick Toggle -->
+              @if (jobServiceEnabled() !== null) {
+                <button
+                  class="job-switch-btn"
+                  [class.on]="jobServiceEnabled() === true"
+                  [disabled]="isTogglingJobService()"
+                  (click)="toggleJobServiceMaster()">
+                  <span class="job-dot"></span>
+                  <span>
+                    Job Service: {{ jobServiceEnabled() ? 'ĐANG BẬT' : 'ĐÃ TẮT' }}
+                  </span>
+                  <i class="fa-solid" [class.fa-power-off]="!isTogglingJobService()" [class.fa-spinner]="isTogglingJobService()" [class.fa-spin]="isTogglingJobService()"></i>
+                </button>
+              }
+              <button class="tool-btn" (click)="storage.loadServicesLiveHealth()">
+                <i class="fa-solid fa-rotate" [class.fa-spin]="isLoadingHealth()"></i>
+                <span>Quét lại</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Summary Strip -->
+          @if (servicesHealth(); as sh) {
+            <div class="kpi-strip">
+              <div class="kpi-card">
+                <span class="kpi-label">Microservices Online</span>
+                <div class="kpi-val">
+                  <strong [class.text-emerald]="sh.onlineCount === sh.totalCount">{{ sh.onlineCount }} / {{ sh.totalCount }}</strong>
+                  <span class="kpi-sub">cổng 8080–8087</span>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Tổng Heap RAM đang dùng</span>
+                <div class="kpi-val">
+                  <strong>{{ sh.totalUsedHeapMb }} MB</strong>
+                  <span class="kpi-sub">/ {{ sh.totalMaxHeapMb }} MB giới hạn</span>
+                </div>
+              </div>
+              <div class="kpi-card">
+                <span class="kpi-label">Cơ sở dữ liệu & Hạ tầng</span>
+                <div class="infra-badges-lg">
+                  <span class="infra-chip" [class.up]="sh.infra.postgresOnline">PostgreSQL :5432</span>
+                  <span class="infra-chip" [class.up]="sh.infra.redisOnline">Redis :6379</span>
+                  <span class="infra-chip" [class.up]="sh.infra.rabbitmqOnline">RabbitMQ :5672</span>
+                  <span class="infra-chip" [class.up]="sh.infra.frontendOnline">Angular :4200</span>
+                </div>
+              </div>
+            </div>
+          }
+
+          <!-- 8 Service Cards Grid -->
+          <div class="services-grid">
+            @for (svc of servicesList(); track svc.key) {
+              <article class="svc-card" [class.offline]="!svc.online">
+                <div class="svc-card-top">
+                  <div class="svc-icon-box">
+                    <i class="fa-solid {{ svc.icon }}"></i>
+                  </div>
+                  <div class="svc-head-info">
+                    <div class="svc-name-row">
+                      <h3>{{ svc.name }}</h3>
+                      <span class="status-pill" [class.up]="svc.online">
+                        {{ svc.online ? 'ONLINE' : 'OFFLINE' }}
+                      </span>
+                    </div>
+                    <div class="svc-sub-meta">
+                      <code>:{{ svc.port }}</code>
+                      <span>•</span>
+                      <span>{{ svc.key }}</span>
+                      @if (svc.online && svc.latencyMs >= 0) {
+                        <span>•</span>
+                        <span>{{ svc.latencyMs }}ms</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+
+                <p class="svc-desc">{{ svc.description }}</p>
+
+                <!-- Telemetry Bars -->
+                <div class="svc-metrics">
+                  <div class="metric-bar-row">
+                    <span>Heap RAM</span>
+                    <strong>
+                      @if (svc.online && svc.maxHeapMb > 0) {
+                        {{ svc.usedHeapMb }} / {{ svc.maxHeapMb }} MB ({{ getHeapPercent(svc) }}%)
+                      } @else {
+                        --
+                      }
+                    </strong>
+                  </div>
+                  <div class="metric-track">
+                    <div
+                      class="metric-fill"
+                      [style.width.%]="svc.online ? getHeapPercent(svc) : 0"
+                      [class.warn]="getHeapPercent(svc) > 75"
+                      [class.danger]="getHeapPercent(svc) > 90">
+                    </div>
+                  </div>
+                  <div class="metric-mini-stats">
+                    <span><i class="fa-solid fa-microchip"></i> CPU: <b>{{ svc.online ? svc.cpuPercent + '%' : '--' }}</b></span>
+                    <span><i class="fa-solid fa-diagram-project"></i> Threads: <b>{{ svc.online && svc.liveThreads > 0 ? svc.liveThreads : '--' }}</b></span>
+                    <span><i class="fa-solid fa-file-lines"></i> Log: <b>{{ svc.hasLiveLogFile ? formatBytes(svc.liveLogSizeBytes) : 'Chưa có' }}</b></span>
+                  </div>
+                </div>
+
+                <!-- Control & Inspection Actions -->
+                <div class="svc-card-actions">
+                  <div class="proc-btns">
+                    @if (!svc.online) {
+                      <button
+                        class="proc-btn start"
+                        [disabled]="busyServiceAction() !== null"
+                        (click)="controlService(svc, 'START')">
+                        <i class="fa-solid" [class.fa-play]="busyServiceAction() !== svc.key + ':START'" [class.fa-spinner]="busyServiceAction() === svc.key + ':START'" [class.fa-spin]="busyServiceAction() === svc.key + ':START'"></i>
+                        <span>Start</span>
+                      </button>
+                    } @else {
+                      <button
+                        class="proc-btn restart"
+                        [disabled]="busyServiceAction() !== null"
+                        (click)="controlService(svc, 'RESTART')">
+                        <i class="fa-solid fa-rotate-right" [class.fa-spin]="busyServiceAction() === svc.key + ':RESTART'"></i>
+                        <span>Restart</span>
+                      </button>
+                      <button
+                        class="proc-btn stop"
+                        [disabled]="busyServiceAction() !== null"
+                        (click)="controlService(svc, 'STOP')">
+                        <i class="fa-solid fa-stop"></i>
+                        <span>Stop</span>
+                      </button>
+                    }
+                  </div>
+                  <div class="inspect-btns">
+                    <button
+                      class="tool-btn sm"
+                      (click)="openServiceLiveConsole(svc)"
+                      title="Mở Live Log thời gian thực">
+                      <i class="fa-solid fa-terminal"></i>
+                      <span>Live Log</span>
+                    </button>
+                    <button
+                      class="icon-btn sm"
+                      (click)="onNavigate('/logs/' + svc.key)"
+                      title="Mở thư mục log phân đoạn">
+                      <i class="fa-solid fa-folder"></i>
+                    </button>
+                    <button
+                      class="icon-btn sm"
+                      (click)="openExternalUrl(svc.swaggerUrl)"
+                      title="Mở Swagger UI">
+                      <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- =================================================================
+           WORKSPACE 3: REAL LIVE LOG CONSOLE (ZERO FAKE DATA)
+           ================================================================= -->
+      @if (activeWorkspace() === 'CONSOLE') {
+        <section class="console-stage">
+          <div class="console-toolbar">
+            <div class="console-left">
+              <div class="select-wrap">
+                <i class="fa-solid fa-terminal"></i>
+                <select [ngModel]="consoleLogPath()" (ngModelChange)="onConsoleLogSelectorChange($event)">
+                  <optgroup label="Live Service Logs (stdout/stderr)">
+                    @for (svc of servicesList(); track svc.key) {
+                      <option [value]="svc.liveLogPath">
+                        {{ svc.online ? '● ' : '○ ' }}{{ svc.key }}.log (:{{ svc.port }})
+                      </option>
+                    }
+                  </optgroup>
+                  @if (!consoleLogPath().match('^/logs/[a-z-]+\\.log$')) {
+                    <optgroup label="Tệp đang mở">
+                      <option [value]="consoleLogPath()">{{ consoleLogPath() }}</option>
+                    </optgroup>
+                  }
+                </select>
+              </div>
+
+              <select
+                class="lines-select"
+                [ngModel]="consoleTailLimit()"
+                (ngModelChange)="onConsoleTailLimitChange($event)"
+                title="Số dòng cuối cần đọc">
+                <option [ngValue]="200">200 dòng cuối</option>
+                <option [ngValue]="400">400 dòng cuối</option>
+                <option [ngValue]="800">800 dòng cuối</option>
+                <option [ngValue]="1500">1,500 dòng cuối</option>
+              </select>
+
+              <button
+                class="tail-btn"
+                [class.active]="isLiveTailActive()"
+                (click)="toggleLiveTail()">
+                <span class="tail-dot"></span>
+                <span>{{ isLiveTailActive() ? 'Đang Live Tail (2.5s)' : 'Bật Live Tail' }}</span>
+              </button>
+
+              <label class="autoscroll-check">
+                <input type="checkbox" [ngModel]="autoScrollConsole()" (ngModelChange)="autoScrollConsole.set($event)" />
+                <span>Tự cuộn</span>
+              </label>
+            </div>
+
+            <div class="console-right">
+              <button class="tool-btn sm" (click)="loadConsoleLog(consoleLogPath(), false, true)" title="Đọc lại log ngay">
+                <i class="fa-solid fa-rotate" [class.fa-spin]="consoleLoading()"></i>
+              </button>
+              <button class="tool-btn sm" (click)="copyConsoleOutput()" title="Sao chép log">
+                <i class="fa-regular fa-copy"></i>
+              </button>
+              <button class="tool-btn sm" (click)="downloadCurrentConsoleLog()" title="Tải tệp log về máy">
+                <i class="fa-solid fa-download"></i>
+              </button>
+              <button class="tool-btn sm danger" (click)="truncateCurrentConsoleLog()" title="Làm sạch log về 0 byte">
+                <i class="fa-solid fa-eraser"></i>
+                <span>Truncate</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Level Filters + Inline Search + Meta Info -->
+          <div class="console-filterbar">
+            <div class="level-pills">
+              <button [class.active]="logFilterLevel() === 'ALL'" (click)="logFilterLevel.set('ALL')">
+                ALL <span>{{ consoleStats().total }}</span>
+              </button>
+              <button class="lvl-info" [class.active]="logFilterLevel() === 'INFO'" (click)="logFilterLevel.set('INFO')">
+                INFO <span>{{ consoleStats().info }}</span>
+              </button>
+              <button class="lvl-warn" [class.active]="logFilterLevel() === 'WARN'" (click)="logFilterLevel.set('WARN')">
+                WARN <span>{{ consoleStats().warn }}</span>
+              </button>
+              <button class="lvl-error" [class.active]="logFilterLevel() === 'ERROR'" (click)="logFilterLevel.set('ERROR')">
+                ERROR <span>{{ consoleStats().error }}</span>
+              </button>
+              <button class="lvl-debug" [class.active]="logFilterLevel() === 'DEBUG'" (click)="logFilterLevel.set('DEBUG')">
+                DEBUG <span>{{ consoleStats().debug }}</span>
+              </button>
+            </div>
+
+            <div class="console-search">
+              <i class="fa-solid fa-filter"></i>
+              <input
+                type="text"
+                [ngModel]="logSearchText()"
+                (ngModelChange)="logSearchText.set($event)"
+                placeholder="Lọc theo từ khóa, exception, class..." />
+            </div>
+
+            <div class="console-meta-info">
+              <span>{{ consoleLineCount() | number }} tổng dòng</span>
+              <span>•</span>
+              <span>{{ formatBytes(consoleSizeBytes()) }}</span>
+            </div>
+          </div>
+
+          <!-- Terminal Output Window -->
+          <div class="terminal-viewport" #logTerminalBox>
+            @if (consoleLoading() && !consoleRawContent()) {
+              <div class="term-empty">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+                <span>Đang đọc tệp log thực tế từ đĩa...</span>
+              </div>
+            } @else if (consoleError()) {
+              <div class="term-empty warn">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>{{ consoleError() }}</span>
+              </div>
+            } @else if (parsedConsoleEntries().length === 0) {
+              <div class="term-empty">
+                <i class="fa-regular fa-file-lines"></i>
+                <span>Không có dòng log nào khớp bộ lọc hiện tại.</span>
+              </div>
+            } @else {
+              @for (entry of parsedConsoleEntries(); track entry.id) {
+                <div class="log-line line-{{ entry.level.toLowerCase() }}">
+                  <span class="l-num">{{ entry.lineNumber }}</span>
+                  @if (entry.timestamp) {
+                    <span class="l-time">{{ entry.timestamp }}</span>
+                  }
+                  <span class="l-badge badge-{{ entry.level.toLowerCase() }}">{{ entry.level }}</span>
+                  @if (entry.logger) {
+                    <span class="l-logger">{{ entry.logger }}</span>
+                  }
+                  <span class="l-msg">{{ entry.message }}</span>
+                </div>
+              }
+            }
+          </div>
+        </section>
+      }
+
+      <!-- =================================================================
+           WORKSPACE 4: SWAGGER & OPENAPI HUB
+           ================================================================= -->
+      @if (activeWorkspace() === 'SWAGGER') {
+        <section class="ops-stage">
+          <div class="ops-header">
+            <div>
+              <h2>Swagger & OpenAPI Documentation Hub</h2>
+              <p>Truy cập nhanh tài liệu REST API, OpenAPI JSON và Actuator Health của toàn bộ 8 microservices</p>
+            </div>
+            <button class="tool-btn" (click)="storage.loadServicesLiveHealth()">
+              <i class="fa-solid fa-rotate" [class.fa-spin]="isLoadingHealth()"></i>
+              <span>Cập nhật trạng thái</span>
+            </button>
+          </div>
+
+          <div class="swagger-grid">
+            @for (svc of servicesList(); track svc.key) {
+              <div class="swagger-card">
+                <div class="sw-top">
+                  <div class="svc-icon-box">
+                    <i class="fa-solid {{ svc.icon }}"></i>
+                  </div>
+                  <div class="sw-info">
+                    <div class="svc-name-row">
+                      <h3>{{ svc.name }}</h3>
+                      <span class="status-pill" [class.up]="svc.online">{{ svc.online ? 'UP' : 'DOWN' }}</span>
+                    </div>
+                    <code class="sw-url">{{ svc.swaggerUrl }}</code>
+                  </div>
+                </div>
+                <p class="svc-desc">{{ svc.description }}</p>
+                <div class="sw-actions">
+                  <button class="tool-btn primary sm" (click)="openExternalUrl(svc.swaggerUrl)">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>Mở Swagger UI</span>
+                  </button>
+                  <button class="tool-btn sm" (click)="openExternalUrl('http://localhost:' + svc.port + '/v3/api-docs')">
+                    <i class="fa-solid fa-code"></i>
+                    <span>API Docs JSON</span>
+                  </button>
+                  <button class="tool-btn sm" (click)="openExternalUrl('http://localhost:' + svc.port + '/actuator/health')">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                    <span>Health</span>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+    </div>
+
+    <!-- ===================================================================
+         BOTTOM STATUS BAR
+         =================================================================== -->
+    <footer class="finder-statusbar">
+      <div class="sb-status-left">
+        <span><i class="fa-solid fa-folder-open"></i> {{ currentPath() }}</span>
+        <span class="sep">•</span>
+        <span>{{ items().length }} mục</span>
+        @if (checkedCount > 0) {
+          <span class="sep">•</span>
+          <strong class="text-cyan">Đã chọn {{ checkedCount }} mục</strong>
+        }
+      </div>
+      <div class="sb-status-right">
+        <span>{{ systemStats().totalFolders }} thư mục</span>
+        <span class="sep">•</span>
+        <span>{{ systemStats().totalLogs }} log</span>
+        <span class="sep">•</span>
+        <span>Finder Storage: {{ formatBytes(systemStats().totalBytes) }}</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: CODE / CONFIG FILE EDITOR
+       ===================================================================== -->
+  @if (isEditorOpen()) {
+    <div class="modal-backdrop" (click)="closeEditor()">
+      <div class="modal-box modal-xl" (click)="$event.stopPropagation()" (keydown)="onEditorKeydown($event)">
+        <div class="modal-head">
+          <div class="modal-title-wrap">
+            <i class="fa-solid fa-file-code text-cyan"></i>
+            @if (editorMode() === 'create') {
+              <input
+                type="text"
+                class="editor-filename-input"
+                [ngModel]="editorFileName()"
+                (ngModelChange)="editorFileName.set($event)"
+                placeholder="Nhập tên tệp mới (vd: app-config.yml, note.md)..." />
+              <span class="editor-path-hint">trong {{ currentPath() }}</span>
+            } @else {
+              <h3>{{ editorFileName() }}</h3>
+              <code class="editor-path-hint">{{ editorPath() }}</code>
+              @if (editorDirty()) {
+                <span class="unsaved-dot" title="Chưa lưu thay đổi">● Chưa lưu</span>
+              }
+            }
+          </div>
+          <div class="modal-head-actions">
+            <button class="tool-btn primary sm" (click)="saveEditorFile()" [disabled]="editorSaving()">
+              <i class="fa-solid" [class.fa-floppy-disk]="!editorSaving()" [class.fa-spinner]="editorSaving()" [class.fa-spin]="editorSaving()"></i>
+              <span>Lưu (Ctrl+S)</span>
+            </button>
+            <button class="icon-btn sm" (click)="closeEditor()">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="editor-body">
+          @if (editorLoading()) {
+            <div class="empty-canvas">
+              <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+              <p>Đang tải nội dung tệp...</p>
+            </div>
+          } @else {
+            <textarea
+              class="code-textarea"
+              spellcheck="false"
+              [ngModel]="editorContent()"
+              (ngModelChange)="onEditorContentChange($event)"
+              placeholder="Nhập nội dung cấu hình, JSON, YAML hoặc văn bản tại đây..."></textarea>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- =====================================================================
+       MODAL 2: IMAGE / VIDEO MEDIA LIGHTBOX
+       ===================================================================== -->
+  @if (isMediaPreviewOpen() && mediaPreviewItem(); as media) {
+    <div class="modal-backdrop" (click)="closeMediaLightbox()">
+      <div class="modal-box modal-lg" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <div class="modal-title-wrap">
+            <i class="fa-solid {{ getItemIcon(media) }}"></i>
+            <h3>{{ media.name }}</h3>
+            <span class="editor-path-hint">{{ formatBytes(media.sizeBytes) }}</span>
+          </div>
+          <div class="modal-head-actions">
+            <button class="tool-btn sm" (click)="downloadItem(media)">
+              <i class="fa-solid fa-download"></i> Tải về
+            </button>
+            <button class="icon-btn sm" (click)="closeMediaLightbox()">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+        <div class="media-stage">
+          @if (mediaPreviewLoading()) {
+            <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+          } @else if (mediaPreviewUrl()) {
+            @if (media.type === 'video') {
+              <video [src]="mediaPreviewUrl()" controls autoplay class="media-el"></video>
+            } @else {
+              <img [src]="mediaPreviewUrl()" [alt]="media.name" class="media-el" />
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- =====================================================================
+       MODAL 3: CREATE FOLDER
+       ===================================================================== -->
+  @if (isNewFolderModalOpen()) {
+    <div class="modal-backdrop" (click)="isNewFolderModalOpen.set(false)">
+      <div class="modal-box modal-sm" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3><i class="fa-solid fa-folder-plus text-amber"></i> Tạo thư mục mới</h3>
+          <button class="icon-btn sm" (click)="isNewFolderModalOpen.set(false)"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <label class="field-label">Đường dẫn cha: <code>{{ currentPath() }}</code></label>
+          <input
+            type="text"
+            class="field-input"
+            [ngModel]="newFolderName()"
+            (ngModelChange)="newFolderName.set($event)"
+            (keyup.enter)="submitCreateFolder()"
+            placeholder="Nhập tên thư mục mới..." />
+        </div>
+        <div class="modal-foot">
+          <button class="tool-btn" (click)="isNewFolderModalOpen.set(false)">Hủy</button>
+          <button class="tool-btn primary" (click)="submitCreateFolder()" [disabled]="!newFolderName().trim()">Tạo thư mục</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- =====================================================================
+       MODAL 4: RENAME
+       ===================================================================== -->
+  @if (isRenameModalOpen() && itemToRename(); as item) {
+    <div class="modal-backdrop" (click)="isRenameModalOpen.set(false)">
+      <div class="modal-box modal-sm" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3><i class="fa-solid fa-pen text-cyan"></i> Đổi tên</h3>
+          <button class="icon-btn sm" (click)="isRenameModalOpen.set(false)"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <label class="field-label">Tên hiện tại: <code>{{ item.name }}</code></label>
+          <input
+            type="text"
+            class="field-input"
+            [ngModel]="renameNewName()"
+            (ngModelChange)="renameNewName.set($event)"
+            (keyup.enter)="submitRename()" />
+        </div>
+        <div class="modal-foot">
+          <button class="tool-btn" (click)="isRenameModalOpen.set(false)">Hủy</button>
+          <button class="tool-btn primary" (click)="submitRename()" [disabled]="!renameNewName().trim()">Lưu tên mới</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- =====================================================================
+       MODAL 5: MOVE / COPY ITEM
+       ===================================================================== -->
+  @if (isTransferModalOpen() && itemToTransfer(); as item) {
+    <div class="modal-backdrop" (click)="isTransferModalOpen.set(false)">
+      <div class="modal-box modal-sm" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3>
+            <i class="fa-solid" [class.fa-arrows-up-down-left-right]="transferMode() === 'move'" [class.fa-copy]="transferMode() === 'copy'"></i>
+            {{ transferMode() === 'move' ? 'Di chuyển mục' : 'Sao chép mục' }}
+          </h3>
+          <button class="icon-btn sm" (click)="isTransferModalOpen.set(false)"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <label class="field-label">Nguồn: <code>{{ item.path }}</code></label>
+
+          <label class="field-label mt-12">Thư mục đích</label>
+          <div class="preset-chips">
+            @for (qf of quickFolders; track qf.path) {
+              <button
+                class="preset-chip"
+                [class.active]="transferTargetDir() === qf.path"
+                (click)="transferTargetDir.set(qf.path)">
+                {{ qf.path }}
+              </button>
+            }
+          </div>
+          <input
+            type="text"
+            class="field-input"
+            [ngModel]="transferTargetDir()"
+            (ngModelChange)="transferTargetDir.set($event)"
+            placeholder="/backups" />
+
+          <label class="field-label mt-12">Tên tệp tại đích</label>
+          <input
+            type="text"
+            class="field-input"
+            [ngModel]="transferNewName()"
+            (ngModelChange)="transferNewName.set($event)" />
+        </div>
+        <div class="modal-foot">
+          <button class="tool-btn" (click)="isTransferModalOpen.set(false)">Hủy</button>
+          <button class="tool-btn primary" (click)="submitTransfer()">
+            {{ transferMode() === 'move' ? 'Di chuyển ngay' : 'Sao chép ngay' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- =====================================================================
+       MODAL 6: ROTATE / NEW LOG CHUNK
+       ===================================================================== -->
+  @if (isNewChunkModalOpen()) {
+    <div class="modal-backdrop" (click)="isNewChunkModalOpen.set(false)">
+      <div class="modal-box modal-sm" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3><i class="fa-solid fa-scissors text-cyan"></i> Cắt phân đoạn Log Chunk</h3>
+          <button class="icon-btn sm" (click)="isNewChunkModalOpen.set(false)"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <label class="field-label">Chọn Microservice</label>
+          <select class="field-input" [ngModel]="selectedChunkService()" (ngModelChange)="selectedChunkService.set($event)">
+            @for (svc of servicesList(); track svc.key) {
+              <option [value]="svc.key">{{ svc.name }} ({{ svc.key }})</option>
+            }
+          </select>
+
+          <label class="field-label mt-12">Ngày phân đoạn</label>
+          <input
+            type="date"
+            class="field-input"
+            [ngModel]="selectedChunkDate()"
+            (ngModelChange)="selectedChunkDate.set($event)" />
+        </div>
+        <div class="modal-foot">
+          <button class="tool-btn" (click)="isNewChunkModalOpen.set(false)">Hủy</button>
+          <button class="tool-btn primary" (click)="submitCreateChunk()">Khởi tạo Log Chunk</button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- =====================================================================
+       MODAL 7: DELETE CONFIRMATION
+       ===================================================================== -->
+  @if (isDeleteModalOpen() && itemToDelete(); as item) {
+    <div class="modal-backdrop" (click)="isDeleteModalOpen.set(false)">
+      <div class="modal-box modal-sm" (click)="$event.stopPropagation()">
+        <div class="modal-head">
+          <h3><i class="fa-solid fa-triangle-exclamation text-danger"></i> Xác nhận xóa</h3>
+          <button class="icon-btn sm" (click)="isDeleteModalOpen.set(false)"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="modal-body">
+          <p class="confirm-text">
+            Bạn có chắc chắn muốn xóa vĩnh viễn <strong>{{ item.name }}</strong>
+            ({{ item.type === 'folder' ? 'và toàn bộ thư mục con bên trong' : formatBytes(item.sizeBytes) }}) khỏi hệ thống?
+          </p>
+        </div>
+        <div class="modal-foot">
+          <button class="tool-btn" (click)="isDeleteModalOpen.set(false)">Hủy</button>
+          <button class="tool-btn danger" (click)="submitDelete()">Xóa vĩnh viễn</button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

@@ -1,116 +1,548 @@
-.auth-card {
-  border-radius: 24px;
+/* ================================================================
+   SMARTSTAY MODERN MINIMALIST LOGIN
+   Clean, Elegant, Responsive & High-Tech Design
+   ================================================================ */
+
+.login-clean-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px 8px;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.login-clean-card {
+  width: 100%;
+  max-width: 450px;
+  background: #ffffff;
+  border-radius: 28px;
+  padding: 36px 32px;
+  box-shadow: 0 20px 60px -15px rgba(15, 23, 42, 0.08),
+              0 0 0 1px rgba(226, 232, 240, 0.85);
   transition: all 0.3s ease;
+  position: relative;
 }
 
-.brand-icon-wrapper {
-  width: 44px;
-  height: 44px;
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  box-shadow: 0 0 20px rgba(239, 68, 68, 0.5);
+/* ================================================================
+   BRAND & HEADER
+   ================================================================ */
+.brand-icon-chip {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  box-shadow: 0 8px 20px -4px rgba(79, 70, 229, 0.35);
+  transition: transform 0.25s ease;
 }
 
-.brand-text {
-  font-family: 'Outfit', sans-serif;
+.brand-icon-chip:hover {
+  transform: scale(1.05) rotate(-3deg);
 }
 
-.input-group-text {
-  border-radius: 12px 0 0 12px;
+.login-title {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
 }
 
-.form-control {
-  border-radius: 0 12px 12px 0;
-  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+.login-subtitle {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #64748b;
+  line-height: 1.4;
 }
 
-.auth-submit-btn {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+/* ================================================================
+   QUICK DEMO CHIPS (MINIMALIST)
+   ================================================================ */
+.quick-chips-wrapper {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 12px 14px;
+}
+
+.quick-chips-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.quick-chip-btn {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 5px 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+.quick-chip-btn:hover {
+  border-color: #6366f1;
+  background: #eef2ff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(99, 102, 241, 0.12);
+}
+
+.chip-badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+  text-transform: uppercase;
+}
+
+.chip-badge.chip-agent {
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+}
+
+.chip-badge.chip-admin {
+  background: #faf5ff;
+  color: #9333ea;
+  border: 1px solid #e9d5ff;
+}
+
+.chip-badge.chip-staff {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.chip-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+/* ================================================================
+   ERROR ALERT
+   ================================================================ */
+.alert-clean {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.animate-shake {
+  animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes shake {
+  10%, 90% { transform: translate3d(-1px, 0, 0); }
+  20%, 80% { transform: translate3d(2px, 0, 0); }
+  30%, 50%, 70% { transform: translate3d(-3px, 0, 0); }
+  40%, 60% { transform: translate3d(3px, 0, 0); }
+}
+
+/* ================================================================
+   FORM CONTROLS
+   ================================================================ */
+.form-group-clean {
+  position: relative;
+}
+
+.form-label-clean {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1e293b;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.forgot-link-clean {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #4f46e5;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.forgot-link-clean:hover {
+  color: #3730a3;
+  text-decoration: underline;
+}
+
+.input-clean-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.input-clean-wrapper:focus-within {
+  background: #ffffff;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+}
+
+.input-clean-wrapper.has-error {
+  background: #fef2f2;
+  border-color: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.1);
+}
+
+.input-icon-clean {
+  position: absolute;
+  left: 16px;
+  color: #94a3b8;
+  font-size: 0.95rem;
+  pointer-events: none;
+  transition: color 0.2s ease;
+}
+
+.input-clean-wrapper:focus-within .input-icon-clean {
+  color: #4f46e5;
+}
+
+.input-clean-wrapper.has-error .input-icon-clean {
+  color: #ef4444;
+}
+
+.form-control-clean {
+  width: 100%;
+  background: transparent;
   border: none;
-  font-size: 1rem;
-  letter-spacing: 0.5px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  outline: none;
+  padding: 13px 44px 13px 44px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0f172a;
 }
 
-.auth-submit-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(239, 68, 68, 0.5) !important;
+.form-control-clean::placeholder {
+  color: #94a3b8;
+  font-weight: 500;
+  font-size: 0.85rem;
 }
 
-.hover-underline:hover {
-  text-decoration: underline !important;
+.eye-btn-clean {
+  position: absolute;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 6px 8px;
+  font-size: 0.95rem;
+  border-radius: 8px;
+  transition: color 0.15s ease;
 }
 
-.micro-text {
+.eye-btn-clean:hover {
+  color: #334155;
+}
+
+.field-error-clean {
+  color: #dc2626;
   font-size: 0.75rem;
+  font-weight: 600;
+  margin-top: 5px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
-/* ============================================================
-   DARK MODE SPECIFIC FOR LOGIN CARD
-   ============================================================ */
-:host-context(body.theme-dark) .auth-card {
-  background: rgba(17, 24, 39, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+/* ================================================================
+   CUSTOM CHECKBOX & SECURITY BADGE
+   ================================================================ */
+.custom-check-clean {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.custom-check-clean input {
+  accent-color: #4f46e5;
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+.check-label-clean {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.ssl-clean-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #059669;
+  background: #ecfdf5;
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid #a7f3d0;
+}
+
+/* ================================================================
+   SUBMIT BUTTON
+   ================================================================ */
+.btn-submit-clean {
+  width: 100%;
+  background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 16px;
+  padding: 13px 20px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(79, 70, 229, 0.28);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-submit-clean:hover:not([disabled]) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(79, 70, 229, 0.38);
+}
+
+.btn-submit-clean:active:not([disabled]) {
+  transform: translateY(0);
+}
+
+.btn-submit-clean:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* ================================================================
+   FOOTER
+   ================================================================ */
+.login-clean-footer {
+  border-top: 1px solid #f1f5f9;
+}
+
+.text-muted-clean {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.register-link-clean {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #4f46e5;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.register-link-clean:hover {
+  color: #3730a3;
+  text-decoration: underline;
+}
+
+/* ================================================================
+   DARK MODE ADAPTATION
+   ================================================================ */
+:host-context(body.theme-dark) .login-clean-card {
+  background: #0f172a;
+  box-shadow: 0 25px 70px -15px rgba(0, 0, 0, 0.5),
+              0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+:host-context(body.theme-dark) .login-title {
   color: #f8fafc;
 }
 
-:host-context(body.theme-dark) .form-control {
-  background-color: #000000 !important;
-  color: #ffffff !important;
-  border-color: #334155 !important;
+:host-context(body.theme-dark) .login-subtitle {
+  color: #94a3b8;
 }
 
-:host-context(body.theme-dark) .form-control:focus {
-  border-color: #ef4444 !important;
-  box-shadow: 0 0 15px rgba(239, 68, 68, 0.3) !important;
+:host-context(body.theme-dark) .quick-chips-wrapper {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.08);
 }
 
-:host-context(body.theme-dark) .input-group-text {
-  background-color: #090d16 !important;
-  border-color: #334155 !important;
-  color: #94a3b8 !important;
+:host-context(body.theme-dark) .quick-chips-label {
+  color: #94a3b8;
 }
 
-/* ============================================================
-   LIGHT MODE SPECIFIC FOR LOGIN CARD
-   ============================================================ */
-:host-context(body.theme-light) .auth-card {
-  background: rgba(255, 255, 255, 0.95) !important;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid #cbd5e1 !important;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08) !important;
-  color: #0f172a !important;
+:host-context(body.theme-dark) .quick-chip-btn {
+  background: #0f172a;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
-:host-context(body.theme-light) h3,
-:host-context(body.theme-light) .form-label {
-  color: #0f172a !important;
+:host-context(body.theme-dark) .quick-chip-btn:hover {
+  background: #1e293b;
+  border-color: #6366f1;
 }
 
-:host-context(body.theme-light) .text-secondary {
-  color: #64748b !important;
+:host-context(body.theme-dark) .chip-name {
+  color: #e2e8f0;
 }
 
-:host-context(body.theme-light) .form-control {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
+:host-context(body.theme-dark) .form-label-clean {
+  color: #e2e8f0;
 }
 
-:host-context(body.theme-light) .form-control:focus {
-  border-color: #ef4444 !important;
-  box-shadow: 0 0 15px rgba(239, 68, 68, 0.2) !important;
+:host-context(body.theme-dark) .input-clean-wrapper {
+  background: #1e293b;
+  border-color: rgba(255, 255, 255, 0.1);
 }
 
-:host-context(body.theme-light) .input-group-text {
-  background-color: #e2e8f0 !important;
-  border-color: #cbd5e1 !important;
-  color: #475569 !important;
+:host-context(body.theme-dark) .input-clean-wrapper:focus-within {
+  background: #0f172a;
+  border-color: #6366f1;
 }
 
-:host-context(body.theme-light) .border-secondary {
-  border-color: #cbd5e1 !important;
+:host-context(body.theme-dark) .form-control-clean {
+  color: #f8fafc;
+}
+
+:host-context(body.theme-dark) .form-control-clean::placeholder {
+  color: #64748b;
+}
+
+:host-context(body.theme-dark) .eye-btn-clean:hover {
+  color: #e2e8f0;
+}
+
+:host-context(body.theme-dark) .check-label-clean {
+  color: #94a3b8;
+}
+
+:host-context(body.theme-dark) .login-clean-footer {
+  border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+:host-context(body.theme-dark) .text-muted-clean {
+  color: #94a3b8;
+}
+
+:host-context(body.theme-dark) .register-link-clean {
+  color: #818cf8;
+}
+
+:host-context(body.theme-dark) .register-link-clean:hover {
+  color: #a5b4fc;
+}
+
+:host-context(body.theme-dark) .ssl-clean-badge {
+  background: rgba(5, 150, 105, 0.15);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: #34d399;
+}
+
+/* =========================================================
+   GOOGLE SIGN-IN BUTTON & ACCOUNT PICKER MODAL
+   ========================================================= */
+.social-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #94a3b8;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.social-divider::before,
+.social-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.28);
+}
+
+.btn-google-clean {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+.btn-google-clean:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(66, 133, 244, 0.16);
+  transform: translateY(-1px);
+}
+.btn-google-clean:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.google-acc-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.google-acc-row:hover {
+  background: #f1f5f9;
+  border-color: #93c5fd;
+}
+.google-acc-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.google-acc-avatar-fallback {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #4285f4;
+  color: #ffffff;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.google-acc-remove {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 0.78rem;
+}
+.google-acc-remove:hover {
+  background: #fee2e2;
+  color: #dc2626;
 }

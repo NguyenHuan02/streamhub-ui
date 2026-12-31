@@ -1,0 +1,991 @@
+<div class="an-shell">
+  <!-- ===== EXECUTIVE HEADER BAR ===== -->
+  <div class="an-header">
+    <div class="an-header-left">
+      <div class="an-title-row">
+        <h5 class="an-title">Trung tâm Phân tích &amp; Điều hành Toàn sàn</h5>
+        <span class="an-live-pill">
+          <span class="an-live-dot"></span>
+          Dữ liệu thời gian thực
+        </span>
+      </div>
+      <p class="an-subtitle">
+        Tổng hợp toàn diện GMV, doanh thu sàn, tăng trưởng tài khoản đăng ký mới, lượt truy cập hệ thống, công suất quỹ phòng, VIP, Blog, CSKH &amp; sức khỏe Microservices.
+      </p>
+    </div>
+
+    <div class="an-header-actions">
+      <span *ngIf="lastUpdated()" class="an-updated an-num">
+        Cập nhật {{ lastUpdated() | date:'HH:mm:ss' }}
+      </span>
+      <button type="button" class="an-btn an-btn-ghost" [disabled]="loading()" (click)="loadOverviewData()">
+        <i class="fas" [ngClass]="loading() ? 'fa-spinner fa-spin' : 'fa-rotate'"></i>
+        <span>Làm mới</span>
+      </button>
+      <button type="button" class="an-btn an-btn-primary" (click)="onExportCsv.emit()">
+        <i class="fas fa-file-export"></i>
+        <span>Xuất báo cáo CSV</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== 6 ACTIONABLE PENDING QUEUES (CLICK TO JUMP) ===== -->
+  <div class="an-queue-grid">
+    <button type="button" class="an-queue-tile" [class.has-alert]="pendingVipPassOrders() > 0" (click)="jumpTo('ADMIN_ACCOUNTS')">
+      <span class="an-q-left">
+        <span class="an-dot" [class.active]="pendingVipPassOrders() > 0"></span>
+        <span class="an-q-lbl">Gói VIP chờ duyệt</span>
+      </span>
+      <strong class="an-q-val an-num">{{ pendingVipPassOrders() }}</strong>
+    </button>
+
+    <button type="button" class="an-queue-tile" [class.has-alert]="pendingHostRequests() > 0" (click)="jumpTo('ADMIN_REQUESTS')">
+      <span class="an-q-left">
+        <span class="an-dot" [class.active]="pendingHostRequests() > 0"></span>
+        <span class="an-q-lbl">Đơn mở cơ sở Host</span>
+      </span>
+      <strong class="an-q-val an-num">{{ pendingHostRequests() }}</strong>
+    </button>
+
+    <button type="button" class="an-queue-tile" [class.has-alert]="pendingSettlementCount() > 0" (click)="jumpTo('ADMIN_FINANCE')">
+      <span class="an-q-left">
+        <span class="an-dot" [class.active]="pendingSettlementCount() > 0"></span>
+        <span class="an-q-lbl">Payout chờ quyết toán</span>
+      </span>
+      <strong class="an-q-val an-num">{{ pendingSettlementCount() }}</strong>
+    </button>
+
+    <button type="button" class="an-queue-tile" [class.has-alert]="bookingStatusCounts().pending > 0" (click)="jumpTo('ADMIN_BOOKINGS')">
+      <span class="an-q-left">
+        <span class="an-dot" [class.active]="bookingStatusCounts().pending > 0"></span>
+        <span class="an-q-lbl">Đơn đặt chờ xác nhận</span>
+      </span>
+      <strong class="an-q-val an-num">{{ bookingStatusCounts().pending }}</strong>
+    </button>
+
+    <button type="button" class="an-queue-tile" [class.has-alert]="blogSummary().pendingReviewCount > 0" (click)="jumpTo('ADMIN_BLOG')">
+      <span class="an-q-left">
+        <span class="an-dot" [class.active]="blogSummary().pendingReviewCount > 0"></span>
+        <span class="an-q-lbl">Bài Blog chờ duyệt</span>
+      </span>
+      <strong class="an-q-val an-num">{{ blogSummary().pendingReviewCount }}</strong>
+    </button>
+
+    <button type="button" class="an-queue-tile" [class.has-alert]="supportSummary().activeTickets > 0" (click)="jumpTo('ADMIN_SUPPORT')">
+      <span class="an-q-left">
+        <span class="an-dot" [class.active]="supportSummary().activeTickets > 0"></span>
+        <span class="an-q-lbl">Ticket CSKH đang mở</span>
+      </span>
+      <strong class="an-q-val an-num">{{ supportSummary().activeTickets }}</strong>
+    </button>
+  </div>
+
+  <!-- ===== 8 EXECUTIVE KPI CARDS (2 CLEAN ROWS x 4) ===== -->
+  <div class="an-kpi-grid">
+    <!-- 1. GMV & AOV -->
+    <div class="an-kpi-card" (click)="jumpTo('ADMIN_FINANCE')">
+      <div class="an-kpi-head">
+        <span class="an-kpi-lbl">Tổng GMV toàn sàn</span>
+        <span class="an-kpi-ico is-accent"><i class="fas fa-coins"></i></span>
+      </div>
+      <div class="an-kpi-val an-num">{{ totalGmvDisplay() | number:'1.0-0' }}đ</div>
+      <div class="an-kpi-sub an-num">
+        Đơn TB (AOV): <strong>{{ averageOrderValue() | number:'1.0-0' }}đ</strong> · {{ financeSummary().totalTransactions }} bút toán
+      </div>
+    </div>
+
+    <!-- 2. Commission & PR Revenue -->
+    <div class="an-kpi-card" (click)="jumpTo('ADMIN_FINANCE')">
+      <div class="an-kpi-head">
+        <span class="an-kpi-lbl">Doanh thu Hoa hồng sàn (4000)</span>
+        <span class="an-kpi-ico is-success"><i class="fas fa-wallet"></i></span>
+      </div>
+      <div class="an-kpi-val an-num">{{ commissionDisplay() | number:'1.0-0' }}đ</div>
+      <div class="an-kpi-sub an-num">
+        VAT nộp NN (2020): {{ financeSummary().totalTax | number:'1.0-0' }}đ · Phí PR Blog: {{ blogSummary().paidRevenueVnd | number:'1.0-0' }}đ
+      </div>
+    </div>
+
+    <!-- 3. Bookings & Completion -->
+    <div class="an-kpi-card" (click)="jumpTo('ADMIN_BOOKINGS')">
+      <div class="an-kpi-head">
+        <span class="an-kpi-lbl">Tổng đơn đặt phòng</span>
+        <span class="an-kpi-ico"><i class="fas fa-calendar-check"></i></span>
+      </div>
+      <div class="an-kpi-val an-num">
+        {{ totalBookingsCount() | number }}
+        <span class="an-kpi-badge is-success">{{ bookingCompletionRate() }}% xong</span>
+      </div>
+      <div class="an-kpi-sub an-num">
+        {{ bookingStatusCounts().checkedIn }} đang ở · {{ bookingStatusCounts().cancelled }} hủy ({{ bookingCancelRate() }}%)
+      </div>
+    </div>
+
+    <!-- 4. Properties, Rooms & Occupancy -->
+    <div class="an-kpi-card" (click)="jumpTo('ADMIN_HOTELS')">
+      <div class="an-kpi-head">
+        <span class="an-kpi-lbl">Cơ sở &amp; Quỹ phòng OTA</span>
+        <span class="an-kpi-ico"><i class="fas fa-hotel"></i></span>
+      </div>
+      <div class="an-kpi-val an-num">
+        {{ propertiesCount() | number }}
+        <span class="an-kpi-unit">/ {{ roomInventory().total | number }} phòng</span>
+      </div>
+      <div class="an-kpi-sub an-num">
+        {{ listingsCount() }} tin OTA · {{ totalListingViews() | number }} lượt xem · Công suất {{ roomInventory().occupancyRate }}%
+      </div>
+    </div>
+
+    <!-- 5. Users Ecosystem & New Registrations -->
+    <div class="an-kpi-card" (click)="jumpTo('ADMIN_ACCOUNTS')">
+      <div class="an-kpi-head">
+        <span class="an-kpi-lbl">Tài khoản &amp; Đăng ký mới</span>
+        <span class="an-kpi-ico is-success"><i class="fas fa-user-plus"></i></span>
+      </div>
+      <div class="an-kpi-val an-num">
+        {{ userRoleSummary().total | number }}
+        <span class="an-kpi-badge is-success">+{{ userRegistrationSummary().last7dCount }} (7N)</span>
+      </div>
+      <div class="an-kpi-sub an-num">
+        Hôm nay <strong>+{{ userRegistrationSummary().todayCount }}</strong> · 30N +{{ userRegistrationSummary().last30dCount }} · {{ userRoleSummary().users }} khách · {{ userRoleSummary().hosts }} đối tác
+      </div>
+    </div>
+
+    <!-- 6. Website Traffic & Visits -->
+    <div class="an-kpi-card" (click)="chartMetric.set('TRAFFIC')">
+      <div class="an-kpi-head">
+        <span class="an-kpi-lbl">Lượt truy cập hệ thống</span>
+        <span class="an-kpi-ico is-info"><i class="fas fa-chart-line"></i></span>
+      </div>
+      <div class="an-kpi-val an-num">
+        {{ trafficSummary().views30d | number }}
+        <span class="an-kpi-unit">/ 30N</span>
+        <span class="an-kpi-badge" [ngClass]="trafficSummary().growth7dPct >= 0 ? 'is-success' : 'is-danger'">
+          {{ trafficSummary().growth7dPct >= 0 ? '+' : '' }}{{ trafficSummary().growth7dPct }}%
+        </span>
+      </div>
+      <div class="an-kpi-sub an-num">
+        Hôm nay: <strong>{{ trafficSummary().todayViews | number }}</strong> lượt ({{ trafficSummary().todayUniqueVisitors | number }} khách) · 7N: {{ trafficSummary().views7d | number }}
+      </div>
+    </div>
+
+    <!-- 7. VIP & Promotions -->
+    <div class="an-kpi-card" (click)="jumpTo('ADMIN_PROMOTIONS')">
+      <div class="an-kpi-head">
+        <span class="an-kpi-lbl">Hội viên VIP &amp; Ưu đãi</span>
+        <span class="an-kpi-ico is-warn"><i class="fas fa-crown"></i></span>
+      </div>
+      <div class="an-kpi-val an-num">
+        {{ vipOverview().totalVipMembers | number }}
+        <span class="an-kpi-unit">VIP</span>
+      </div>
+      <div class="an-kpi-sub an-num">
+        {{ voucherSummary().active }}/{{ voucherSummary().total }} mã chạy · {{ voucherAdoptionRate() }}% đơn áp voucher · {{ activeDestinationsCount() }} địa danh
+      </div>
+    </div>
+
+    <!-- 8. Fleet, Blog & CSKH -->
+    <div class="an-kpi-card" (click)="jumpTo('ADMIN_JOBS')">
+      <div class="an-kpi-head">
+        <span class="an-kpi-lbl">Hạ tầng, Blog &amp; CSKH</span>
+        <span class="an-kpi-ico is-accent"><i class="fas fa-server"></i></span>
+      </div>
+      <div class="an-kpi-val an-num">
+        {{ fleetSummary().running }}/{{ fleetSummary().total || 9 }}
+        <span class="an-kpi-unit">UP · {{ blogSummary().publishedCount }} bài</span>
+      </div>
+      <div class="an-kpi-sub an-num">
+        CSAT: <strong>{{ supportSummary().avgCsat > 0 ? (supportSummary().avgCsat | number:'1.1-1') + '/5' : '—' }}</strong> · AI: {{ aiSummary().provider }} · RAM: {{ fleetSummary().totalRamMb | number:'1.0-0' }} MB
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MAIN ANALYTICS ROW: MULTI-RANGE TREND CHART + FUNNEL & INVENTORY ===== -->
+  <div class="an-main-grid">
+    <!-- Left: Interactive 7D / 14D / 30D Multi-Metric Chart -->
+    <div class="an-card an-chart-card">
+      <div class="an-card-head">
+        <div>
+          <h6 class="an-card-title">{{ getChartHeadline() }}</h6>
+          <div class="an-card-sub">{{ getChartSubtitle() }}</div>
+        </div>
+        <div class="an-controls-pair">
+          <div class="an-seg-group">
+            <button type="button" class="an-seg-btn" [class.active]="chartDays() === 7" (click)="chartDays.set(7)">7N</button>
+            <button type="button" class="an-seg-btn" [class.active]="chartDays() === 14" (click)="chartDays.set(14)">14N</button>
+            <button type="button" class="an-seg-btn" [class.active]="chartDays() === 30" (click)="chartDays.set(30)">30N</button>
+          </div>
+          <div class="an-seg-group">
+            <button type="button" class="an-seg-btn" [class.active]="chartMetric() === 'REVENUE'" (click)="chartMetric.set('REVENUE')">Doanh thu</button>
+            <button type="button" class="an-seg-btn" [class.active]="chartMetric() === 'BOOKINGS'" (click)="chartMetric.set('BOOKINGS')">Số đơn</button>
+            <button type="button" class="an-seg-btn" [class.active]="chartMetric() === 'REGISTRATIONS'" (click)="chartMetric.set('REGISTRATIONS')">Đăng ký mới</button>
+            <button type="button" class="an-seg-btn" [class.active]="chartMetric() === 'TRAFFIC'" (click)="chartMetric.set('TRAFFIC')">Lượt truy cập</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Period Summary Mini Strip (Adapts to Selected Metric) -->
+      <div class="an-chart-summary" *ngIf="chartMetric() === 'REVENUE' || chartMetric() === 'BOOKINGS'">
+        <div class="an-cs-item">
+          <span>Tổng doanh thu kỳ</span>
+          <strong class="an-num">{{ trendTotalRevenue() | number:'1.0-0' }}đ</strong>
+        </div>
+        <div class="an-cs-item">
+          <span>Tổng đơn hợp lệ</span>
+          <strong class="an-num">{{ trendTotalBookings() | number }} đơn</strong>
+        </div>
+        <div class="an-cs-item">
+          <span>Trung bình / ngày</span>
+          <strong class="an-num" *ngIf="chartMetric() === 'REVENUE'">{{ trendDailyAverage() | number:'1.0-0' }}đ</strong>
+          <strong class="an-num" *ngIf="chartMetric() === 'BOOKINGS'">{{ trendDailyAverage() | number:'1.0-1' }} đơn</strong>
+        </div>
+        <div class="an-cs-item">
+          <span>Ngày cao điểm</span>
+          <strong class="an-num" *ngIf="trendPeakPoint() as pk; else noPeakTpl">
+            {{ pk.shortDate }} ({{ chartMetric() === 'REVENUE' ? formatCompactVnd(pk.revenue) : (pk.bookings + ' đơn') }})
+          </strong>
+          <ng-template #noPeakTpl><strong class="an-num">—</strong></ng-template>
+        </div>
+      </div>
+
+      <div class="an-chart-summary" *ngIf="chartMetric() === 'REGISTRATIONS'">
+        <div class="an-cs-item">
+          <span>Đăng ký mới ({{ chartDays() }}N)</span>
+          <strong class="an-num is-success">+{{ trendTotalRegistrations() | number }} tài khoản</strong>
+        </div>
+        <div class="an-cs-item">
+          <span>Đăng ký hôm nay</span>
+          <strong class="an-num">+{{ userRegistrationSummary().todayCount | number }}</strong>
+        </div>
+        <div class="an-cs-item">
+          <span>Trung bình / ngày</span>
+          <strong class="an-num">{{ trendDailyAverage() | number:'1.0-1' }} TK/ngày</strong>
+        </div>
+        <div class="an-cs-item">
+          <span>Ngày cao điểm</span>
+          <strong class="an-num" *ngIf="trendPeakPoint() as pk; else noPeakRegTpl">
+            {{ pk.shortDate }} (+{{ pk.registrations }} TK)
+          </strong>
+          <ng-template #noPeakRegTpl><strong class="an-num">—</strong></ng-template>
+        </div>
+      </div>
+
+      <div class="an-chart-summary" *ngIf="chartMetric() === 'TRAFFIC'">
+        <div class="an-cs-item">
+          <span>Tổng lượt xem ({{ chartDays() }}N)</span>
+          <strong class="an-num is-info">{{ trendTotalViews() | number }} lượt</strong>
+        </div>
+        <div class="an-cs-item">
+          <span>Khách duy nhất ({{ chartDays() }}N)</span>
+          <strong class="an-num">{{ trendTotalUniqueVisitors() | number }} khách</strong>
+        </div>
+        <div class="an-cs-item">
+          <span>Trung bình / ngày</span>
+          <strong class="an-num">{{ trendDailyAverage() | number }} lượt</strong>
+        </div>
+        <div class="an-cs-item">
+          <span>Ngày cao điểm</span>
+          <strong class="an-num" *ngIf="trendPeakPoint() as pk; else noPeakTrafficTpl">
+            {{ pk.shortDate }} ({{ formatCompactCount(pk.views) }} lượt)
+          </strong>
+          <ng-template #noPeakTrafficTpl><strong class="an-num">—</strong></ng-template>
+        </div>
+      </div>
+
+      <!-- Dynamic Bar Chart -->
+      <div class="an-chart-bars" [class.is-dense]="chartDays() >= 14" [style.grid-template-columns]="'repeat(' + chartDays() + ', minmax(0, 1fr))'">
+        <div class="an-bar-col" *ngFor="let pt of trendSeries(); let idx = index">
+          <div class="an-bar-val an-num" *ngIf="chartDays() <= 14 || pt.heightPct > 0">
+            <ng-container *ngIf="chartMetric() === 'REVENUE'">
+              {{ pt.revenue > 0 ? formatCompactVnd(pt.revenue) : (chartDays() === 7 ? '0' : '') }}
+            </ng-container>
+            <ng-container *ngIf="chartMetric() === 'BOOKINGS'">
+              {{ pt.bookings > 0 ? pt.bookings : (chartDays() === 7 ? '0' : '') }}
+            </ng-container>
+            <ng-container *ngIf="chartMetric() === 'REGISTRATIONS'">
+              {{ pt.registrations > 0 ? ('+' + pt.registrations) : (chartDays() === 7 ? '0' : '') }}
+            </ng-container>
+            <ng-container *ngIf="chartMetric() === 'TRAFFIC'">
+              {{ pt.views > 0 ? (chartDays() === 7 ? (pt.views | number) : formatCompactCount(pt.views)) : (chartDays() === 7 ? '0' : '') }}
+            </ng-container>
+          </div>
+          <div class="an-bar-track" [title]="getBarTooltip(pt)">
+            <div class="an-bar-fill"
+                 [class.zero]="pt.heightPct === 0"
+                 [class.is-reg]="chartMetric() === 'REGISTRATIONS' && pt.heightPct > 0"
+                 [class.is-traffic]="chartMetric() === 'TRAFFIC' && pt.heightPct > 0"
+                 [style.height.%]="pt.heightPct || 3"></div>
+          </div>
+          <div class="an-bar-x" *ngIf="chartDays() === 7 || (chartDays() === 14 && idx % 2 === 0) || (chartDays() === 30 && (idx % 5 === 0 || idx === chartDays() - 1))">
+            <span class="an-bar-day" *ngIf="chartDays() === 7">{{ pt.label }}</span>
+            <span class="an-bar-date an-num">{{ pt.shortDate }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="an-card-foot an-num">
+        <span>Giảm giá đã tài trợ: <strong>{{ totalDiscountGiven() | number:'1.0-0' }}đ</strong></span>
+        <span>Tổng truy cập tích lũy: <strong>{{ trafficSummary().totalViewsAllTime | number }}</strong> lượt · Điểm TB: <strong>{{ avgListingRating() | number:'1.1-1' }}/5.0</strong></span>
+      </div>
+    </div>
+
+    <!-- Right: Booking Funnel + Live Room Inventory + Payment Channels -->
+    <div class="an-card an-side-stack">
+      <!-- Booking Lifecycle Funnel -->
+      <div>
+        <div class="an-card-head mb-2">
+          <h6 class="an-card-title">Phễu trạng thái đặt phòng</h6>
+          <button type="button" class="an-link" (click)="jumpTo('ADMIN_BOOKINGS')">Chi tiết →</button>
+        </div>
+
+        <div class="an-stacked-bar mb-3">
+          <div *ngFor="let row of bookingFunnelRows()"
+               class="an-stacked-seg"
+               [ngClass]="'tone-' + row.tone"
+               [style.width.%]="row.pct"
+               [title]="row.label + ': ' + row.count + ' (' + row.pct + '%)'">
+          </div>
+        </div>
+
+        <div class="an-list-compact">
+          <div *ngFor="let row of bookingFunnelRows()" class="an-list-row">
+            <span class="an-row-lbl">
+              <span class="an-swatch" [ngClass]="'tone-' + row.tone"></span>
+              {{ row.label }}
+            </span>
+            <span class="an-num an-row-val">
+              <strong>{{ row.count }}</strong>
+              <small>{{ row.pct }}%</small>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Room Inventory -->
+      <div class="an-divider-top">
+        <div class="an-card-head mb-2">
+          <h6 class="an-card-title">Quỹ phòng hiện tại</h6>
+          <span class="an-muted an-num">{{ roomInventory().total }} phòng</span>
+        </div>
+        <div class="an-inv-grid">
+          <div class="an-inv-pill">
+            <span>Sẵn sàng</span>
+            <strong class="an-num is-success">{{ roomInventory().available }}</strong>
+          </div>
+          <div class="an-inv-pill">
+            <span>Đang khai thác</span>
+            <strong class="an-num is-accent">{{ roomInventory().activeUse }}</strong>
+          </div>
+          <div class="an-inv-pill">
+            <span>Đang dọn</span>
+            <strong class="an-num is-warn">{{ roomInventory().cleaning }}</strong>
+          </div>
+          <div class="an-inv-pill">
+            <span>Bảo trì</span>
+            <strong class="an-num is-danger">{{ roomInventory().maintenance }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Channels -->
+      <div class="an-divider-top">
+        <div class="an-card-head mb-2">
+          <h6 class="an-card-title">Kênh thanh toán</h6>
+          <span class="an-muted an-num">{{ nonCancelledBookings().length }} đơn hợp lệ</span>
+        </div>
+        <div class="an-prog-list">
+          <div *ngFor="let ch of paymentChannels()">
+            <div class="an-prog-head">
+              <span>{{ ch.label }}</span>
+              <span class="an-num">{{ ch.count }} ({{ ch.pct }}%)</span>
+            </div>
+            <div class="an-prog-track">
+              <div class="an-prog-fill" [ngClass]="'tone-' + ch.tone" [style.width.%]="ch.pct"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2-COLUMN GROWTH & TRAFFIC INTELLIGENCE ROW ===== -->
+  <div class="an-dual-grid">
+    <!-- Left: New User Registrations Intelligence -->
+    <div class="an-card">
+      <div class="an-card-head mb-3">
+        <div>
+          <h6 class="an-card-title">Thống kê Người dùng Đăng ký mới</h6>
+          <div class="an-card-sub">Theo dõi tăng trưởng tài khoản theo ngày, nhóm vai trò và kênh đăng ký.</div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="an-link" (click)="chartMetric.set('REGISTRATIONS')">Biểu đồ</button>
+          <span class="an-muted">·</span>
+          <button type="button" class="an-link" (click)="jumpTo('ADMIN_ACCOUNTS')">Quản lý TK →</button>
+        </div>
+      </div>
+
+      <!-- 4 Registration Metric Tiles -->
+      <div class="an-mini-stat-grid mb-3">
+        <div class="an-mini-stat">
+          <span>Hôm nay</span>
+          <strong class="an-num is-success">+{{ userRegistrationSummary().todayCount | number }}</strong>
+          <small>tài khoản mới</small>
+        </div>
+        <div class="an-mini-stat">
+          <span>7 ngày qua</span>
+          <strong class="an-num">+{{ userRegistrationSummary().last7dCount | number }}</strong>
+          <small [ngClass]="userRegistrationSummary().growth7dPct >= 0 ? 'is-success' : 'is-danger'">
+            {{ userRegistrationSummary().growth7dPct >= 0 ? '+' : '' }}{{ userRegistrationSummary().growth7dPct }}% vs 7N trước
+          </small>
+        </div>
+        <div class="an-mini-stat">
+          <span>30 ngày qua</span>
+          <strong class="an-num">+{{ userRegistrationSummary().last30dCount | number }}</strong>
+          <small>TB {{ userRegistrationSummary().avgPerDay30d | number:'1.0-1' }} TK/ngày</small>
+        </div>
+        <div class="an-mini-stat">
+          <span>Trạng thái TK</span>
+          <strong class="an-num">{{ userRegistrationSummary().activeCount | number }}</strong>
+          <small>{{ userRegistrationSummary().lockedCount }} đang khóa</small>
+        </div>
+      </div>
+
+      <!-- Dedicated Daily New Accounts Bar Chart -->
+      <div class="an-subchart-box mb-3">
+        <div class="an-subchart-head">
+          <div>
+            <span class="an-sub-heading">Biểu đồ đăng ký mới hàng ngày</span>
+            <span class="an-muted an-num ms-2">Tổng kỳ: <strong class="is-success">+{{ regSeriesTotal() | number }}</strong> TK</span>
+          </div>
+          <div class="an-seg-group an-seg-xs">
+            <button type="button" class="an-seg-btn" [class.active]="regChartDays() === 7" (click)="regChartDays.set(7)">7N</button>
+            <button type="button" class="an-seg-btn" [class.active]="regChartDays() === 14" (click)="regChartDays.set(14)">14N</button>
+            <button type="button" class="an-seg-btn" [class.active]="regChartDays() === 30" (click)="regChartDays.set(30)">30N</button>
+          </div>
+        </div>
+
+        <div class="an-mini-bars" [style.grid-template-columns]="'repeat(' + regChartDays() + ', minmax(0, 1fr))'">
+          <div class="an-mbar-col" *ngFor="let pt of dailyRegistrationSeries(); let idx = index">
+            <div class="an-mbar-val an-num">
+              {{ pt.total > 0 ? ('+' + pt.total) : (regChartDays() === 7 ? '0' : '') }}
+            </div>
+            <div class="an-mbar-track"
+                 [title]="pt.label + ' (' + pt.shortDate + '): +' + pt.total + ' TK mới (' + pt.customers + ' khách · ' + pt.hosts + ' đối tác · ' + pt.admins + ' QT)'">
+              <div class="an-mbar-fill is-reg" [class.zero]="pt.heightPct === 0" [style.height.%]="pt.heightPct || 4"></div>
+            </div>
+            <div class="an-mbar-x an-num"
+                 *ngIf="regChartDays() === 7 || (regChartDays() === 14 && idx % 2 === 0) || (regChartDays() === 30 && (idx % 5 === 0 || idx === regChartDays() - 1))">
+              {{ pt.shortDate }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Role & Signup Channel Split -->
+      <div class="an-split-bars mb-3">
+        <div class="an-prog-list">
+          <div class="an-sub-heading">Cơ cấu tài khoản ({{ userRoleSummary().total }})</div>
+          <div>
+            <div class="an-prog-head">
+              <span>Đối tác Host / Nhân sự</span>
+              <span class="an-num">{{ userRoleSummary().hosts }} ({{ userRegistrationSummary().hostsPct }}%)</span>
+            </div>
+            <div class="an-prog-track">
+              <div class="an-prog-fill tone-accent" [style.width.%]="userRegistrationSummary().hostsPct"></div>
+            </div>
+          </div>
+          <div>
+            <div class="an-prog-head">
+              <span>Khách hàng đặt phòng</span>
+              <span class="an-num">{{ userRoleSummary().users }} ({{ userRegistrationSummary().usersPct }}%)</span>
+            </div>
+            <div class="an-prog-track">
+              <div class="an-prog-fill tone-success" [style.width.%]="userRegistrationSummary().usersPct"></div>
+            </div>
+          </div>
+          <div>
+            <div class="an-prog-head">
+              <span>Quản trị viên sàn</span>
+              <span class="an-num">{{ userRoleSummary().admins }} ({{ userRegistrationSummary().adminsPct }}%)</span>
+            </div>
+            <div class="an-prog-track">
+              <div class="an-prog-fill tone-info" [style.width.%]="userRegistrationSummary().adminsPct"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="an-prog-list">
+          <div class="an-sub-heading">Kênh đăng ký &amp; 30N mới</div>
+          <div>
+            <div class="an-prog-head">
+              <span>Đăng ký Email / Nội bộ</span>
+              <span class="an-num">{{ userRegistrationSummary().localSignups }} ({{ userRegistrationSummary().localPct }}%)</span>
+            </div>
+            <div class="an-prog-track">
+              <div class="an-prog-fill tone-accent" [style.width.%]="userRegistrationSummary().localPct"></div>
+            </div>
+          </div>
+          <div>
+            <div class="an-prog-head">
+              <span>Đăng nhập Google OAuth</span>
+              <span class="an-num">{{ userRegistrationSummary().googleSignups }} ({{ userRegistrationSummary().googlePct }}%)</span>
+            </div>
+            <div class="an-prog-track">
+              <div class="an-prog-fill tone-warn" [style.width.%]="userRegistrationSummary().googlePct"></div>
+            </div>
+          </div>
+          <div class="an-kv-row mt-1">
+            <span>30 ngày: Khách / Đối tác</span>
+            <strong class="an-num">+{{ userRegistrationSummary().newUsers30d }} / +{{ userRegistrationSummary().newHosts30d }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent New Accounts Feed -->
+      <div class="an-divider-top">
+        <div class="an-card-head mb-2">
+          <span class="an-sub-heading">Tài khoản đăng ký gần nhất</span>
+          <span class="an-muted an-num">Top {{ recentNewUsers().length }} mới nhất</span>
+        </div>
+        <div *ngIf="recentNewUsers().length === 0" class="an-empty-sm">Chưa có dữ liệu tài khoản.</div>
+        <div class="an-rank-list" *ngIf="recentNewUsers().length > 0">
+          <div *ngFor="let u of recentNewUsers()" class="an-rank-row an-user-row">
+            <span class="an-user-avatar" [ngClass]="'grp-' + u.group.toLowerCase()">{{ u.initial }}</span>
+            <div class="an-rank-info">
+              <div class="an-rank-title">
+                <span>{{ u.displayName }}</span>
+                <span class="an-st-chip" [ngClass]="'role-' + u.group.toLowerCase()">{{ u.roleLabel }}</span>
+              </div>
+              <div class="an-rank-sub">&#64;{{ u.username }} · {{ u.provider }}</div>
+            </div>
+            <div class="an-rank-stats an-num">
+              <strong>{{ u.createdDate }}</strong>
+              <span [ngClass]="u.isActive ? 'is-success' : 'is-danger'">{{ u.isActive ? 'Hoạt động' : 'Đã khóa' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Real Website Traffic & Visits Intelligence -->
+    <div class="an-card">
+      <div class="an-card-head mb-3">
+        <div>
+          <h6 class="an-card-title">Thống kê Lượt truy cập Hệ thống (Traffic)</h6>
+          <div class="an-card-sub">Ghi nhận trực tiếp lượt xem trang, khách truy cập duy nhất, thiết bị và trang nổi bật.</div>
+        </div>
+        <button type="button" class="an-link" (click)="chartMetric.set('TRAFFIC')">Xem biểu đồ →</button>
+      </div>
+
+      <!-- 4 Traffic Metric Tiles -->
+      <div class="an-mini-stat-grid mb-3">
+        <div class="an-mini-stat">
+          <span>Hôm nay</span>
+          <strong class="an-num is-info">{{ trafficSummary().todayViews | number }}</strong>
+          <small>{{ trafficSummary().todayUniqueVisitors | number }} khách duy nhất</small>
+        </div>
+        <div class="an-mini-stat">
+          <span>7 ngày qua</span>
+          <strong class="an-num">{{ trafficSummary().views7d | number }}</strong>
+          <small [ngClass]="trafficSummary().growth7dPct >= 0 ? 'is-success' : 'is-danger'">
+            {{ trafficSummary().growth7dPct >= 0 ? '+' : '' }}{{ trafficSummary().growth7dPct }}% vs 7N trước
+          </small>
+        </div>
+        <div class="an-mini-stat">
+          <span>30 ngày qua</span>
+          <strong class="an-num">{{ trafficSummary().views30d | number }}</strong>
+          <small>{{ trafficSummary().uniqueVisitors30d | number }} khách duy nhất</small>
+        </div>
+        <div class="an-mini-stat">
+          <span>Độ sâu phiên</span>
+          <strong class="an-num">{{ trafficSummary().pagesPerVisitor | number:'1.1-1' }}</strong>
+          <small>trang / khách · TB {{ trafficSummary().avgViewsPerDay7d | number }}/N</small>
+        </div>
+      </div>
+
+      <!-- Dedicated Daily Traffic Bar Chart -->
+      <div class="an-subchart-box mb-3">
+        <div class="an-subchart-head">
+          <div>
+            <span class="an-sub-heading">Biểu đồ lượt truy cập hàng ngày</span>
+            <span class="an-muted an-num ms-2">Tổng kỳ: <strong class="is-info">{{ trafficSeriesTotalViews() | number }}</strong> lượt</span>
+          </div>
+          <div class="an-seg-group an-seg-xs">
+            <button type="button" class="an-seg-btn" [class.active]="trafficChartDays() === 7" (click)="trafficChartDays.set(7)">7N</button>
+            <button type="button" class="an-seg-btn" [class.active]="trafficChartDays() === 14" (click)="trafficChartDays.set(14)">14N</button>
+            <button type="button" class="an-seg-btn" [class.active]="trafficChartDays() === 30" (click)="trafficChartDays.set(30)">30N</button>
+          </div>
+        </div>
+
+        <div class="an-mini-bars" [style.grid-template-columns]="'repeat(' + trafficChartDays() + ', minmax(0, 1fr))'">
+          <div class="an-mbar-col" *ngFor="let pt of dailyTrafficSeries(); let idx = index">
+            <div class="an-mbar-val an-num" *ngIf="trafficChartDays() <= 14 || idx % 3 === 0 || idx === trafficChartDays() - 1">
+              {{ pt.views > 0 ? formatCompactCount(pt.views) : '' }}
+            </div>
+            <div class="an-mbar-val an-num" *ngIf="trafficChartDays() > 14 && idx % 3 !== 0 && idx !== trafficChartDays() - 1"></div>
+            <div class="an-mbar-track"
+                 [title]="pt.label + ' (' + pt.shortDate + '): ' + (pt.views | number) + ' lượt xem · ' + (pt.uniqueVisitors | number) + ' khách duy nhất'">
+              <div class="an-mbar-fill is-traffic" [class.zero]="pt.heightPct === 0" [style.height.%]="pt.heightPct || 4"></div>
+            </div>
+            <div class="an-mbar-x an-num"
+                 *ngIf="trafficChartDays() === 7 || (trafficChartDays() === 14 && idx % 2 === 0) || (trafficChartDays() === 30 && (idx % 5 === 0 || idx === trafficChartDays() - 1))">
+              {{ pt.shortDate }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Device Breakdown (30D) -->
+      <div class="mb-3">
+        <div class="an-card-head mb-2">
+          <span class="an-sub-heading">Phân bổ theo thiết bị (30 ngày)</span>
+          <span class="an-muted an-num">{{ trafficSummary().views30d | number }} lượt xem</span>
+        </div>
+        <div class="an-device-grid" *ngIf="trafficSummary().deviceBreakdown.length > 0">
+          <div *ngFor="let dev of trafficSummary().deviceBreakdown" class="an-device-card">
+            <div class="an-device-head">
+              <i class="fas" [ngClass]="dev.code === 'DESKTOP' ? 'fa-desktop' : (dev.code === 'MOBILE' ? 'fa-mobile-screen-button' : 'fa-tablet-screen-button')"></i>
+              <span>{{ dev.label }}</span>
+            </div>
+            <div class="an-device-val an-num">
+              <strong>{{ dev.pct }}%</strong>
+              <small>{{ dev.views | number }} lượt</small>
+            </div>
+            <div class="an-prog-track mt-1">
+              <div class="an-prog-fill"
+                   [ngClass]="dev.code === 'DESKTOP' ? 'tone-accent' : (dev.code === 'MOBILE' ? 'tone-info' : 'tone-success')"
+                   [style.width.%]="dev.pct"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Visited Pages -->
+      <div class="an-divider-top">
+        <div class="an-card-head mb-2">
+          <span class="an-sub-heading">Trang được truy cập nhiều nhất</span>
+          <span class="an-muted an-num">Tích lũy toàn thời gian</span>
+        </div>
+        <div *ngIf="trafficSummary().topPages.length === 0" class="an-empty-sm">Đang thu thập dữ liệu truy cập trang...</div>
+        <div class="an-prog-list" *ngIf="trafficSummary().topPages.length > 0">
+          <div *ngFor="let pg of trafficSummary().topPages" class="an-page-row">
+            <div class="an-prog-head">
+              <span class="an-page-name">
+                <strong>{{ pg.label }}</strong>
+                <code class="an-page-path">{{ pg.samplePath }}</code>
+              </span>
+              <span class="an-num d-inline-flex align-items-center gap-2">
+                <span *ngIf="pg.viewsToday > 0" class="an-today-chip">+{{ pg.viewsToday | number }} hôm nay</span>
+                <strong>{{ pg.totalViews | number }}</strong>
+                <small class="an-muted">({{ pg.sharePct }}%)</small>
+              </span>
+            </div>
+            <div class="an-prog-track">
+              <div class="an-prog-fill tone-info" [style.width.%]="pg.sharePct"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="an-card-foot an-num">
+        <span>Tổng truy cập tích lũy: <strong>{{ trafficSummary().totalViewsAllTime | number }}</strong> lượt</span>
+        <span>Lượt xem chi tiết tin OTA: <strong>{{ totalListingViews() | number }}</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 3-COLUMN INTELLIGENCE ROW: VIP/CATEGORIES + BLOG/CSKH + FINANCE/FLEET ===== -->
+  <div class="an-tri-grid">
+    <!-- Col 1: VIP Club & Property Mix -->
+    <div class="an-card">
+      <div class="an-card-head mb-3">
+        <h6 class="an-card-title">Hạng SmartStay VIP &amp; Loại hình cơ sở</h6>
+        <button type="button" class="an-link" (click)="jumpTo('ADMIN_PROMOTIONS')">Cấu hình →</button>
+      </div>
+
+      <div class="an-prog-list mb-3">
+        <div *ngFor="let t of vipTierRows()">
+          <div class="an-prog-head">
+            <span>{{ t.label }}</span>
+            <span class="an-num">{{ t.count }} ({{ t.pct }}%)</span>
+          </div>
+          <div class="an-prog-track">
+            <div class="an-prog-fill tone-accent" [style.width.%]="t.pct"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="an-divider-top">
+        <div class="an-card-head mb-2">
+          <span class="an-sub-heading">Cơ cấu loại hình cơ sở</span>
+          <span class="an-muted an-num">{{ propertiesCount() }} cơ sở</span>
+        </div>
+        <div class="an-prog-list">
+          <div *ngFor="let cat of realPropertyCategories()">
+            <div class="an-prog-head">
+              <span>{{ cat.label }}</span>
+              <span class="an-num">{{ cat.count }} ({{ cat.pct }}%)</span>
+            </div>
+            <div class="an-prog-track">
+              <div class="an-prog-fill tone-info" [style.width.%]="cat.pct"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Col 2: Blog Content & CSKH / SLA Intelligence -->
+    <div class="an-card">
+      <div class="an-card-head mb-3">
+        <h6 class="an-card-title">Biên tập Blog &amp; Chăm sóc khách hàng</h6>
+        <div class="d-flex gap-2">
+          <button type="button" class="an-link" (click)="jumpTo('ADMIN_BLOG')">Blog</button>
+          <span class="an-muted">·</span>
+          <button type="button" class="an-link" (click)="jumpTo('ADMIN_SUPPORT')">CSKH →</button>
+        </div>
+      </div>
+
+      <div class="an-sub-heading mb-2">Hệ thống Tin tức &amp; Cẩm nang Blog</div>
+      <div class="an-kv-list mb-3">
+        <div class="an-kv-row">
+          <span>Bài xuất bản / Tổng số</span>
+          <strong class="an-num">{{ blogSummary().publishedCount }} / {{ blogSummary().totalPosts }} bài</strong>
+        </div>
+        <div class="an-kv-row">
+          <span>Bài viết từ Đối tác (Agent)</span>
+          <strong class="an-num">{{ blogSummary().agentPostsCount }} bài · {{ blogSummary().paidRevenueVnd | number:'1.0-0' }}đ</strong>
+        </div>
+        <div class="an-kv-row">
+          <span>Tổng lượt đọc toàn trang</span>
+          <strong class="an-num">{{ blogSummary().totalViews | number }} lượt</strong>
+        </div>
+      </div>
+
+      <div class="an-divider-top">
+        <div class="an-sub-heading mb-2">Hiệu suất CSKH &amp; Hoàn tiền</div>
+        <div class="an-kv-list">
+          <div class="an-kv-row">
+            <span>Ticket đang xử lý / Đã xong</span>
+            <strong class="an-num">{{ supportSummary().activeTickets }} mở · {{ supportSummary().resolved }} xong</strong>
+          </div>
+          <div class="an-kv-row">
+            <span>Khẩn cấp / Vi phạm SLA</span>
+            <strong class="an-num" [class.is-danger]="supportSummary().urgentActive > 0 || supportSummary().slaBreached > 0">
+              {{ supportSummary().urgentActive }} khẩn · {{ supportSummary().slaBreached }} SLA
+            </strong>
+          </div>
+          <div class="an-kv-row">
+            <span>Phản hồi đầu tiên TB · CSAT</span>
+            <strong class="an-num">
+              {{ supportSummary().avgFirstResponseMinutes | number:'1.0-0' }} phút ·
+              {{ supportSummary().avgCsat > 0 ? (supportSummary().avgCsat | number:'1.1-1') + '/5' : '—' }}
+            </strong>
+          </div>
+          <div class="an-kv-row">
+            <span>Hoàn tiền chờ duyệt / Đã hoàn</span>
+            <strong class="an-num">
+              {{ supportSummary().pendingRefunds }} đơn · {{ supportSummary().totalRefundedAmount | number:'1.0-0' }}đ
+            </strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Col 3: Finance Settlement & Microservices Fleet -->
+    <div class="an-card">
+      <div class="an-card-head mb-3">
+        <h6 class="an-card-title">Quyết toán &amp; Hạ tầng Microservices</h6>
+        <button type="button" class="an-link" (click)="jumpTo('ADMIN_JOBS')">Hệ thống →</button>
+      </div>
+
+      <div class="an-kv-list mb-3">
+        <div class="an-kv-row">
+          <span>Payout chờ chi trả</span>
+          <strong class="an-num is-warn">{{ financeSummary().pendingPayoutAmount | number:'1.0-0' }}đ</strong>
+        </div>
+        <div class="an-kv-row">
+          <span>Payout đã tất toán</span>
+          <strong class="an-num is-success">{{ financeSummary().settledPayoutAmount | number:'1.0-0' }}đ</strong>
+        </div>
+        <div class="an-kv-row">
+          <span>AI Concierge Engine</span>
+          <button type="button" class="an-link an-num" (click)="jumpTo('ADMIN_AI_ENGINE')">
+            {{ aiSummary().provider }} · {{ aiSummary().model }}
+          </button>
+        </div>
+        <div class="an-kv-row">
+          <span>Job Service · RAM Fleet</span>
+          <strong class="an-num">
+            {{ jobSummary().engineEnabled ? 'ON' : 'OFF' }} · {{ fleetSummary().totalRamMb | number:'1.0-0' }} MB
+          </strong>
+        </div>
+      </div>
+
+      <div *ngIf="fleetServices().length > 0" class="an-fleet-scroll">
+        <div *ngFor="let svc of fleetServices()" class="an-fleet-row">
+          <span class="an-fleet-name">
+            <span class="an-dot" [class.up]="svc.running" [class.down]="!svc.running"></span>
+            <span class="an-num">{{ svc.serviceKey }}</span>
+          </span>
+          <span class="an-muted an-num">
+            :{{ svc.port }} · {{ svc.running ? (svc.actualRssMb + ' MB') : 'OFF' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="an-card-foot mt-auto pt-2 an-num">
+        <span>Phủ sóng địa lý</span>
+        <strong>{{ coveredCitiesCount() }} Tỉnh/Thành · {{ activeDestinationsCount() }} Địa danh</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 2-COLUMN OPERATIONAL PULSE: TOP LISTINGS + RECENT BOOKINGS ===== -->
+  <div class="an-dual-grid">
+    <!-- Left: Top Performing Listings -->
+    <div class="an-card">
+      <div class="an-card-head mb-3">
+        <div>
+          <h6 class="an-card-title">Top gian hàng &amp; tin đăng thu hút nhất</h6>
+          <div class="an-card-sub">Xếp hạng theo lượt xem thực tế và điểm đánh giá khách hàng.</div>
+        </div>
+        <button type="button" class="an-link" (click)="jumpTo('ADMIN_HOTELS')">Quản lý cơ sở →</button>
+      </div>
+
+      <div *ngIf="topPerformingListings().length === 0" class="an-empty-sm">
+        Chưa có dữ liệu tin đăng trên sàn.
+      </div>
+
+      <div class="an-rank-list" *ngIf="topPerformingListings().length > 0">
+        <div *ngFor="let item of topPerformingListings(); let i = index" class="an-rank-row">
+          <span class="an-rank-num an-num" [class.top]="i < 3">{{ i + 1 }}</span>
+          <div class="an-rank-info">
+            <div class="an-rank-title">
+              {{ item.title }}
+              <span *ngIf="item.isBoosted" class="an-boost-chip">Đẩy top</span>
+            </div>
+            <div class="an-rank-sub">{{ item.propertyName }} · {{ item.city }}</div>
+          </div>
+          <div class="an-rank-stats an-num">
+            <strong>{{ item.viewsCount | number }} xem</strong>
+            <span>★ {{ item.rating > 0 ? (item.rating | number:'1.1-1') : 'Mới' }} · {{ item.pricePerNight | number:'1.0-0' }}đ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Recent Live Bookings Feed -->
+    <div class="an-card">
+      <div class="an-card-head mb-3">
+        <div>
+          <h6 class="an-card-title">Đơn đặt phòng mới nhất trên sàn</h6>
+          <div class="an-card-sub">5 giao dịch đặt phòng gần nhất được đồng bộ trực tiếp.</div>
+        </div>
+        <button type="button" class="an-link" (click)="jumpTo('ADMIN_BOOKINGS')">Tất cả đơn →</button>
+      </div>
+
+      <div *ngIf="recentBookingsFeed().length === 0" class="an-empty-sm">
+        Chưa ghi nhận đơn đặt phòng nào.
+      </div>
+
+      <div class="an-rank-list" *ngIf="recentBookingsFeed().length > 0">
+        <div *ngFor="let bk of recentBookingsFeed()" class="an-rank-row">
+          <span class="an-bk-code an-num">{{ bk.code }}</span>
+          <div class="an-rank-info">
+            <div class="an-rank-title">{{ bk.guestName }}</div>
+            <div class="an-rank-sub">{{ bk.propertyName }} · Nhận {{ bk.checkInDate || '—' }}</div>
+          </div>
+          <div class="an-rank-stats an-num">
+            <strong>{{ bk.totalAmount | number:'1.0-0' }}đ</strong>
+            <span class="an-st-chip" [ngClass]="'st-' + bk.status.toLowerCase()">{{ getBookingStatusLabel(bk.status) }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MARKET BREAKDOWN TABLE (CITY OR PROPERTY) ===== -->
+  <div class="an-panel">
+    <div class="an-panel-head">
+      <div>
+        <h6 class="an-card-title">Phân tích Thị trường &amp; Hiệu quả Doanh thu</h6>
+        <div class="an-card-sub">So sánh quy mô cơ sở, tỷ lệ hoàn tất, đơn trung bình (AOV) và tỷ trọng GMV thực tế.</div>
+      </div>
+
+      <div class="an-market-controls">
+        <div class="an-search-box">
+          <i class="fas fa-search"></i>
+          <input
+            type="text"
+            class="an-input"
+            [ngModel]="marketSearch()"
+            (ngModelChange)="onMarketSearchChange($event)"
+            [placeholder]="marketView() === 'CITY' ? 'Tìm tỉnh / thành phố...' : 'Tìm tên cơ sở lưu trú...'">
+        </div>
+
+        <div class="an-seg-group">
+          <button type="button" class="an-seg-btn" [class.active]="marketView() === 'CITY'" (click)="setMarketView('CITY')">
+            Tỉnh / Thành ({{ cityMarketRows().length }})
+          </button>
+          <button type="button" class="an-seg-btn" [class.active]="marketView() === 'PROPERTY'" (click)="setMarketView('PROPERTY')">
+            Cơ sở ({{ propertyMarketRows().length }})
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="an-table-wrap">
+      <table class="an-table">
+        <thead>
+          <tr>
+            <th>{{ marketView() === 'CITY' ? 'Tỉnh / Thành phố' : 'Cơ sở lưu trú' }}</th>
+            <th class="text-center" *ngIf="marketView() === 'CITY'">Cơ sở</th>
+            <th class="text-center">Tổng đơn</th>
+            <th class="text-center">Hoàn tất</th>
+            <th class="text-end">Đơn TB (AOV)</th>
+            <th class="text-end">Doanh thu (GMV)</th>
+            <th style="width: 170px;">Tỷ trọng GMV</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="paginatedMarketRows().length === 0">
+            <td [attr.colspan]="marketView() === 'CITY' ? 7 : 6" class="text-center py-4 an-muted">
+              Không tìm thấy dữ liệu thị trường phù hợp.
+            </td>
+          </tr>
+          <tr *ngFor="let row of paginatedMarketRows()">
+            <td>
+              <div class="an-td-title">{{ row.name }}</div>
+              <div *ngIf="row.subLabel" class="an-td-sub">{{ row.subLabel }}</div>
+            </td>
+            <td class="text-center an-num" *ngIf="marketView() === 'CITY'">{{ row.propertiesCount }}</td>
+            <td class="text-center an-num fw-semibold">{{ row.bookingsCount | number }}</td>
+            <td class="text-center an-num">
+              <span>{{ row.completedCount | number }}</span>
+              <span class="an-rate-chip" *ngIf="row.bookingsCount > 0">{{ row.completionRate }}%</span>
+            </td>
+            <td class="text-end an-num an-muted">{{ row.aov | number:'1.0-0' }}đ</td>
+            <td class="text-end an-num fw-bold">{{ row.revenue | number:'1.0-0' }}đ</td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="an-prog-track flex-grow-1">
+                  <div class="an-prog-fill tone-accent" [style.width.%]="row.sharePct"></div>
+                </div>
+                <span class="an-num an-muted" style="min-width: 34px; text-align: right;">{{ row.sharePct }}%</span>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <app-table-pagination
+      [totalItems]="activeMarketRows().length"
+      [pageIndex]="pageIndex()"
+      [pageSize]="pageSize()"
+      [itemLabel]="marketView() === 'CITY' ? 'tỉnh/thành' : 'cơ sở'"
+      (pageIndexChange)="pageIndex.set($event)"
+      (pageSizeChange)="pageSize.set($event); pageIndex.set(0)">
+    </app-table-pagination>
+  </div>
+</div>

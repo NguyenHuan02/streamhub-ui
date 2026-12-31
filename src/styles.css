@@ -1,4 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700;800&display=swap');
+
 
 /* Default Theme Variable Declarations */
 :root, [data-bs-theme="dark"], body.theme-dark {
@@ -45,8 +46,8 @@ body.theme-dark .brand-text-stream {
 body {
   margin: 0;
   padding: 0;
-  font-family: 'Inter', sans-serif;
-  overflow-x: hidden;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: clip;
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
@@ -104,32 +105,31 @@ body.theme-light .content-body {
   color: #0f172a !important;
 }
 
-/* Overwrite ALL dark/black background classes in Light Mode */
-body.theme-light .bg-dark,
-body.theme-light .bg-black,
-body.theme-light .bg-opacity-75,
-body.theme-light .bg-opacity-50,
-body.theme-light .bg-opacity-40,
-body.theme-light .bg-opacity-30,
-body.theme-light .card.bg-dark,
-body.theme-light .video-card {
+/* Overwrite ALL dark/black background classes in Light Mode (ONLY for Storefront/Profile, NEVER for Admin/Agent Console) */
+body.theme-light .stream-layout .bg-dark,
+body.theme-light .stream-layout .bg-black,
+body.theme-light .stream-layout .bg-opacity-75,
+body.theme-light .stream-layout .bg-opacity-50,
+body.theme-light .stream-layout .bg-opacity-40,
+body.theme-light .stream-layout .bg-opacity-30,
+body.theme-light .stream-layout .card.bg-dark {
   background-color: #ffffff !important;
   color: #0f172a !important;
 }
 
-/* Overwrite white text to dark text in Light Mode */
-body.theme-light .text-white,
-body.theme-light .text-light,
-body.theme-light h1,
-body.theme-light h2,
-body.theme-light h3,
-body.theme-light h4,
-body.theme-light h5,
-body.theme-light h6,
-body.theme-light .card-title,
-body.theme-light .modal-title,
-body.theme-light .page-title,
-body.theme-light .navbar-brand span {
+/* Overwrite white text to dark text in Light Mode (ONLY for Storefront/Profile) */
+body.theme-light .stream-layout .text-white,
+body.theme-light .stream-layout .text-light,
+body.theme-light .stream-layout h1,
+body.theme-light .stream-layout h2,
+body.theme-light .stream-layout h3,
+body.theme-light .stream-layout h4,
+body.theme-light .stream-layout h5,
+body.theme-light .stream-layout h6,
+body.theme-light .stream-layout .card-title,
+body.theme-light .stream-layout .modal-title,
+body.theme-light .stream-layout .page-title,
+body.theme-light .stream-layout .navbar-brand span {
   color: #0f172a !important;
 }
 
@@ -153,71 +153,770 @@ body.theme-light .active-sidebar-nav * {
   color: #ffffff !important;
 }
 
-body.theme-light .text-secondary,
-body.theme-light .text-muted,
-body.theme-light .card-text,
-body.theme-light .metric-label,
-body.theme-light .detail-label {
+body.theme-light .stream-layout .text-secondary,
+body.theme-light .stream-layout .text-muted,
+body.theme-light .stream-layout .card-text,
+body.theme-light .stream-layout .metric-label,
+body.theme-light .stream-layout .detail-label {
   color: #64748b !important;
 }
 
-body.theme-light .border-secondary,
-body.theme-light .border-bottom,
-body.theme-light .border-top,
-body.theme-light .border-start,
-body.theme-light .border {
+body.theme-light .stream-layout .border-secondary,
+body.theme-light .stream-layout .border-bottom,
+body.theme-light .stream-layout .border-top,
+body.theme-light .stream-layout .border-start,
+body.theme-light .stream-layout .border {
   border-color: #e2e8f0 !important;
 }
 
 /* Navbars & Headers in Light Mode */
-body.theme-light .navbar,
-body.theme-light nav,
-body.theme-light .main-header,
-body.theme-light .sidebar {
+body.theme-light .stream-layout .navbar,
+body.theme-light .stream-layout nav,
+body.theme-light .stream-layout .main-header,
+body.theme-light .stream-layout .sidebar {
   background-color: #ffffff !important;
   color: #0f172a !important;
   border-color: #e2e8f0 !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
-body.theme-light .menu-item {
+body.theme-light .stream-layout .menu-item {
   color: #475569 !important;
 }
 
-body.theme-light .menu-item:hover,
-body.theme-light .menu-item.active {
+body.theme-light .stream-layout .menu-item:hover,
+body.theme-light .stream-layout .menu-item.active {
   background-color: #f1f5f9 !important;
   color: #dc3545 !important;
 }
 
 /* Form Controls in Light Mode */
-body.theme-light .form-control,
-body.theme-light .form-select,
-body.theme-light textarea {
+body.theme-light .stream-layout .form-control,
+body.theme-light .stream-layout .form-select,
+body.theme-light .stream-layout textarea {
   background-color: #f1f5f9 !important;
   color: #0f172a !important;
   border-color: #cbd5e1 !important;
 }
 
-body.theme-light .form-control::placeholder,
-body.theme-light textarea::placeholder {
+body.theme-light .stream-layout .form-control::placeholder,
+body.theme-light .stream-layout textarea::placeholder {
   color: #94a3b8 !important;
 }
 
 /* Cards & Modals in Light Mode */
-body.theme-light .card,
-body.theme-light .video-card,
-body.theme-light .metric-card,
-body.theme-light .chart-card,
-body.theme-light .profile-summary-card,
-body.theme-light .profile-side-card,
-body.theme-light .profile-main-card,
-body.theme-light .table-card {
+body.theme-light .stream-layout .card,
+body.theme-light .stream-layout .metric-card,
+body.theme-light .stream-layout .chart-card,
+body.theme-light .stream-layout .profile-summary-card,
+body.theme-light .stream-layout .profile-side-card,
+body.theme-light .stream-layout .profile-main-card,
+body.theme-light .stream-layout .table-card {
   background-color: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
   color: #0f172a !important;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05) !important;
 }
+
+/* ============================================================
+   ADMIN & AGENT WORKSPACE BULLETPROOF CONTRAST (DARK THEME)
+   ============================================================ */
+.modern-admin-layout:not(.light-mode),
+app-dashboard .modern-admin-layout:not(.light-mode),
+app-super-admin .admin-wrapper {
+  background-color: #0b0f19 !important;
+  color: #f1f5f9 !important;
+}
+
+.modern-admin-layout:not(.light-mode) .modern-sidebar,
+.modern-admin-layout:not(.light-mode) .top-control-bar,
+.modern-admin-layout:not(.light-mode) .modern-card,
+app-super-admin .admin-sidebar,
+app-super-admin .admin-top-nav,
+app-super-admin .admin-card,
+app-super-admin .kpi-card {
+  background-color: #111827 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f1f5f9 !important;
+}
+
+.modern-admin-layout:not(.light-mode) h1,
+.modern-admin-layout:not(.light-mode) h2,
+.modern-admin-layout:not(.light-mode) h3,
+.modern-admin-layout:not(.light-mode) h4,
+.modern-admin-layout:not(.light-mode) h5,
+.modern-admin-layout:not(.light-mode) h6,
+.modern-admin-layout:not(.light-mode) .top-title-text,
+.modern-admin-layout:not(.light-mode) .card-title-text,
+.modern-admin-layout:not(.light-mode) .text-white,
+app-super-admin h1,
+app-super-admin h2,
+app-super-admin h3,
+app-super-admin h4,
+app-super-admin h5,
+app-super-admin h6,
+app-super-admin .text-white {
+  color: #ffffff !important;
+}
+
+.modern-admin-layout:not(.light-mode) .text-secondary,
+.modern-admin-layout:not(.light-mode) .text-slate-400,
+app-super-admin .text-secondary,
+app-super-admin .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+.modern-admin-layout:not(.light-mode) .text-muted,
+.modern-admin-layout:not(.light-mode) .text-slate-500,
+app-super-admin .text-muted,
+app-super-admin .text-slate-500 {
+  color: #64748b !important;
+}
+
+.modern-admin-layout:not(.light-mode) .table-modern,
+.modern-admin-layout:not(.light-mode) .modern-table,
+.modern-admin-layout:not(.light-mode) .table,
+app-super-admin .table {
+  color: #f1f5f9 !important;
+  background-color: transparent !important;
+}
+
+.modern-admin-layout:not(.light-mode) th,
+app-super-admin th {
+  color: #94a3b8 !important;
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.modern-admin-layout:not(.light-mode) td,
+app-super-admin td {
+  color: #f1f5f9 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+}
+
+.modern-admin-layout:not(.light-mode) .form-control,
+.modern-admin-layout:not(.light-mode) .form-select,
+app-super-admin .form-control,
+app-super-admin .form-select {
+  background-color: #1f2937 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.modern-admin-layout:not(.light-mode) .form-control::placeholder,
+app-super-admin .form-control::placeholder {
+  color: #64748b !important;
+}
+
+/* ============================================================
+   PORTAL UNIFIED THEME UTILITY CLASSES (DARK & LIGHT)
+   ============================================================ */
+/* Top Header Banner */
+.portal-top-banner {
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.85) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc !important;
+}
+.light-mode .portal-top-banner,
+body.theme-light .portal-top-banner {
+  background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%) !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* Room Cards */
+.room-card-box {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  border-radius: 12px !important;
+}
+.light-mode .room-card-box,
+body.theme-light .room-card-box {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* Matrix Table Card */
+.matrix-table-card {
+  background: #111827 !important;
+}
+.light-mode .matrix-table-card,
+body.theme-light .matrix-table-card {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+}
+
+.matrix-table-header {
+  background: #0b0f19 !important;
+}
+.light-mode .matrix-table-header,
+body.theme-light .matrix-table-header {
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+/* ============================================================
+   ✨ FLUID & SILKY-SMOOTH PORTAL MODULE TRANSITIONS
+   ============================================================ */
+@keyframes portalModuleEnter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.portal-tab-pane,
+app-admin-analytics,
+app-admin-rbac,
+app-admin-accounts,
+app-admin-finance,
+app-admin-hosts,
+app-admin-requests,
+app-admin-audit-log,
+app-host-analytics,
+app-host-rooms,
+app-host-room-types,
+app-host-staff,
+app-host-marketplace,
+app-host-services,
+app-host-leases,
+app-host-housekeeping,
+app-host-ledger,
+app-host-customers,
+app-host-pricing,
+app-host-bookings {
+  display: block;
+  animation: portalModuleEnter 0.22s ease-out;
+}
+
+/* ============================================================
+   💎 ENTERPRISE RBAC ROLE SELECTOR CARDS
+   ============================================================ */
+.role-select-card {
+  position: relative;
+  background: rgba(17, 24, 39, 0.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 14px;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+  user-select: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 142px;
+}
+
+.role-select-card:hover {
+  transform: translateY(-4px);
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.35);
+}
+
+.role-select-card.active-role {
+  transform: translateY(-4px) scale(1.02);
+  background: rgba(30, 41, 59, 0.95) !important;
+  box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.45), 0 0 0 1.5px var(--role-accent, #6366f1) !important;
+}
+
+.role-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.role-select-card:hover .role-icon-box {
+  transform: scale(1.15) rotate(-5deg);
+}
+
+.active-check-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  animation: checkPopIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes checkPopIn {
+  0% { transform: scale(0); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* Light mode support for role selector cards */
+.light-mode .role-select-card,
+body.theme-light .role-select-card {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.light-mode .role-select-card:hover,
+body.theme-light .role-select-card:hover {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.07);
+}
+
+.light-mode .role-select-card.active-role,
+body.theme-light .role-select-card.active-role {
+  background: #ffffff !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.09), 0 0 0 2px var(--role-accent, #4f46e5) !important;
+}
+
+.light-mode .role-select-card .role-card-name,
+body.theme-light .role-select-card .role-card-name {
+  color: #0f172a !important;
+}
+
+/* ============================================================
+   💎 ENTERPRISE RBAC MODULE CARDS & MATRIX TABLE
+   ============================================================ */
+.rbac-module-card {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.rbac-module-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.rbac-module-card.module-granted {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(30, 41, 59, 0.7);
+}
+
+.rbac-module-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  transition: transform 0.2s ease;
+}
+
+.rbac-module-card:hover .rbac-module-icon-box {
+  transform: scale(1.1);
+}
+
+/* Permission Matrix Toggle Pills */
+.matrix-perm-pill {
+  width: 100px;
+  height: 30px;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.matrix-perm-pill:hover:not(:disabled) {
+  transform: translateY(-1.5px) scale(1.03);
+}
+
+/* ============================================================
+   💎 ENTERPRISE MATRIX TABLE HARMONY (DARK & LIGHT)
+   ============================================================ */
+.matrix-table-card {
+  background: #0f172a !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+}
+
+.matrix-table-card .table {
+  --bs-table-bg: transparent !important;
+  --bs-table-color: #f1f5f9 !important;
+  background-color: transparent !important;
+  color: #f1f5f9 !important;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin-bottom: 0 !important;
+}
+
+.matrix-table-card .table > :not(caption) > * > * {
+  background-color: transparent !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  padding: 14px 16px !important;
+  vertical-align: middle !important;
+}
+
+.matrix-table-card .matrix-table-header {
+  background: #090d16 !important;
+}
+
+.matrix-table-card .matrix-table-header th {
+  background: #090d16 !important;
+  color: #94a3b8 !important;
+  font-size: 0.75rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+.matrix-table-card tbody tr {
+  transition: background-color 0.15s ease !important;
+}
+
+.matrix-table-card tbody tr:hover {
+  background-color: rgba(99, 102, 241, 0.06) !important;
+}
+
+.matrix-table-card tbody tr:last-child > * {
+  border-bottom: none !important;
+}
+
+/* Category Badge in Table */
+.matrix-category-badge {
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+  padding: 2px 8px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Module Icon Box in Table */
+.matrix-module-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  background: rgba(6, 182, 212, 0.12);
+  color: #22d3ee;
+  border: 1px solid rgba(6, 182, 212, 0.25);
+  flex-shrink: 0;
+}
+
+/* Role Header Icon Box */
+.role-header-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  cursor: pointer;
+  position: relative;
+  z-index: 10;
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  user-select: none;
+}
+
+.role-header-icon-box:hover {
+  transform: translateY(-2px) scale(1.15);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  z-index: 9999;
+}
+
+/* Floating Tooltip (Opens Downward to avoid table clipping) */
+.role-floating-tooltip {
+  position: absolute;
+  top: calc(100% + 10px);
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  background: rgba(11, 15, 25, 0.95);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  padding: 10px 14px;
+  width: max-content;
+  min-width: 250px;
+  max-width: 320px;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 99999;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  white-space: normal;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.role-floating-tooltip::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  top: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px;
+  border-style: solid;
+  border-color: transparent transparent rgba(11, 15, 25, 0.95) transparent;
+}
+
+.role-header-icon-box:hover .role-floating-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Light Mode Overrides for Tooltip */
+.light-mode .role-floating-tooltip,
+body.theme-light .role-floating-tooltip {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.12), 0 0 0 1px #e2e8f0 !important;
+}
+.light-mode .role-floating-tooltip::after,
+body.theme-light .role-floating-tooltip::after {
+  border-color: transparent transparent #ffffff transparent !important;
+}
+.light-mode .role-floating-tooltip .text-white,
+body.theme-light .role-floating-tooltip .text-white {
+  color: #0f172a !important;
+}
+.light-mode .role-floating-tooltip .text-slate-300,
+body.theme-light .role-floating-tooltip .text-slate-300 {
+  color: #475569 !important;
+}
+
+/* Permission Matrix Toggle Pills (Unified Clean Theme) */
+.matrix-perm-pill {
+  min-width: 86px;
+  height: 28px;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid transparent;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  user-select: none;
+}
+
+.matrix-perm-pill:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.matrix-perm-pill:disabled {
+  opacity: 0.8;
+  cursor: default;
+}
+
+/* ON: Cho phép (Primary Brand Indigo / #4f46e5) */
+.matrix-perm-pill.perm-allowed {
+  background: #4f46e5 !important;
+  color: #ffffff !important;
+  border-color: #6366f1 !important;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35) !important;
+}
+
+.matrix-perm-pill.perm-allowed:hover:not(:disabled) {
+  background: #4338ca !important;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.45) !important;
+}
+
+/* OFF: Khóa (Subtle Dark / Border Secondary) */
+.matrix-perm-pill.perm-blocked {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: #94a3b8 !important;
+  border-color: rgba(255, 255, 255, 0.15) !important;
+}
+
+.matrix-perm-pill.perm-blocked:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+/* Light Mode Overrides for RBAC Modules & Matrix */
+.light-mode .matrix-perm-pill.perm-allowed,
+body.theme-light .matrix-perm-pill.perm-allowed {
+  background: #4f46e5 !important;
+  color: #ffffff !important;
+  border-color: #4f46e5 !important;
+}
+
+.light-mode .matrix-perm-pill.perm-blocked,
+body.theme-light .matrix-perm-pill.perm-blocked {
+  background: #f1f5f9 !important;
+  color: #64748b !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Light Mode Overrides for RBAC Modules & Matrix */
+.light-mode .rbac-module-card,
+body.theme-light .rbac-module-card {
+  background: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+}
+
+.light-mode .rbac-module-card:hover,
+body.theme-light .rbac-module-card:hover {
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06) !important;
+}
+
+.light-mode .rbac-module-card.module-granted,
+body.theme-light .rbac-module-card.module-granted {
+  border-color: rgba(245, 158, 11, 0.5) !important;
+  background: #fffdfa !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.08) !important;
+}
+
+.light-mode .rbac-module-card .text-white,
+body.theme-light .rbac-module-card .text-white {
+  color: #0f172a !important;
+}
+
+.light-mode .matrix-table-card,
+body.theme-light .matrix-table-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04) !important;
+}
+
+.light-mode .matrix-table-card .table,
+body.theme-light .matrix-table-card .table {
+  --bs-table-color: #0f172a !important;
+  color: #0f172a !important;
+}
+
+.light-mode .matrix-table-card .table > :not(caption) > * > *,
+body.theme-light .matrix-table-card .table > :not(caption) > * > * {
+  border-bottom: 1px solid #f1f5f9 !important;
+}
+
+.light-mode .matrix-table-card .matrix-table-header,
+body.theme-light .matrix-table-card .matrix-table-header {
+  background: #f8fafc !important;
+}
+
+.light-mode .matrix-table-card .matrix-table-header th,
+body.theme-light .matrix-table-card .matrix-table-header th {
+  background: #f8fafc !important;
+  color: #475569 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.light-mode .matrix-table-card tbody tr:hover,
+body.theme-light .matrix-table-card tbody tr:hover {
+  background-color: rgba(99, 102, 241, 0.03) !important;
+}
+
+.light-mode .matrix-module-name,
+body.theme-light .matrix-module-name {
+  color: #0f172a !important;
+}
+
+.light-mode .matrix-module-icon,
+body.theme-light .matrix-module-icon {
+  background: rgba(6, 182, 212, 0.08) !important;
+  color: #0891b2 !important;
+  border-color: rgba(6, 182, 212, 0.2) !important;
+}
+
+.light-mode .matrix-category-badge,
+body.theme-light .matrix-category-badge {
+  background: #f1f5f9 !important;
+  color: #64748b !important;
+  border-color: #e2e8f0 !important;
+}
+
+.light-mode .matrix-perm-pill.perm-allowed,
+body.theme-light .matrix-perm-pill.perm-allowed {
+  background: #ecfdf5 !important;
+  color: #059669 !important;
+  border-color: #a7f3d0 !important;
+}
+
+.light-mode .matrix-perm-pill.perm-blocked,
+body.theme-light .matrix-perm-pill.perm-blocked {
+  background: #fef2f2 !important;
+  color: #dc2626 !important;
+  border-color: #fecaca !important;
+}
+
+/* Modal Action Rows */
+.modal-action-row {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px 16px;
+  transition: all 0.2s ease;
+}
+.modal-action-row.action-allowed {
+  background: rgba(30, 41, 59, 0.85);
+  border-color: rgba(6, 182, 212, 0.4);
+  box-shadow: 0 4px 12px rgba(6, 182, 212, 0.08);
+}
+
+.action-name-text {
+  color: #f8fafc;
+}
+
+.light-mode .modal-action-row,
+body.theme-light .modal-action-row {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+.light-mode .modal-action-row.action-allowed,
+body.theme-light .modal-action-row.action-allowed {
+  background: #ffffff !important;
+  border-color: rgba(6, 182, 212, 0.5) !important;
+  box-shadow: 0 4px 12px rgba(6, 182, 212, 0.1) !important;
+}
+.light-mode .modal-action-row .action-name-text,
+body.theme-light .modal-action-row .action-name-text,
+.light-mode .modal-action-row .text-white,
+body.theme-light .modal-action-row .text-white {
+  color: #0f172a !important;
+}
+.light-mode .modal-box-modern .bg-slate-900,
+body.theme-light .modal-box-modern .bg-slate-900 {
+  background-color: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+}
+.light-mode .modal-box-modern .bg-dark,
+body.theme-light .modal-box-modern .bg-dark {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+
 
 body.theme-light .video-card:hover,
 body.theme-light .metric-card:hover {
@@ -289,15 +988,15 @@ body.theme-light .btn-outline-secondary:hover {
 /* Global Toast Container */
 .toast-global-container {
   position: fixed;
-  top: 24px;
-  right: 24px;
-  z-index: 10000;
+  top: 20px;
+  right: 20px;
+  z-index: 120000;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   pointer-events: none;
-  max-width: 380px;
-  width: 100%;
+  max-width: 390px;
+  width: calc(100vw - 32px);
 }
 
 .toast-alert {
@@ -305,60 +1004,92 @@ body.theme-light .btn-outline-secondary:hover {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 20px;
+  gap: 10px;
+  padding: 13px 16px;
   border-radius: 12px;
   background-color: #ffffff;
-  color: #1e293b;
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+  color: #1e293b !important;
+  box-shadow: 0 14px 30px -6px rgba(15, 23, 42, 0.25), 0 4px 10px -2px rgba(15, 23, 42, 0.12);
   border: 1px solid #e2e8f0;
-  animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+.toast-alert.success,
+.toast-alert.success span,
+.toast-alert.success i,
+.toast-alert.success .btn-close-toast {
+  color: #166534 !important;
+}
 .toast-alert.success {
   border-left: 5px solid #10b981;
-  background-color: #f0fdf4;
-  color: #166534;
+  background-color: #f0fdf4 !important;
 }
 
+.toast-alert.danger,
+.toast-alert.danger span,
+.toast-alert.danger i,
+.toast-alert.danger .btn-close-toast {
+  color: #991b1b !important;
+}
 .toast-alert.danger {
   border-left: 5px solid #ef4444;
-  background-color: #fef2f2;
-  color: #991b1b;
+  background-color: #fef2f2 !important;
 }
 
+.toast-alert.warning,
+.toast-alert.warning span,
+.toast-alert.warning i,
+.toast-alert.warning .btn-close-toast {
+  color: #92400e !important;
+}
 .toast-alert.warning {
   border-left: 5px solid #f59e0b;
-  background-color: #fffbeb;
-  color: #92400e;
+  background-color: #fffbeb !important;
 }
 
+.toast-alert.info,
+.toast-alert.info span,
+.toast-alert.info i,
+.toast-alert.info .btn-close-toast {
+  color: #1e40af !important;
+}
 .toast-alert.info {
   border-left: 5px solid #3b82f6;
-  background-color: #eff6ff;
-  color: #1e40af;
+  background-color: #eff6ff !important;
 }
 
 .toast-content {
   display: flex;
   align-items: center;
-  font-weight: 500;
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  min-width: 0;
+  word-break: break-word;
 }
 
 .btn-close-toast {
-  background: none;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.06);
   border: none;
-  font-size: 1.3rem;
-  color: inherit;
-  opacity: 0.6;
+  font-size: 1.15rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.78;
   cursor: pointer;
   padding: 0;
-  margin-left: 12px;
-  transition: opacity 0.15s ease;
+  pointer-events: auto;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
 }
 
 .btn-close-toast:hover {
   opacity: 1;
+  background: rgba(15, 23, 42, 0.14);
 }
 
 @keyframes slideIn {
@@ -434,3 +1165,2430 @@ body.theme-light .btn-outline-secondary:hover {
     box-shadow: none;
   }
 }
+
+/* Hide all toasts and overlays during printing */
+@media print {
+  .toast-global-container,
+  .toast-alert,
+  .btn-close-toast,
+  .logout-loader-overlay,
+  .modal-blur,
+  .no-print {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
+
+/* ============================================================
+   GOOGLE TRANSLATE WIDGET CLEAN INTEGRATION STYLES
+   ============================================================ */
+.goog-te-banner-frame.skiptranslate,
+.goog-te-banner-frame,
+iframe.goog-te-banner-frame,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+.VIpgJd-ZVi9od-vH1Gmf-ibnC6b,
+.goog-te-gadget-icon,
+.goog-te-gadget-simple img {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+body {
+  top: 0px !important;
+  position: static !important;
+}
+
+#google_translate_element {
+  position: absolute !important;
+  left: -9999px !important;
+  top: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0.001 !important;
+  pointer-events: none !important;
+  visibility: visible !important;
+}
+
+#goog-gt-tt,
+#goog-gt-tt.goog-tooltip,
+#goog-gt-tt.goog-tooltip.skiptranslate,
+#goog-gt-tt *,
+.goog-tooltip,
+.goog-tooltip:hover,
+.goog-te-balloon-frame,
+.goog-te-balloon-frame * {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  pointer-events: none !important;
+  clip: rect(0, 0, 0, 0) !important;
+  position: absolute !important;
+  top: -9999px !important;
+  left: -9999px !important;
+}
+
+.goog-text-highlight {
+  background-color: transparent !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  pointer-events: none !important;
+  cursor: inherit !important;
+}
+
+.skiptranslate > iframe {
+  display: none !important;
+}
+
+/* Ensure Google Translate injected <font> tags inherit consistent typography & colors */
+font, font[style], [lang] font, span.goog-text-highlight {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+  color: inherit !important;
+  background: transparent !important;
+  vertical-align: baseline !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+}
+
+/* Global Font Consistency */
+body, html, button, input, select, textarea {
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+/* ============================================================
+   GLOBAL UTILITY CLASSES — Auth + Dashboard
+   ============================================================ */
+
+/* Color Utilities */
+.text-indigo  { color: #4f46e5 !important; }
+.text-amber   { color: #f59e0b !important; }
+.text-emerald { color: #10b981 !important; }
+.text-slate-800  { color: #1e293b !important; }
+.text-slate-900  { color: #0f172a !important; }
+.text-slate-300  { color: #cbd5e1 !important; }
+.text-slate-200  { color: #e2e8f0 !important; }
+
+.bg-indigo  { background-color: #4f46e5 !important; }
+.bg-emerald { background-color: #10b981 !important; }
+.bg-cyan    { background-color: #06b6d4 !important; }
+.bg-purple  { background-color: #8b5cf6 !important; }
+.bg-amber   { background-color: #f59e0b !important; }
+
+/* Spacing Utilities */
+.py-1-5  { padding-top: 0.375rem !important; padding-bottom: 0.375rem !important; }
+.py-2-5  { padding-top: 0.625rem !important; padding-bottom: 0.625rem !important; }
+.p-2-5   { padding: 0.625rem !important; }
+.px-1-5  { padding-left: 0.375rem !important; padding-right: 0.375rem !important; }
+
+/* Shadow Utilities */
+.shadow-2xl {
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,0.18) !important;
+}
+
+/* Border Utilities */
+.border-slate-100 { border-color: #f1f5f9 !important; }
+.border-slate-200 { border-color: #e2e8f0 !important; }
+
+/* Cursor */
+.cursor-pointer { cursor: pointer !important; }
+
+/* Letter Spacing */
+.tracking-tight { letter-spacing: -0.025em; }
+.tracking-wide  { letter-spacing: 0.05em; }
+
+/* Backdrop blur */
+.backdrop-blur {
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+/* ============================================================
+   GLOBAL MODAL BACKDROP & SLIDE-IN POPUP STYLES
+   ============================================================ */
+.modal-backdrop-glass {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: rgba(11, 15, 25, 0.8) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  z-index: 9999 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 16px !important;
+}
+
+.modal-box-modern {
+  background: #111827 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 20px !important;
+  width: 100% !important;
+  max-width: 550px;
+  padding: 24px 28px !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.75) !important;
+  color: #f8fafc !important;
+  position: relative !important;
+  z-index: 10000 !important;
+}
+
+.billing-drawer-overlay {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: rgba(11, 15, 25, 0.75) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  z-index: 9999 !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+}
+
+.billing-drawer-panel {
+  width: 100% !important;
+  max-width: 660px !important;
+  height: 100vh !important;
+  background: #0f172a !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: -15px 0 50px rgba(0, 0, 0, 0.75) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  color: #f8fafc !important;
+  position: relative !important;
+  z-index: 10000 !important;
+}
+
+.drawer-header {
+  background: #111827 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 18px 24px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+.drawer-body {
+  flex: 1 !important;
+  overflow-y: auto !important;
+  padding: 20px 24px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18px !important;
+}
+
+.drawer-footer {
+  background: #111827 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  padding: 16px 24px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+.bill-section-card {
+  background: #1e293b !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 14px !important;
+  padding: 16px 18px !important;
+}
+
+.bill-section-title {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  margin-bottom: 12px !important;
+}
+
+.receipt-summary-box {
+  background: rgba(16, 185, 129, 0.06) !important;
+  border: 1px dashed rgba(16, 185, 129, 0.3) !important;
+  border-radius: 14px !important;
+  padding: 16px 18px !important;
+}
+
+
+
+/* GLOBAL LIGHT MODE THEME OVERRIDES */
+.modern-admin-layout.light-mode {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+/* Sidebar Styling */
+.modern-admin-layout.light-mode .modern-sidebar {
+  background: #ffffff !important;
+  border-right: 1px solid #e2e8f0 !important;
+  box-shadow: 2px 0 16px rgba(0, 0, 0, 0.03) !important;
+}
+
+.modern-admin-layout.light-mode .brand-badge-box {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+}
+
+.modern-admin-layout.light-mode .brand-badge-box .text-white {
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .brand-badge-box .text-secondary {
+  color: #64748b !important;
+}
+
+.modern-admin-layout.light-mode .nav-section-label {
+  color: #64748b !important;
+}
+
+.modern-admin-layout.light-mode .nav-item-btn {
+  color: #475569 !important;
+}
+
+.modern-admin-layout.light-mode .nav-item-btn:hover {
+  color: #0f172a !important;
+  background: #f1f5f9 !important;
+}
+
+.modern-admin-layout.light-mode .nav-item-btn.active {
+  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.25) !important;
+}
+
+/* Main Workspace */
+.modern-admin-layout.light-mode .modern-main-content {
+  background: #f8fafc !important;
+}
+
+/* Top Control Header Bar */
+.modern-admin-layout.light-mode .top-control-bar {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.04) !important;
+}
+
+.modern-admin-layout.light-mode .header-icon-box {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+.modern-admin-layout.light-mode .top-title-text {
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .header-subtitle {
+  color: #64748b !important;
+}
+
+.modern-admin-layout.light-mode .btn-property-switch {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+
+.modern-admin-layout.light-mode .btn-property-switch:hover {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .btn-icon-control {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #475569 !important;
+}
+
+.modern-admin-layout.light-mode .btn-icon-control:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.modern-admin-layout.light-mode .header-divider-v {
+  background: #e2e8f0 !important;
+}
+
+.modern-admin-layout.light-mode .user-capsule-badge {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+.modern-admin-layout.light-mode .user-capsule-name {
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .user-capsule-role {
+  color: #4f46e5 !important;
+}
+
+/* Cards, Panels, KPI boxes */
+.modern-admin-layout.light-mode .modern-card,
+.modern-admin-layout.light-mode .kpi-card-glass,
+.modern-admin-layout.light-mode .kpi-card-minimal,
+.modern-admin-layout.light-mode div[style*="background: #1e293b"],
+.modern-admin-layout.light-mode div[style*="background: rgb(30, 41, 59)"],
+.modern-admin-layout.light-mode div[style*="linear-gradient(135deg, rgba(30, 41, 59"] {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04) !important;
+}
+
+.modern-admin-layout.light-mode .bg-slate-900,
+.modern-admin-layout.light-mode .bg-slate-950,
+.modern-admin-layout.light-mode .bg-slate-800,
+.modern-admin-layout.light-mode .bg-dark {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+.modern-admin-layout.light-mode .bg-dark.bg-opacity-50,
+.modern-admin-layout.light-mode .bg-dark.bg-opacity-25,
+.modern-admin-layout.light-mode .bg-slate-900.bg-opacity-50 {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+
+/* Typography Overrides */
+.modern-admin-layout.light-mode h1,
+.modern-admin-layout.light-mode h2,
+.modern-admin-layout.light-mode h3,
+.modern-admin-layout.light-mode h4,
+.modern-admin-layout.light-mode h5,
+.modern-admin-layout.light-mode h6,
+.modern-admin-layout.light-mode .card-title-text,
+.modern-admin-layout.light-mode .text-white:not(.btn):not(.btn *):not(.badge):not(.badge *):not(.bg-primary):not(.bg-primary *):not(.bg-success):not(.bg-success *):not(.bg-danger):not(.bg-danger *):not(.bg-indigo):not(.bg-indigo *):not(.active-check-badge):not(.active-check-badge *),
+.modern-admin-layout.light-mode .fw-bold.text-white:not(.btn):not(.badge):not(.bg-primary):not(.bg-success):not(.bg-danger):not(.bg-indigo),
+.modern-admin-layout.light-mode .fw-extrabold.text-white:not(.btn):not(.badge):not(.bg-primary):not(.bg-success):not(.bg-danger):not(.bg-indigo),
+.modern-admin-layout.light-mode .text-body,
+body.theme-light .text-body {
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .text-slate-200,
+.modern-admin-layout.light-mode .text-slate-300,
+.modern-admin-layout.light-mode .text-slate-400,
+.modern-admin-layout.light-mode .text-secondary {
+  color: #64748b !important;
+}
+
+/* Harmonious Tables */
+.modern-admin-layout.light-mode .table,
+.modern-admin-layout.light-mode .table-dark {
+  --bs-table-bg: #ffffff !important;
+  --bs-table-striped-bg: #f8fafc !important;
+  --bs-table-hover-bg: #f1f5f9 !important;
+  --bs-table-color: #0f172a !important;
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+.modern-admin-layout.light-mode .table th,
+.modern-admin-layout.light-mode .table-dark th {
+  background-color: #f1f5f9 !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  border-top: none !important;
+}
+
+.modern-admin-layout.light-mode .table td,
+.modern-admin-layout.light-mode .table-dark td {
+  color: #1e293b !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  background-color: transparent !important;
+}
+
+.modern-admin-layout.light-mode .table tr:hover td {
+  background-color: #f8fafc !important;
+}
+
+/* Form Controls & Inputs */
+.modern-admin-layout.light-mode .input-group-text {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #64748b !important;
+}
+
+.modern-admin-layout.light-mode .form-control,
+.modern-admin-layout.light-mode .form-select,
+.modern-admin-layout.light-mode .form-control-modern {
+  background-color: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .form-control:focus,
+.modern-admin-layout.light-mode .form-select:focus,
+.modern-admin-layout.light-mode .form-control-modern:focus {
+  background-color: #ffffff !important;
+  border-color: #4f46e5 !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15) !important;
+}
+
+.modern-admin-layout.light-mode .form-control::placeholder,
+.modern-admin-layout.light-mode .form-control-modern::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Modals & Popups */
+.modern-admin-layout.light-mode .modal-card {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
+}
+
+.modern-admin-layout.light-mode .modal-card .border-bottom,
+.modern-admin-layout.light-mode .modal-card .border-top {
+  border-color: #e2e8f0 !important;
+}
+
+/* Segmented Pills Toolbar */
+.modern-admin-layout.light-mode .view-mode-segmented-pills,
+body.theme-light .view-mode-segmented-pills {
+  background: #e2e8f0 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.modern-admin-layout.light-mode .seg-pill-btn,
+body.theme-light .seg-pill-btn {
+  color: #334155 !important;
+}
+
+.modern-admin-layout.light-mode .seg-pill-btn:hover,
+body.theme-light .seg-pill-btn:hover {
+  color: #0f172a !important;
+  background: rgba(255, 255, 255, 0.75) !important;
+}
+
+.modern-admin-layout.light-mode .seg-pill-btn.active,
+body.theme-light .seg-pill-btn.active {
+  background: linear-gradient(135deg, #4f46e5, #2563eb) !important;
+  color: #ffffff !important;
+  border-color: #4338ca !important;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3) !important;
+}
+
+/* Buttons */
+.modern-admin-layout.light-mode .btn-outline-light {
+  color: #334155 !important;
+  border-color: #cbd5e1 !important;
+  background: #ffffff !important;
+}
+
+.modern-admin-layout.light-mode .btn-outline-light:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+
+.modern-admin-layout.light-mode .btn-outline-secondary {
+  color: #475569 !important;
+  border-color: #cbd5e1 !important;
+  background: transparent !important;
+}
+
+.modern-admin-layout.light-mode .btn-outline-secondary:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .badge-scope-minimal {
+  background: #f1f5f9 !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* ENFORCE EXACT BORDER, RADIUS AND PADDING ON ALL MODERN CARDS GLOBALLY */
+.modern-card, .kpi-card-glass {
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    border-radius: 1rem !important;
+    padding: 1.5rem !important;
+    box-shadow: 0 1rem 3rem rgba(0,0,0,0.15) !important;
+}
+.light-mode .modern-card, .light-mode .kpi-card-glass {
+    border: 1px solid rgba(148, 163, 184, 0.35) !important;
+    box-shadow: 0 1rem 3rem rgba(0,0,0,0.08) !important;
+}
+
+/* OVERRIDES FOR ALL MODALS IN LIGHT MODE */
+.modern-admin-layout.light-mode .modal-backdrop-glass {
+  background: rgba(15, 23, 42, 0.4) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+.modern-admin-layout.light-mode .modal-box-modern,
+.modern-admin-layout.light-mode .modal-card {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15) !important;
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .modal-box-modern .text-white,
+.modern-admin-layout.light-mode .modal-card .text-white {
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .modal-box-modern .btn-close-white {
+  filter: invert(1) grayscale(100%) brightness(50%) !important;
+}
+
+.modern-admin-layout.light-mode .modal-box-modern .bg-slate-800,
+.modern-admin-layout.light-mode .modal-card .bg-slate-800,
+.modern-admin-layout.light-mode .modal-box-modern .bg-slate-900,
+.modern-admin-layout.light-mode .modal-card .bg-slate-900 {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .modal-box-modern .text-secondary,
+.modern-admin-layout.light-mode .modal-card .text-secondary {
+  color: #64748b !important;
+}
+
+/* AGGRESSIVE LIGHT MODE FIXES FOR ALL MODALS / POPUPS */
+.modern-admin-layout.light-mode .modal-box-modern .bg-dark,
+.modern-admin-layout.light-mode .modal-card .bg-dark,
+.modern-admin-layout.light-mode .modal-box-modern .form-control.bg-dark,
+.modern-admin-layout.light-mode .modal-card .form-control.bg-dark,
+.modern-admin-layout.light-mode .modal-box-modern .form-select.bg-dark,
+.modern-admin-layout.light-mode .modal-card .form-select.bg-dark {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+.modern-admin-layout.light-mode .modal-box-modern input,
+.modern-admin-layout.light-mode .modal-card input,
+.modern-admin-layout.light-mode .modal-box-modern select,
+.modern-admin-layout.light-mode .modal-card select,
+.modern-admin-layout.light-mode .modal-box-modern textarea,
+.modern-admin-layout.light-mode .modal-card textarea {
+  color: #0f172a !important;
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+}
+
+.modern-admin-layout.light-mode .modal-box-modern input::placeholder,
+.modern-admin-layout.light-mode .modal-card input::placeholder,
+.modern-admin-layout.light-mode .modal-box-modern textarea::placeholder,
+.modern-admin-layout.light-mode .modal-card textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+.modern-admin-layout.light-mode .modal-box-modern .text-white,
+.modern-admin-layout.light-mode .modal-card .text-white,
+.modern-admin-layout.light-mode .modal-box-modern .text-light,
+.modern-admin-layout.light-mode .modal-card .text-light {
+  color: #0f172a !important;
+}
+
+.modern-admin-layout.light-mode .modal-box-modern .text-secondary,
+.modern-admin-layout.light-mode .modal-card .text-secondary {
+  color: #475569 !important;
+}
+
+.modern-admin-layout.light-mode .modal-box-modern .border-secondary,
+.modern-admin-layout.light-mode .modal-card .border-secondary {
+  border-color: #e2e8f0 !important;
+}
+
+/* Fix modal dark buttons */
+.modern-admin-layout.light-mode .modal-box-modern .btn-dark,
+.modern-admin-layout.light-mode .modal-card .btn-dark {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+.modern-admin-layout.light-mode .modal-box-modern .btn-dark:hover,
+.modern-admin-layout.light-mode .modal-card .btn-dark:hover {
+  background-color: #e2e8f0 !important;
+}
+
+
+/* ============================================================
+   🎨 SMARTSTAY ULTRA-SMOOTH DESIGN SYSTEM & ANIMATIONS
+   ============================================================ */
+
+/* Global Smooth Transitions & Scroll */
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*, *::before, *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow, transform;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Optimize specific elements for high performance motion */
+.modern-card,
+.kpi-card-glass,
+.kpi-card-minimal,
+.room-card-modern,
+.destination-card,
+.btn,
+.nav-item-btn,
+.seg-pill-btn,
+.custom-page-btn,
+.custom-page-num,
+.avatar-minimal,
+.badge-scope-minimal {
+  will-change: transform, box-shadow;
+}
+
+/* Card Hover Elevation Effect */
+.modern-card {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease !important;
+}
+.modern-card:hover {
+  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.08), 0 4px 12px -2px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* Modern Button Interactive Elevation */
+.btn {
+  border-radius: 12px;
+  font-weight: 600;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+.btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  filter: brightness(1.05);
+}
+.btn:active:not(:disabled) {
+  transform: translateY(0.5px) scale(0.98);
+}
+
+/* Smooth Table Row Interaction */
+.table tbody tr {
+  transition: background-color 0.15s ease, transform 0.15s ease !important;
+}
+.table tbody tr:hover {
+  background-color: rgba(99, 102, 241, 0.03) !important;
+}
+
+/* Custom Scrollbar Polish */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(99, 102, 241, 0.6);
+}
+
+/* Modern Glassmorphism Utilities */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.75) !important;
+  backdrop-filter: blur(16px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+}
+.glass-panel-dark {
+  background: rgba(15, 23, 42, 0.75) !important;
+  backdrop-filter: blur(16px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Micro-animations */
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInScale 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Badge & Chip Polish */
+.badge, .badge-scope-minimal, .status-badge-active, .status-badge-locked {
+  transition: all 0.2s ease;
+}
+.badge-scope-minimal:hover {
+  transform: translateY(-1px);
+}
+
+
+
+/* ============================================================
+   ✨ SMARTSTAY FLUID MOTION & KEYFRAME ANIMATION ENGINE
+   ============================================================ */
+
+/* Keyframe Animations */
+@keyframes viewFadeSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes subtleFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(79, 70, 229, 0);
+  }
+}
+
+@keyframes activePulseGreen {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes modalSpringIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(16px);
+  }
+  70% {
+    transform: scale(1.01) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes dropdownSlideFade {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Page & Tab Entrance Utility Classes (no persistent transform so position:fixed modals always cover 100vw x 100vh) */
+.animate-view-in {
+  animation: portalModuleEnter 0.24s ease-out;
+}
+
+.animate-float {
+  animation: subtleFloat 4s ease-in-out infinite;
+}
+
+.pulse-active-indicator {
+  animation: activePulseGreen 2s infinite ease-in-out;
+}
+
+/* Modal Smooth Spring Popup */
+.modal-box-modern,
+.modal-card {
+  animation: modalSpringIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards !important;
+}
+
+.dropdown-menu {
+  animation: dropdownSlideFade 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Interactive Button Hover Glow */
+.btn-primary, .btn-indigo, .btn-nav-primary, .btn-search-hero {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.btn-primary:hover, .btn-indigo:hover, .btn-nav-primary:hover, .btn-search-hero:hover {
+  transform: translateY(-2px) scale(1.015) !important;
+  box-shadow: 0 8px 24px -2px rgba(79, 70, 229, 0.4) !important;
+}
+
+.btn-primary:active, .btn-indigo:active, .btn-nav-primary:active, .btn-search-hero:active {
+  transform: translateY(1px) scale(0.98) !important;
+}
+
+/* Smooth Table Row Accent Transition */
+.table-modern tbody tr {
+  position: relative;
+  transition: background-color 0.18s ease, transform 0.18s ease !important;
+}
+
+.table-modern tbody tr:hover {
+  transform: translateX(2px);
+}
+
+
+
+/* ============================================================
+   💎 SMARTSTAY WORLD-CLASS DESIGN SYSTEM (LINEAR / AIRBNB VIBE)
+   ============================================================ */
+
+:root {
+  --font-primary: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+  
+  --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  
+  --shadow-subtle: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 1px rgba(0, 0, 0, 0.02);
+  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 6px -1px rgba(0, 0, 0, 0.03);
+  --shadow-hover: 0 20px 40px -8px rgba(0, 0, 0, 0.1), 0 4px 12px -2px rgba(0, 0, 0, 0.04);
+  --shadow-glass: 0 20px 50px -10px rgba(15, 23, 42, 0.25);
+  
+  --primary-gradient: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+  --accent-gold: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  --emerald-gradient: linear-gradient(135deg, #10b981 0%, #059669 100%);
+}
+
+body, html {
+  font-family: var(--font-primary) !important;
+  letter-spacing: -0.015em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-primary) !important;
+  letter-spacing: -0.03em !important;
+  font-weight: 800;
+}
+
+/* Base Card Style Refinement */
+.modern-card {
+  border-radius: var(--radius-lg) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: var(--shadow-card) !important;
+  transition: transform 0.22s var(--ease-spring), box-shadow 0.22s var(--ease-spring), border-color 0.22s ease !important;
+}
+
+.modern-card:hover {
+  box-shadow: var(--shadow-hover) !important;
+}
+
+/* Light Mode Polish */
+.modern-admin-layout.light-mode .modern-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03), 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+}
+
+.modern-admin-layout.light-mode .modern-card:hover {
+  box-shadow: 0 16px 36px -6px rgba(0, 0, 0, 0.07), 0 2px 8px rgba(0, 0, 0, 0.03) !important;
+  border-color: #cbd5e1 !important;
+}
+
+/* Modern Pill Buttons & Badges */
+.badge-scope-minimal {
+  font-family: var(--font-primary);
+  font-weight: 700 !important;
+  letter-spacing: 0.02em;
+  padding: 5px 12px !important;
+  border-radius: var(--radius-full) !important;
+}
+
+/* Modern Input Controls with Glow Rings */
+.form-control, .form-select, .form-control-modern {
+  border-radius: var(--radius-md) !important;
+  font-family: var(--font-primary) !important;
+  font-weight: 500;
+  padding: 10px 14px !important;
+  transition: all 0.2s var(--ease-spring) !important;
+}
+
+.form-control:focus, .form-select:focus, .form-control-modern:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25) !important;
+  border-color: #6366f1 !important;
+}
+
+/* Modern Button Polish */
+.btn {
+  font-family: var(--font-primary) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+  border-radius: var(--radius-md) !important;
+  padding: 9px 18px;
+  transition: all 0.2s var(--ease-spring) !important;
+}
+
+.btn-primary, .btn-indigo {
+  background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%) !important;
+  border: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3) !important;
+}
+
+.btn-primary:hover, .btn-indigo:hover {
+  background: linear-gradient(135deg, #4338ca 0%, #3730a3 100%) !important;
+  transform: translateY(-1.5px) !important;
+  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.4) !important;
+}
+
+.btn-primary:active, .btn-indigo:active {
+  transform: translateY(0.5px) scale(0.98) !important;
+}
+
+/* ============================================================
+   🌊 ULTRA-SMOOTH SCROLL & SCROLL-DRIVEN ENTRANCE ANIMATIONS
+   ============================================================ */
+html, body, .modern-main-content, .modern-admin-layout {
+  scroll-behavior: smooth !important;
+  -webkit-overflow-scrolling: touch !important;
+}
+
+/* Scroll Animation Elements Initial State (When Observed) */
+.scroll-observed {
+  opacity: 0;
+  transform: translateY(20px) scale(0.988);
+  transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease !important;
+  will-change: opacity, transform, box-shadow;
+}
+
+/* When scrolled into view (Visible, Smooth Glide-in) */
+.scroll-observed.scrolled-in {
+  opacity: 1 !important;
+  transform: translateY(0) scale(1) !important;
+}
+
+/* Soft ambient hover lift */
+.modern-card:hover, .kpi-card-glass:hover, .kpi-card-minimal:hover {
+  transform: translateY(-3.5px) !important;
+}
+
+/* ============================================================
+   🖤🤍 STRICT THEME TYPOGRAPHY (BLACK & WHITE TEXT COLOR POLICY)
+   - Dark Mode: Main text, headings, titles, labels -> #FFFFFF (Trắng)
+   - Light Mode: Main text, headings, titles, labels -> #000000 / #0f172a (Đen)
+   - Buttons with filled backgrounds (Primary, Danger, Dark badges) -> #FFFFFF (Trắng)
+   ============================================================ */
+/* 1. DARK MODE: Chữ màu Trắng (#ffffff) */
+body.theme-dark,
+[data-bs-theme="dark"],
+.modern-admin-layout:not(.light-mode) {
+  --text-main: #ffffff !important;
+  color: #ffffff !important;
+}
+
+body.theme-dark h1, body.theme-dark h2, body.theme-dark h3, body.theme-dark h4, body.theme-dark h5, body.theme-dark h6,
+body.theme-dark p, body.theme-dark span:not(.badge):not(.text-emerald):not(.text-rose):not(.text-cyan):not(.text-indigo):not(.text-warning):not(.toast-msg-text),
+body.theme-dark label, body.theme-dark th, body.theme-dark td,
+body.theme-dark .card-title, body.theme-dark .page-title, body.theme-dark .card-title-text,
+body.theme-dark .form-label, body.theme-dark .form-control, body.theme-dark .form-select,
+.modern-admin-layout:not(.light-mode) h1, .modern-admin-layout:not(.light-mode) h2, .modern-admin-layout:not(.light-mode) h3,
+.modern-admin-layout:not(.light-mode) h4, .modern-admin-layout:not(.light-mode) h5, .modern-admin-layout:not(.light-mode) h6,
+.modern-admin-layout:not(.light-mode) p, .modern-admin-layout:not(.light-mode) label,
+.modern-admin-layout:not(.light-mode) .card-title-text, .modern-admin-layout:not(.light-mode) .top-title-text,
+.modern-admin-layout:not(.light-mode) th, .modern-admin-layout:not(.light-mode) td {
+  color: #ffffff !important;
+}
+
+/* 2. LIGHT MODE: Chữ màu Đen (#000000 / #0f172a) */
+body.theme-light,
+[data-bs-theme="light"],
+.modern-admin-layout.light-mode {
+  --text-main: #000000 !important;
+  color: #000000 !important;
+}
+
+body.theme-light h1, body.theme-light h2, body.theme-light h3, body.theme-light h4, body.theme-light h5, body.theme-light h6,
+body.theme-light p, body.theme-light label, body.theme-light th, body.theme-light td,
+body.theme-light .card-title, body.theme-light .page-title, body.theme-light .card-title-text,
+body.theme-light .form-label, body.theme-light .form-control, body.theme-light .form-select,
+body.theme-light .text-slate-200, body.theme-light .text-slate-300,
+.modern-admin-layout.light-mode h1, .modern-admin-layout.light-mode h2, .modern-admin-layout.light-mode h3,
+.modern-admin-layout.light-mode h4, .modern-admin-layout.light-mode h5, .modern-admin-layout.light-mode h6,
+.modern-admin-layout.light-mode p, .modern-admin-layout.light-mode label,
+.modern-admin-layout.light-mode .card-title-text, .modern-admin-layout.light-mode .top-title-text,
+.modern-admin-layout.light-mode th, .modern-admin-layout.light-mode td {
+  color: #000000 !important;
+}
+
+/* 3. NÚT BẤM CÓ MÀU ĐẶC (SOLID BUTTONS): Luôn chữ trắng (#ffffff) và icon trắng cho các nút nền màu đậm */
+.btn-primary, .btn-primary *,
+.btn-indigo, .btn-indigo *,
+.btn-danger, .btn-danger *,
+.btn-success, .btn-success *,
+.btn-info:not(.btn-outline-info), .btn-info:not(.btn-outline-info) *,
+.seg-pill-btn.active, .seg-pill-btn.active *,
+.active-sidebar-nav, .active-sidebar-nav *,
+.nav-item-btn.active, .nav-item-btn.active *,
+body.theme-light .btn-primary, body.theme-light .btn-primary *,
+body.theme-dark .btn-primary, body.theme-dark .btn-primary *,
+body.theme-dark .btn-dark, body.theme-dark .btn-dark *,
+body.theme-light .btn-indigo, body.theme-light .btn-indigo *,
+body.theme-dark .btn-indigo, body.theme-dark .btn-indigo *,
+body.theme-light .btn-success, body.theme-light .btn-success *,
+body.theme-dark .btn-success, body.theme-dark .btn-success *,
+body.theme-light .btn-danger, body.theme-light .btn-danger *,
+body.theme-dark .btn-danger, body.theme-dark .btn-danger *,
+body.theme-dark .btn.text-white, body.theme-dark .btn.text-white *,
+.modern-admin-layout.light-mode .btn-primary, .modern-admin-layout.light-mode .btn-primary *,
+.modern-admin-layout.light-mode .btn-indigo, .modern-admin-layout.light-mode .btn-indigo *,
+.modern-admin-layout.light-mode .btn-success, .modern-admin-layout.light-mode .btn-success *,
+.modern-admin-layout.light-mode .btn-danger, .modern-admin-layout.light-mode .btn-danger *,
+.modern-admin-layout.light-mode .nav-item-btn.active, .modern-admin-layout.light-mode .nav-item-btn.active *,
+[data-bs-theme="light"] .btn-primary, [data-bs-theme="light"] .btn-primary *,
+[data-bs-theme="light"] .btn-indigo, [data-bs-theme="light"] .btn-indigo *,
+[data-bs-theme="light"] .btn-success, [data-bs-theme="light"] .btn-success *,
+[data-bs-theme="light"] .btn-danger, [data-bs-theme="light"] .btn-danger *,
+[data-bs-theme="dark"] .btn-primary, [data-bs-theme="dark"] .btn-primary *,
+[data-bs-theme="dark"] .btn-dark, [data-bs-theme="dark"] .btn-dark * {
+  color: #ffffff !important;
+}
+
+/* 3b. NÚT .btn-warning & .btn-info: Đảm bảo độ tương phản cao ở cả Dark & Light Mode */
+.btn-warning:not(.btn-outline-warning) {
+  background-color: #f59e0b !important;
+  border-color: #d97706 !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+.btn-warning:not(.btn-outline-warning) * {
+  color: #0f172a !important;
+}
+.btn-warning:not(.btn-outline-warning):hover {
+  background-color: #d97706 !important;
+  border-color: #b45309 !important;
+  color: #000000 !important;
+}
+.btn-warning:not(.btn-outline-warning):hover * {
+  color: #000000 !important;
+}
+
+.btn-info:not(.btn-outline-info) {
+  background-color: #0284c7 !important;
+  border-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+.btn-info:not(.btn-outline-info):hover {
+  background-color: #0369a1 !important;
+  border-color: #075985 !important;
+  color: #ffffff !important;
+}
+
+/* 3c. NÚT .btn-dark TRONG LIGHT MODE: Nền xám slate nhạt (#e2e8f0) - Chữ & Icon đen đậm (#0f172a), không bao giờ trùng màu */
+body.theme-light .btn-dark,
+.modern-admin-layout.light-mode .btn-dark,
+[data-bs-theme="light"] .btn-dark,
+.light-mode .btn-dark {
+  background-color: #e2e8f0 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+body.theme-light .btn-dark *,
+.modern-admin-layout.light-mode .btn-dark *,
+[data-bs-theme="light"] .btn-dark *,
+.light-mode .btn-dark * {
+  color: #0f172a !important;
+}
+body.theme-light .btn-dark:hover,
+.modern-admin-layout.light-mode .btn-dark:hover,
+[data-bs-theme="light"] .btn-dark:hover,
+.light-mode .btn-dark:hover {
+  background-color: #cbd5e1 !important;
+  border-color: #94a3b8 !important;
+  color: #000000 !important;
+}
+body.theme-light .btn-dark:hover *,
+.modern-admin-layout.light-mode .btn-dark:hover *,
+[data-bs-theme="light"] .btn-dark:hover *,
+.light-mode .btn-dark:hover * {
+  color: #000000 !important;
+}
+
+/* 4. NÚT BẤM CÓ VIỀN (OUTLINE BUTTONS): Light mode = Nền trắng tinh, viền rõ, chữ & icon đậm theo ngữ nghĩa */
+body.theme-light [class*="btn-outline-"],
+.modern-admin-layout.light-mode [class*="btn-outline-"],
+[data-bs-theme="light"] [class*="btn-outline-"] {
+  background-color: #ffffff !important;
+  border: 1.5px solid #94a3b8 !important;
+  color: #0f172a !important;
+}
+body.theme-light [class*="btn-outline-"] *,
+.modern-admin-layout.light-mode [class*="btn-outline-"] *,
+[data-bs-theme="light"] [class*="btn-outline-"] * {
+  color: #0f172a !important;
+}
+
+body.theme-light .btn-outline-primary,
+.modern-admin-layout.light-mode .btn-outline-primary {
+  border-color: #6366f1 !important;
+  color: #4338ca !important;
+  background-color: #eef2ff !important;
+}
+body.theme-light .btn-outline-primary *,
+.modern-admin-layout.light-mode .btn-outline-primary * {
+  color: #4338ca !important;
+}
+
+body.theme-light .btn-outline-danger,
+.modern-admin-layout.light-mode .btn-outline-danger {
+  border-color: #f87171 !important;
+  color: #b91c1c !important;
+  background-color: #fef2f2 !important;
+}
+body.theme-light .btn-outline-danger *,
+.modern-admin-layout.light-mode .btn-outline-danger * {
+  color: #b91c1c !important;
+}
+
+body.theme-light .btn-outline-success,
+.modern-admin-layout.light-mode .btn-outline-success {
+  border-color: #34d399 !important;
+  color: #15803d !important;
+  background-color: #f0fdf4 !important;
+}
+body.theme-light .btn-outline-success *,
+.modern-admin-layout.light-mode .btn-outline-success * {
+  color: #15803d !important;
+}
+
+body.theme-light .btn-outline-info,
+.modern-admin-layout.light-mode .btn-outline-info {
+  border-color: #38bdf8 !important;
+  color: #0369a1 !important;
+  background-color: #f0f9ff !important;
+}
+body.theme-light .btn-outline-info *,
+.modern-admin-layout.light-mode .btn-outline-info * {
+  color: #0369a1 !important;
+}
+
+body.theme-light .btn-outline-warning,
+.modern-admin-layout.light-mode .btn-outline-warning {
+  border-color: #fbbf24 !important;
+  color: #b45309 !important;
+  background-color: #fffbeb !important;
+}
+body.theme-light .btn-outline-warning *,
+.modern-admin-layout.light-mode .btn-outline-warning * {
+  color: #b45309 !important;
+}
+
+body.theme-light [class*="btn-outline-"]:hover,
+.modern-admin-layout.light-mode [class*="btn-outline-"]:hover {
+  background-color: #e2e8f0 !important;
+  border-color: #64748b !important;
+  color: #000000 !important;
+}
+body.theme-light [class*="btn-outline-"]:hover *,
+.modern-admin-layout.light-mode [class*="btn-outline-"]:hover * {
+  color: #000000 !important;
+}
+
+/* 5. ĐỒNG BỘ TOÀN BỘ NÚT MINIMAL, SEGMENTED PILLS, BADGES & ICON BOX TRONG LIGHT MODE (SYSTEM + AGENT) */
+body.theme-light .seg-pill-btn:not(.active),
+body.theme-light .seg-pill-btn:not(.active) *,
+.modern-admin-layout.light-mode .seg-pill-btn:not(.active),
+.modern-admin-layout.light-mode .seg-pill-btn:not(.active) * {
+  color: #334155 !important;
+}
+
+body.theme-light .seg-pill-btn.active,
+.modern-admin-layout.light-mode .seg-pill-btn.active {
+  background: linear-gradient(135deg, #4f46e5, #2563eb) !important;
+  border-color: #4338ca !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3) !important;
+}
+body.theme-light .seg-pill-btn.active *,
+.modern-admin-layout.light-mode .seg-pill-btn.active * {
+  color: #ffffff !important;
+}
+body.theme-light .seg-pill-btn.active .seg-count-badge,
+.modern-admin-layout.light-mode .seg-pill-btn.active .seg-count-badge {
+  background: rgba(255, 255, 255, 0.24) !important;
+  color: #ffffff !important;
+}
+
+body.theme-light .btn-primary-minimal,
+.modern-admin-layout.light-mode .btn-primary-minimal {
+  background: #4f46e5 !important;
+  border: 1px solid #4338ca !important;
+  color: #ffffff !important;
+}
+body.theme-light .btn-primary-minimal *,
+.modern-admin-layout.light-mode .btn-primary-minimal * {
+  color: #ffffff !important;
+}
+
+body.theme-light .btn-upgrade-minimal,
+.modern-admin-layout.light-mode .btn-upgrade-minimal {
+  background: #e0f2fe !important;
+  border: 1px solid #38bdf8 !important;
+  color: #0369a1 !important;
+}
+body.theme-light .btn-upgrade-minimal *,
+.modern-admin-layout.light-mode .btn-upgrade-minimal * {
+  color: #0369a1 !important;
+}
+body.theme-light .btn-upgrade-minimal:hover,
+.modern-admin-layout.light-mode .btn-upgrade-minimal:hover {
+  background: #0284c7 !important;
+  color: #ffffff !important;
+}
+body.theme-light .btn-upgrade-minimal:hover *,
+.modern-admin-layout.light-mode .btn-upgrade-minimal:hover * {
+  color: #ffffff !important;
+}
+
+body.theme-light .btn-ghost-minimal,
+.modern-admin-layout.light-mode .btn-ghost-minimal {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+}
+body.theme-light .btn-ghost-minimal *,
+.modern-admin-layout.light-mode .btn-ghost-minimal * {
+  color: #1e293b !important;
+}
+body.theme-light .btn-ghost-minimal:hover,
+.modern-admin-layout.light-mode .btn-ghost-minimal:hover {
+  background: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+body.theme-light .btn-ghost-minimal:hover *,
+.modern-admin-layout.light-mode .btn-ghost-minimal:hover * {
+  color: #0f172a !important;
+}
+
+body.theme-light .btn-success-minimal,
+.modern-admin-layout.light-mode .btn-success-minimal {
+  background: #dcfce7 !important;
+  border: 1px solid #4ade80 !important;
+  color: #15803d !important;
+}
+body.theme-light .btn-success-minimal *,
+.modern-admin-layout.light-mode .btn-success-minimal * {
+  color: #15803d !important;
+}
+body.theme-light .btn-success-minimal:hover,
+.modern-admin-layout.light-mode .btn-success-minimal:hover {
+  background: #16a34a !important;
+  color: #ffffff !important;
+}
+body.theme-light .btn-success-minimal:hover *,
+.modern-admin-layout.light-mode .btn-success-minimal:hover * {
+  color: #ffffff !important;
+}
+
+body.theme-light .btn-danger-minimal,
+.modern-admin-layout.light-mode .btn-danger-minimal {
+  background: #fee2e2 !important;
+  border: 1px solid #f87171 !important;
+  color: #b91c1c !important;
+}
+body.theme-light .btn-danger-minimal *,
+.modern-admin-layout.light-mode .btn-danger-minimal * {
+  color: #b91c1c !important;
+}
+body.theme-light .btn-danger-minimal:hover,
+.modern-admin-layout.light-mode .btn-danger-minimal:hover {
+  background: #dc2626 !important;
+  color: #ffffff !important;
+}
+body.theme-light .btn-danger-minimal:hover *,
+.modern-admin-layout.light-mode .btn-danger-minimal:hover * {
+  color: #ffffff !important;
+}
+
+body.theme-light .btn-warning-minimal,
+.modern-admin-layout.light-mode .btn-warning-minimal {
+  background: #fef3c7 !important;
+  border: 1px solid #fbbf24 !important;
+  color: #b45309 !important;
+}
+body.theme-light .btn-warning-minimal *,
+.modern-admin-layout.light-mode .btn-warning-minimal * {
+  color: #b45309 !important;
+}
+
+body.theme-light .btn-action-minimal,
+.modern-admin-layout.light-mode .btn-action-minimal {
+  background: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #334155 !important;
+}
+body.theme-light .btn-action-minimal *,
+.modern-admin-layout.light-mode .btn-action-minimal * {
+  color: #334155 !important;
+}
+body.theme-light .btn-action-minimal:hover,
+.modern-admin-layout.light-mode .btn-action-minimal:hover {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* Badges & Avatar/Icon Boxes có class .bg-dark.text-white hoặc .badge.bg-dark trong Light Mode */
+body.theme-light .badge.bg-dark,
+body.theme-light .badge.bg-slate-800,
+body.theme-light .badge.bg-slate-900,
+body.theme-light .bg-dark.text-white:not(.btn):not(button),
+.modern-admin-layout.light-mode .badge.bg-dark,
+.modern-admin-layout.light-mode .badge.bg-slate-800,
+.modern-admin-layout.light-mode .badge.bg-slate-900,
+.modern-admin-layout.light-mode .bg-dark.text-white:not(.btn):not(button) {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+body.theme-light .badge.bg-dark *,
+body.theme-light .badge.bg-slate-800 *,
+body.theme-light .bg-dark.text-white:not(.btn):not(button) *,
+.modern-admin-layout.light-mode .badge.bg-dark *,
+.modern-admin-layout.light-mode .badge.bg-slate-800 *,
+.modern-admin-layout.light-mode .bg-dark.text-white:not(.btn):not(button) * {
+  color: #0f172a !important;
+}
+
+/* 6. CÁC PHẦN TỬ HÌNH VIÊN THUỐC / GIỐNG BUTTON NHƯNG KHÔNG PHẢI <button> (BADGES, PILLS, CHIPS, TAGS) TRONG LIGHT MODE */
+
+/* 6a. Solid Badges (Nền màu đặc -> Chữ & Icon luôn trắng tinh #ffffff) */
+body.theme-light .badge.bg-primary:not([class*="bg-opacity-"]),
+body.theme-light .badge.bg-primary:not([class*="bg-opacity-"]) *,
+body.theme-light .badge.bg-success:not([class*="bg-opacity-"]),
+body.theme-light .badge.bg-success:not([class*="bg-opacity-"]) *,
+body.theme-light .badge.bg-danger:not([class*="bg-opacity-"]),
+body.theme-light .badge.bg-danger:not([class*="bg-opacity-"]) *,
+body.theme-light .badge.bg-indigo:not([class*="bg-opacity-"]),
+body.theme-light .badge.bg-indigo:not([class*="bg-opacity-"]) *,
+body.theme-light .badge.bg-secondary:not([class*="bg-opacity-"]),
+body.theme-light .badge.bg-secondary:not([class*="bg-opacity-"]) *,
+body.theme-light .bg-primary.text-white:not([class*="bg-opacity-"]),
+body.theme-light .bg-primary.text-white:not([class*="bg-opacity-"]) *,
+body.theme-light .bg-success.text-white:not([class*="bg-opacity-"]),
+body.theme-light .bg-success.text-white:not([class*="bg-opacity-"]) *,
+body.theme-light .bg-danger.text-white:not([class*="bg-opacity-"]),
+body.theme-light .bg-danger.text-white:not([class*="bg-opacity-"]) *,
+.modern-admin-layout.light-mode .badge.bg-primary:not([class*="bg-opacity-"]),
+.modern-admin-layout.light-mode .badge.bg-primary:not([class*="bg-opacity-"]) *,
+.modern-admin-layout.light-mode .badge.bg-success:not([class*="bg-opacity-"]),
+.modern-admin-layout.light-mode .badge.bg-success:not([class*="bg-opacity-"]) *,
+.modern-admin-layout.light-mode .badge.bg-danger:not([class*="bg-opacity-"]),
+.modern-admin-layout.light-mode .badge.bg-danger:not([class*="bg-opacity-"]) *,
+.modern-admin-layout.light-mode .badge.bg-indigo:not([class*="bg-opacity-"]),
+.modern-admin-layout.light-mode .badge.bg-indigo:not([class*="bg-opacity-"]) *,
+.modern-admin-layout.light-mode .badge.bg-secondary:not([class*="bg-opacity-"]),
+.modern-admin-layout.light-mode .badge.bg-secondary:not([class*="bg-opacity-"]) *,
+.modern-admin-layout.light-mode .bg-primary.text-white:not([class*="bg-opacity-"]),
+.modern-admin-layout.light-mode .bg-primary.text-white:not([class*="bg-opacity-"]) *,
+.modern-admin-layout.light-mode .bg-success.text-white:not([class*="bg-opacity-"]),
+.modern-admin-layout.light-mode .bg-success.text-white:not([class*="bg-opacity-"]) *,
+.modern-admin-layout.light-mode .bg-danger.text-white:not([class*="bg-opacity-"]),
+.modern-admin-layout.light-mode .bg-danger.text-white:not([class*="bg-opacity-"]) * {
+  color: #ffffff !important;
+}
+
+/* Solid Warning / Info Badges (Nền vàng/xanh -> Chữ đen đậm #0f172a để đọc rõ) */
+body.theme-light .badge.bg-warning:not([class*="bg-opacity-"]),
+body.theme-light .badge.bg-warning:not([class*="bg-opacity-"]) *,
+body.theme-light .badge.bg-info.text-dark:not([class*="bg-opacity-"]),
+body.theme-light .badge.bg-info.text-dark:not([class*="bg-opacity-"]) *,
+.modern-admin-layout.light-mode .badge.bg-warning:not([class*="bg-opacity-"]),
+.modern-admin-layout.light-mode .badge.bg-warning:not([class*="bg-opacity-"]) *,
+.modern-admin-layout.light-mode .badge.bg-info.text-dark:not([class*="bg-opacity-"]),
+.modern-admin-layout.light-mode .badge.bg-info.text-dark:not([class*="bg-opacity-"]) * {
+  color: #0f172a !important;
+}
+
+/* 6b. Soft Tinted Pill Badges (bg-opacity-10 / 15 / 20 / 25 / 50) -> Nền pastel nhạt + Viền rõ + Chữ đậm tương phản cao */
+body.theme-light .badge.bg-secondary[class*="bg-opacity-"],
+.modern-admin-layout.light-mode .badge.bg-secondary[class*="bg-opacity-"] {
+  background-color: #e2e8f0 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #1e293b !important;
+}
+body.theme-light .badge.bg-secondary[class*="bg-opacity-"] *,
+.modern-admin-layout.light-mode .badge.bg-secondary[class*="bg-opacity-"] * {
+  color: #1e293b !important;
+}
+
+body.theme-light .badge.bg-primary[class*="bg-opacity-"],
+body.theme-light .badge.bg-indigo[class*="bg-opacity-"],
+.modern-admin-layout.light-mode .badge.bg-primary[class*="bg-opacity-"],
+.modern-admin-layout.light-mode .badge.bg-indigo[class*="bg-opacity-"] {
+  background-color: #eef2ff !important;
+  border: 1px solid #a5b4fc !important;
+  color: #3730a3 !important;
+}
+body.theme-light .badge.bg-primary[class*="bg-opacity-"] *,
+body.theme-light .badge.bg-indigo[class*="bg-opacity-"] *,
+.modern-admin-layout.light-mode .badge.bg-primary[class*="bg-opacity-"] *,
+.modern-admin-layout.light-mode .badge.bg-indigo[class*="bg-opacity-"] * {
+  color: #3730a3 !important;
+}
+
+body.theme-light .badge.bg-info[class*="bg-opacity-"],
+.modern-admin-layout.light-mode .badge.bg-info[class*="bg-opacity-"] {
+  background-color: #e0f2fe !important;
+  border: 1px solid #7dd3fc !important;
+  color: #0369a1 !important;
+}
+body.theme-light .badge.bg-info[class*="bg-opacity-"] *,
+.modern-admin-layout.light-mode .badge.bg-info[class*="bg-opacity-"] * {
+  color: #0369a1 !important;
+}
+
+body.theme-light .badge.bg-warning[class*="bg-opacity-"],
+.modern-admin-layout.light-mode .badge.bg-warning[class*="bg-opacity-"] {
+  background-color: #fef3c7 !important;
+  border: 1px solid #fcd34d !important;
+  color: #b45309 !important;
+}
+body.theme-light .badge.bg-warning[class*="bg-opacity-"] *,
+.modern-admin-layout.light-mode .badge.bg-warning[class*="bg-opacity-"] * {
+  color: #b45309 !important;
+}
+
+body.theme-light .badge.bg-success[class*="bg-opacity-"],
+.modern-admin-layout.light-mode .badge.bg-success[class*="bg-opacity-"] {
+  background-color: #dcfce7 !important;
+  border: 1px solid #86efac !important;
+  color: #15803d !important;
+}
+body.theme-light .badge.bg-success[class*="bg-opacity-"] *,
+.modern-admin-layout.light-mode .badge.bg-success[class*="bg-opacity-"] * {
+  color: #15803d !important;
+}
+
+body.theme-light .badge.bg-danger[class*="bg-opacity-"],
+.modern-admin-layout.light-mode .badge.bg-danger[class*="bg-opacity-"] {
+  background-color: #fee2e2 !important;
+  border: 1px solid #fca5a5 !important;
+  color: #b91c1c !important;
+}
+body.theme-light .badge.bg-danger[class*="bg-opacity-"] *,
+.modern-admin-layout.light-mode .badge.bg-danger[class*="bg-opacity-"] * {
+  color: #b91c1c !important;
+}
+
+/* 6c. Scope Pills (.badge-scope-pill, .badge-scope-minimal) & Status Pills (.status-pill) trong Light Mode */
+body.theme-light .badge-scope-pill.scope-admin,
+.modern-admin-layout.light-mode .badge-scope-pill.scope-admin {
+  background: #eef2ff !important;
+  color: #4338ca !important;
+  border: 1px solid #c7d2fe !important;
+}
+body.theme-light .badge-scope-pill.scope-agent,
+.modern-admin-layout.light-mode .badge-scope-pill.scope-agent {
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  border: 1px solid #a7f3d0 !important;
+}
+body.theme-light .badge-scope-pill.scope-user,
+.modern-admin-layout.light-mode .badge-scope-pill.scope-user {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+body.theme-light .badge-scope-pill.scope-warning,
+.modern-admin-layout.light-mode .badge-scope-pill.scope-warning {
+  background: #fffbeb !important;
+  color: #b45309 !important;
+  border: 1px solid #fde68a !important;
+}
+body.theme-light .badge-scope-pill.scope-danger,
+.modern-admin-layout.light-mode .badge-scope-pill.scope-danger {
+  background: #fff1f2 !important;
+  color: #be123c !important;
+  border: 1px solid #fecdd3 !important;
+}
+
+body.theme-light .status-pill.status-active,
+.modern-admin-layout.light-mode .status-pill.status-active {
+  background: #ecfdf5 !important;
+  color: #047857 !important;
+  border: 1px solid #a7f3d0 !important;
+}
+body.theme-light .status-pill.status-pending,
+.modern-admin-layout.light-mode .status-pill.status-pending {
+  background: #fffbeb !important;
+  color: #b45309 !important;
+  border: 1px solid #fde68a !important;
+}
+body.theme-light .status-pill.status-locked,
+.modern-admin-layout.light-mode .status-pill.status-locked {
+  background: #fff1f2 !important;
+  color: #be123c !important;
+  border: 1px solid #fecdd3 !important;
+}
+body.theme-light .status-pill.status-muted,
+body.theme-light .status-pill.status-neutral,
+.modern-admin-layout.light-mode .status-pill.status-muted,
+.modern-admin-layout.light-mode .status-pill.status-neutral {
+  background: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+/* ============================================================
+   📐 COLLAPSIBLE & EXPANDABLE MODULE SIDEBAR (AGENT & ADMIN PORTAL)
+   Smooth Choreographed Spring Animation (Cubic-Bezier + Opacity/Scale Morph)
+   ============================================================ */
+.modern-sidebar {
+  will-change: width, padding;
+  overflow-x: hidden !important;
+  transition:
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s ease !important;
+}
+
+.modern-main-content {
+  will-change: margin-left, width;
+  transition:
+    margin-left 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    max-width 0.38s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Smooth Morphing for Brand Card, Labels, Badges & Icons */
+.modern-sidebar .brand-badge-box {
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    padding 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    gap 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease !important;
+}
+
+.modern-sidebar .brand-logo-icon {
+  flex-shrink: 0;
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease !important;
+}
+
+.modern-sidebar .brand-text-wrap {
+  max-width: 185px;
+  opacity: 1;
+  transform: translateX(0);
+  white-space: nowrap;
+  transition:
+    max-width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease 0.05s,
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.modern-sidebar .nav-label-text {
+  display: inline-block;
+  max-width: 175px;
+  opacity: 1;
+  transform: translateX(0);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  transition:
+    max-width 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease 0.04s,
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.modern-sidebar .nav-badge-pill {
+  max-width: 75px;
+  opacity: 1;
+  transform: scale(1);
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    max-width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease 0.05s,
+    transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+    padding 0.28s ease,
+    margin 0.28s ease !important;
+}
+
+.modern-sidebar .nav-section-label {
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    margin 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    gap 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease !important;
+}
+
+.modern-sidebar .nav-item-btn {
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    gap 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+.modern-sidebar .nav-item-btn i:first-child {
+  flex-shrink: 0;
+  transition:
+    font-size 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+    margin 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s ease !important;
+}
+
+.modern-sidebar .sidebar-logout-btn {
+  white-space: nowrap;
+  overflow: hidden;
+  transition:
+    width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    padding 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.25s ease !important;
+}
+
+/* Floating Circular Edge Toggle Button (Kiểu 1 - Notion / Jira / Linear Style) */
+.sidebar-edge-toggle-btn {
+  position: fixed;
+  top: 32px;
+  left: 247px; /* 260px - 13px (nằm chính giữa đường viền phải của Sidebar) */
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #1e293b;
+  border: 1.5px solid rgba(99, 102, 241, 0.45);
+  color: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  cursor: pointer;
+  z-index: 105;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(15, 23, 42, 0.5);
+  transition:
+    left 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.25s ease;
+}
+
+.sidebar-edge-toggle-btn i {
+  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.sidebar-edge-toggle-btn:hover {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+  border-color: #818cf8 !important;
+  color: #ffffff !important;
+  transform: scale(1.16);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.45), 0 0 0 4px rgba(99, 102, 241, 0.22);
+}
+
+.sidebar-edge-toggle-btn:active {
+  transform: scale(0.92);
+}
+
+.modern-admin-layout.sidebar-collapsed .sidebar-edge-toggle-btn {
+  left: 65px; /* 78px - 13px (bám chính giữa đường viền phải khi Sidebar thu nhỏ) */
+}
+
+.modern-admin-layout.sidebar-collapsed .sidebar-edge-toggle-btn i {
+  transform: rotate(180deg);
+}
+
+.modern-admin-layout.light-mode .sidebar-edge-toggle-btn,
+body.theme-light .sidebar-edge-toggle-btn {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #334155 !important;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12), 0 0 0 3px rgba(255, 255, 255, 0.8) !important;
+}
+
+.modern-admin-layout.light-mode .sidebar-edge-toggle-btn:hover,
+body.theme-light .sidebar-edge-toggle-btn:hover {
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%) !important;
+  border-color: #4f46e5 !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35), 0 0 0 4px rgba(99, 102, 241, 0.18) !important;
+}
+
+/* Collapsed State (78px Compact Icon Rail - Smooth Fade & Glide) */
+.modern-admin-layout.sidebar-collapsed .modern-sidebar {
+  width: 78px !important;
+  padding: 18px 10px !important;
+}
+
+.modern-admin-layout.sidebar-collapsed .modern-main-content {
+  margin-left: 78px !important;
+  width: calc(100% - 78px) !important;
+  max-width: calc(100% - 78px) !important;
+}
+
+.modern-admin-layout.sidebar-collapsed .brand-badge-box {
+  padding: 10px 8px !important;
+  justify-content: center !important;
+  gap: 0 !important;
+}
+
+.modern-admin-layout.sidebar-collapsed .brand-logo-icon {
+  transform: scale(1.06);
+}
+
+.modern-admin-layout.sidebar-collapsed .brand-text-wrap,
+.modern-admin-layout.sidebar-collapsed .nav-label-text {
+  max-width: 0 !important;
+  opacity: 0 !important;
+  transform: translateX(-10px) !important;
+  pointer-events: none !important;
+  margin: 0 !important;
+  transition:
+    max-width 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.modern-admin-layout.sidebar-collapsed .nav-badge-pill {
+  max-width: 0 !important;
+  opacity: 0 !important;
+  transform: scale(0.4) !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin: 0 !important;
+  border-width: 0 !important;
+  pointer-events: none !important;
+  transition:
+    max-width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.15s ease,
+    transform 0.24s ease,
+    padding 0.24s ease,
+    margin 0.24s ease !important;
+}
+
+/* =========================================================================
+   UNIFIED 2-LEVEL SIDEBAR HIERARCHY (ADMIN PORTAL & AGENT PORTAL)
+   Clearly distinguishes Group Category Headers (.nav-section-label)
+   from Clickable Module Items (.nav-item-btn) in Light, Dark & Collapsed modes
+   ========================================================================= */
+.modern-admin-layout .modern-sidebar .nav-section-label {
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  margin: 18px 4px 6px 4px !important;
+  padding: 2px 6px 2px 2px !important;
+  font-size: 0.65rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  color: #a5b4fc !important;
+  user-select: none;
+  pointer-events: none;
+}
+
+.modern-admin-layout .modern-sidebar .nav-section-label:first-of-type {
+  margin-top: 6px !important;
+}
+
+.modern-admin-layout .modern-sidebar .nav-section-label i {
+  display: none !important;
+}
+
+.modern-admin-layout .modern-sidebar .nav-section-label::before {
+  content: '';
+  width: 3px;
+  height: 11px;
+  border-radius: 999px;
+  background: #818cf8;
+  flex-shrink: 0;
+}
+
+.modern-admin-layout .modern-sidebar .nav-section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(129, 140, 248, 0.28) 0%, rgba(148, 163, 184, 0.06) 100%);
+  margin-left: 4px;
+}
+
+.modern-admin-layout .modern-sidebar .nav-section-label .nav-label-text {
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 215px;
+  color: #a5b4fc !important;
+}
+
+/* Light Mode Section Headers — Crisp Indigo Eyebrow + Subtle Hairline */
+.modern-admin-layout.light-mode .modern-sidebar .nav-section-label,
+body.theme-light .modern-admin-layout .modern-sidebar .nav-section-label,
+.modern-admin-layout.light-mode .modern-sidebar .nav-section-label .nav-label-text,
+body.theme-light .modern-admin-layout .modern-sidebar .nav-section-label .nav-label-text {
+  color: #4338ca !important;
+}
+
+.modern-admin-layout.light-mode .modern-sidebar .nav-section-label::before,
+body.theme-light .modern-admin-layout .modern-sidebar .nav-section-label::before {
+  background: #4f46e5 !important;
+}
+
+.modern-admin-layout.light-mode .modern-sidebar .nav-section-label::after,
+body.theme-light .modern-admin-layout .modern-sidebar .nav-section-label::after {
+  background: linear-gradient(90deg, rgba(79, 70, 229, 0.22) 0%, rgba(226, 232, 240, 0.4) 100%) !important;
+}
+
+/* Subtle indentation on child module buttons to reinforce parent-child hierarchy */
+.modern-admin-layout:not(.sidebar-collapsed) .modern-sidebar .nav-item-btn {
+  padding: 7px 10px 7px 10px;
+  margin-left: 4px;
+  width: calc(100% - 4px);
+}
+
+/* Collapsed State (78px Icon Rail): turn group headers into clean minimal dividers */
+.modern-admin-layout.sidebar-collapsed .nav-section-label {
+  justify-content: center !important;
+  margin: 12px auto 8px auto !important;
+  padding: 0 !important;
+  width: 28px !important;
+  height: 1px !important;
+  gap: 0 !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.28) !important;
+  overflow: hidden !important;
+}
+
+.modern-admin-layout.sidebar-collapsed .nav-section-label::before,
+.modern-admin-layout.sidebar-collapsed .nav-section-label::after,
+.modern-admin-layout.sidebar-collapsed .nav-section-label i {
+  display: none !important;
+}
+
+.modern-admin-layout.light-mode.sidebar-collapsed .nav-section-label,
+body.theme-light .modern-admin-layout.sidebar-collapsed .nav-section-label {
+  border-bottom-color: #cbd5e1 !important;
+}
+
+.modern-admin-layout.sidebar-collapsed .nav-item-btn {
+  justify-content: center !important;
+  padding: 10px 0 !important;
+  width: 48px !important;
+  height: 44px !important;
+  margin: 0 auto 6px auto !important;
+  gap: 0 !important;
+  border-radius: 12px !important;
+}
+
+.modern-admin-layout.sidebar-collapsed .nav-item-btn i:first-child {
+  margin: 0 !important;
+  font-size: 1.08rem !important;
+  transform: scale(1.05);
+}
+
+.modern-admin-layout.sidebar-collapsed .nav-item-btn:hover,
+.modern-admin-layout.sidebar-collapsed .nav-item-btn.active {
+  transform: translateY(-1px) scale(1.06) !important;
+}
+
+.modern-admin-layout.sidebar-collapsed .sidebar-logout-btn {
+  width: 46px !important;
+  height: 42px !important;
+  padding: 0 !important;
+  margin: 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 12px !important;
+}
+
+/* Ensure Fullscreen Popup Modals inside Child Tab Components escape any ancestor transform/will-change/animation containing block and cover 100% of Sidebar + Header */
+body.bk-fullscreen-modal-open {
+  overflow: hidden !important;
+}
+
+body.bk-fullscreen-modal-open .modern-main-content,
+body.bk-fullscreen-modal-open .modern-card,
+body.bk-fullscreen-modal-open app-host-bookings {
+  animation: none !important;
+  transform: none !important;
+  will-change: auto !important;
+  filter: none !important;
+  perspective: none !important;
+  contain: none !important;
+}
+
+body.bk-fullscreen-modal-open .modern-sidebar,
+body.bk-fullscreen-modal-open .sidebar-edge-toggle-btn,
+body.bk-fullscreen-modal-open .top-control-bar {
+  z-index: 90 !important;
+}
+
+/* 6d. Facility Toggle Cards (host-services) khi được chọn trong Light Mode */
+body.theme-light .facility-toggle-card.bg-primary[class*="bg-opacity-"],
+.modern-admin-layout.light-mode .facility-toggle-card.bg-primary[class*="bg-opacity-"] {
+  background-color: #eef2ff !important;
+  border-color: #4f46e5 !important;
+  color: #312e81 !important;
+}
+body.theme-light .facility-toggle-card.bg-primary[class*="bg-opacity-"] *,
+.modern-admin-layout.light-mode .facility-toggle-card.bg-primary[class*="bg-opacity-"] * {
+  color: #312e81 !important;
+}
+
+body.theme-dark .btn-outline-primary, body.theme-dark .btn-outline-primary *,
+body.theme-dark .btn-outline-secondary, body.theme-dark .btn-outline-secondary *,
+body.theme-dark .btn-outline-dark, body.theme-dark .btn-outline-dark *,
+body.theme-dark .btn-outline-light, body.theme-dark .btn-outline-light *,
+body.theme-dark .btn-outline-info, body.theme-dark .btn-outline-info *,
+body.theme-dark .btn-outline-warning, body.theme-dark .btn-outline-warning *,
+body.theme-dark [class*="btn-outline-"], body.theme-dark [class*="btn-outline-"] *,
+.modern-admin-layout:not(.light-mode) .btn-outline-primary, .modern-admin-layout:not(.light-mode) .btn-outline-primary *,
+.modern-admin-layout:not(.light-mode) .btn-outline-secondary, .modern-admin-layout:not(.light-mode) .btn-outline-secondary *,
+.modern-admin-layout:not(.light-mode) .btn-outline-dark, .modern-admin-layout:not(.light-mode) .btn-outline-dark *,
+.modern-admin-layout:not(.light-mode) .btn-outline-light, .modern-admin-layout:not(.light-mode) .btn-outline-light *,
+.modern-admin-layout:not(.light-mode) .btn-outline-info, .modern-admin-layout:not(.light-mode) .btn-outline-info *,
+.modern-admin-layout:not(.light-mode) .btn-outline-warning, .modern-admin-layout:not(.light-mode) .btn-outline-warning *,
+.modern-admin-layout:not(.light-mode) [class*="btn-outline-"], .modern-admin-layout:not(.light-mode) [class*="btn-outline-"] *,
+[data-bs-theme="dark"] [class*="btn-outline-"], [data-bs-theme="dark"] [class*="btn-outline-"] * {
+  color: #ffffff !important;
+}
+
+body.theme-dark [class*="btn-outline-"]:hover, body.theme-dark [class*="btn-outline-"]:hover *,
+.modern-admin-layout:not(.light-mode) [class*="btn-outline-"]:hover, .modern-admin-layout:not(.light-mode) [class*="btn-outline-"]:hover * {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+
+/* ============================================================
+   📐 REFINED ENTERPRISE TYPOGRAPHY & FONT HARMONIZATION
+   - Scale down oversized numbers and titles for optimal readability
+   - Harmonize KPI metrics, table headings, cards, and modal texts
+   ============================================================ */
+.kpi-value-text {
+  font-size: 1.15rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em;
+}
+
+.fs-4 {
+  font-size: 1.15rem !important;
+}
+
+.fs-5 {
+  font-size: 1rem !important;
+}
+
+.fs-6 {
+  font-size: 0.875rem !important;
+}
+
+.top-title-text {
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+}
+
+.card-title-text {
+  font-size: 0.875rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+}
+
+.modal-box-modern h5,
+.modal-box-modern .modal-title {
+  font-size: 0.95rem !important;
+  font-weight: 700 !important;
+}
+
+.micro-text {
+  font-size: 0.725rem !important;
+  line-height: 1.35;
+}
+
+.badge {
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+}
+
+.nav-item-btn {
+  font-size: 0.8125rem !important;
+}
+
+.table-modern th,
+.modern-table th {
+  font-size: 0.6875rem !important;
+  font-weight: 700 !important;
+}
+
+.table-modern td,
+.modern-table td {
+  font-size: 0.8rem !important;
+}
+
+/* ============================================================
+   🔘 MODERN TOGGLE SWITCH (FORM-CHECK-INPUT) UNIFIED COLOR & NO SHADOW
+   ============================================================ */
+.form-check-input {
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: all 0.2s ease !important;
+  background-color: #334155;
+  border: 1.5px solid #64748b;
+}
+
+.form-check-input:checked {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+  box-shadow: none !important;
+}
+
+.form-check-input:focus {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25) !important;
+  outline: none !important;
+}
+
+.form-switch .form-check-input {
+  width: 2.75em !important;
+  height: 1.4em !important;
+  border-radius: 2em !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%2394a3b8'/%3e%3c/svg%3e") !important;
+  background-position: left center !important;
+}
+
+.form-switch .form-check-input:checked {
+  background-position: right center !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23ffffff'/%3e%3c/svg%3e") !important;
+}
+
+/* Light Theme Switch Support */
+body.theme-light .form-check-input,
+.light-mode .form-check-input {
+  background-color: #cbd5e1 !important;
+  border: 1.5px solid #94a3b8 !important;
+}
+
+body.theme-light .form-check-input:checked,
+.light-mode .form-check-input:checked {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+}
+
+body.theme-light .form-switch .form-check-input,
+.light-mode .form-switch .form-check-input {
+  background-color: #cbd5e1 !important;
+  border-color: #94a3b8 !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23475569'/%3e%3c/svg%3e") !important;
+}
+
+body.theme-light .form-switch .form-check-input:checked,
+.light-mode .form-switch .form-check-input:checked {
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23ffffff'/%3e%3c/svg%3e") !important;
+}
+
+/* ============================================================
+   DARK-SURFACE HIGH-CONTRAST SHIELD (OVERRIDES LIGHT-MODE BLACK TEXT)
+   Protects ALL dark / navy surfaces across Homepage, Blog & Profile
+   from global `body.theme-light h1..h6, p { color: #000000 !important }`
+   ============================================================ */
+
+/* 1. Homepage Hero (excluding white .search-box-card) */
+body.theme-light .hero-content h1,
+body.theme-light .hero-content h2,
+body.theme-light .hero-content .hero-title,
+body.theme-light .hero-content .hero-stat-num {
+  color: #ffffff !important;
+}
+body.theme-light .hero-content .hero-accent-phrase {
+  color: #818cf8 !important;
+}
+body.theme-light .hero-content p,
+body.theme-light .hero-content .hero-subtitle,
+body.theme-light .hero-content .hero-stat-label {
+  color: #cbd5e1 !important;
+}
+body.theme-light .hero-content .hero-eyebrow-badge {
+  color: #c7d2fe !important;
+}
+
+/* 2. Homepage CMS Announcement Bar, Promo Cards & Destination Cards */
+body.theme-light .sf-announcement,
+body.theme-light .sf-announcement span,
+body.theme-light .sf-announcement i,
+body.theme-light .sf-promo-overlay h1,
+body.theme-light .sf-promo-overlay h2,
+body.theme-light .sf-promo-overlay h3,
+body.theme-light .sf-promo-overlay h4,
+body.theme-light .sf-promo-overlay h5,
+body.theme-light .destination-overlay .destination-name,
+body.theme-light .destination-overlay .destination-name span,
+body.theme-light .destination-overlay .destination-price-chip {
+  color: #ffffff !important;
+}
+body.theme-light .sf-promo-overlay p,
+body.theme-light .destination-overlay .destination-count {
+  color: #e2e8f0 !important;
+}
+
+/* 3. Homepage Partner CTA Banner (#0f172a) */
+body.theme-light .cta-banner-card h1,
+body.theme-light .cta-banner-card h2,
+body.theme-light .cta-banner-card h3,
+body.theme-light .cta-banner-card .cta-title {
+  color: #ffffff !important;
+}
+body.theme-light .cta-banner-card .cta-highlight {
+  color: #818cf8 !important;
+}
+body.theme-light .cta-banner-card .cta-eyebrow {
+  color: #a5b4fc !important;
+}
+body.theme-light .cta-banner-card p,
+body.theme-light .cta-banner-card .cta-desc,
+body.theme-light .cta-banner-card .cta-check {
+  color: #e2e8f0 !important;
+}
+body.theme-light .cta-banner-card .btn-cta-register {
+  color: #0f172a !important;
+}
+
+/* 4. Homepage Storefront Footer & Blog Footer (#0f172a) */
+body.theme-light .storefront-footer h1,
+body.theme-light .storefront-footer h2,
+body.theme-light .storefront-footer h3,
+body.theme-light .storefront-footer h4,
+body.theme-light .storefront-footer h5,
+body.theme-light .storefront-footer .footer-brand-name,
+body.theme-light .storefront-footer .footer-link-title,
+body.theme-light .bh-footer h1,
+body.theme-light .bh-footer h2,
+body.theme-light .bh-footer h3,
+body.theme-light .bh-footer h4,
+body.theme-light .bh-footer h5,
+body.theme-light .bh-footer .bh-brand,
+body.theme-light .bh-footer .bh-brand-name,
+body.theme-light .bh-footer .bh-brand-name strong,
+body.theme-light .bh-footer .bh-footer-heading {
+  color: #ffffff !important;
+}
+body.theme-light .storefront-footer p,
+body.theme-light .storefront-footer .footer-desc,
+body.theme-light .storefront-footer .footer-links a,
+body.theme-light .storefront-footer .footer-bottom,
+body.theme-light .storefront-footer .footer-bottom span,
+body.theme-light .storefront-footer .footer-bottom-link,
+body.theme-light .bh-footer p,
+body.theme-light .bh-footer .bh-brand-sub,
+body.theme-light .bh-footer .bh-footer-desc,
+body.theme-light .bh-footer .bh-footer-links a,
+body.theme-light .bh-footer .bh-footer-info,
+body.theme-light .bh-footer .bh-footer-bottom,
+body.theme-light .bh-footer .bh-footer-bottom span,
+body.theme-light .bh-footer .bh-footer-bottom a {
+  color: #cbd5e1 !important;
+}
+body.theme-light .storefront-footer .footer-links a:hover,
+body.theme-light .storefront-footer .footer-bottom-link:hover,
+body.theme-light .bh-footer .bh-footer-links a:hover,
+body.theme-light .bh-footer .bh-footer-bottom a:hover {
+  color: #ffffff !important;
+}
+
+/* 5. Blog Dark/Navy Spotlight, Partner Promo & Stay Booking Widget */
+body.theme-light .bh-lead-overlay h2,
+body.theme-light .bh-lead-overlay .bh-lead-title,
+body.theme-light .bh-host-promo-box h4,
+body.theme-light .bh-stay-widget h5 {
+  color: #ffffff !important;
+}
+body.theme-light .bh-lead-overlay p,
+body.theme-light .bh-lead-overlay .bh-lead-sum,
+body.theme-light .bh-lead-overlay .bh-lead-foot,
+body.theme-light .bh-lead-overlay .bh-lead-foot span,
+body.theme-light .bh-host-promo-box p,
+body.theme-light .bh-stay-widget p {
+  color: #e2e8f0 !important;
+}
+
+/* 6. User Profile Hub Dark Banners (VIP Hero & Partner Hero) */
+body.theme-light .vip-hero-banner h1,
+body.theme-light .vip-hero-banner h2,
+body.theme-light .vip-hero-banner h3,
+body.theme-light .vip-hero-banner h4,
+body.theme-light .vip-hero-banner h5,
+body.theme-light .partner-hero-banner h1,
+body.theme-light .partner-hero-banner h2,
+body.theme-light .partner-hero-banner h3,
+body.theme-light .partner-hero-banner h4,
+body.theme-light .partner-hero-banner h5 {
+  color: #ffffff !important;
+}
+body.theme-light .vip-hero-banner p,
+body.theme-light .partner-hero-banner p {
+  color: #e2e8f0 !important;
+}
+body.theme-light .hub-hero-vip-card,
+body.theme-light .hub-hero-vip-card span,
+body.theme-light .hub-hero-vip-card strong {
+  color: #ffffff !important;
+}
+body.theme-light .hub-hero-vip-card .hub-hero-vip-pts {
+  color: #e2e8f0 !important;
+}
+body.theme-light .vip-hub-banner h1,
+body.theme-light .vip-hub-banner .vip-hub-greeting,
+body.theme-light .vip-hub-banner .vip-hub-level-badge,
+body.theme-light .vip-hub-banner .vip-hub-explore-btn,
+body.theme-light .vip-hub-banner .vip-hub-explore-btn span,
+body.theme-light .vip-hub-banner .vip-hub-explore-btn i,
+body.theme-light .vip-hub-banner .vip-hub-id-chip,
+body.theme-light .vip-hub-banner .vip-hub-id-chip span,
+body.theme-light .vip-hub-banner .vip-hub-perk-pill,
+body.theme-light .vip-hub-banner strong {
+  color: #ffffff !important;
+}
+body.theme-light .vip-hub-banner p,
+body.theme-light .vip-hub-banner .vip-hub-lead,
+body.theme-light .vip-hub-banner .vip-hub-progress-copy,
+body.theme-light .vip-hub-banner .vip-hub-perk-label,
+body.theme-light .vip-hub-banner .vip-hub-perk-label span {
+  color: #e2e8f0 !important;
+}
+
+/* 7. Unified 5-Column SmartStay Site Footer (.ssf-footer) High-Contrast Shield */
+body.theme-light .ssf-footer h1,
+body.theme-light .ssf-footer h2,
+body.theme-light .ssf-footer h3,
+body.theme-light .ssf-footer h4,
+body.theme-light .ssf-footer h5,
+body.theme-light .ssf-footer h6,
+body.theme-light .ssf-footer .ssf-col-title,
+body.theme-light .ssf-footer .ssf-brand-name,
+body.theme-light .ssf-footer .ssf-brand-name strong,
+body.theme-light .ssf-footer .ssf-news-btn,
+body.theme-light .ssf-footer .ssf-news-btn span,
+body.theme-light .ssf-footer .ssf-news-btn i,
+body.theme-light .ssf-footer .ssf-brand-ico,
+body.theme-light .ssf-footer .ssf-brand-ico i {
+  color: #ffffff !important;
+}
+body.theme-light .ssf-footer p,
+body.theme-light .ssf-footer .ssf-link,
+body.theme-light .ssf-footer .ssf-pill,
+body.theme-light .ssf-footer .ssf-locale-chip,
+body.theme-light .ssf-footer .ssf-news-label,
+body.theme-light .ssf-footer .ssf-news-label span,
+body.theme-light .ssf-footer .ssf-bottom-links a {
+  color: #cbd5e1 !important;
+}
+body.theme-light .ssf-footer .ssf-brand-tagline,
+body.theme-light .ssf-footer .ssf-copy {
+  color: #94a3b8 !important;
+}
+body.theme-light .ssf-footer .ssf-copy strong,
+body.theme-light .ssf-footer .ssf-link:hover,
+body.theme-light .ssf-footer .ssf-bottom-links a:hover {
+  color: #ffffff !important;
+}
+body.theme-light .ssf-footer .ssf-news-input {
+  background: rgba(30, 41, 59, 0.92) !important;
+  color: #ffffff !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
+}
+
+/* 8. Info Hub Photo Hero, Security Shield Hero & Dark CTA Banner Contrast Shield */
+body.theme-light .ih-photo-hero h1,
+body.theme-light .ih-photo-hero .ih-title,
+body.theme-light .ih-photo-hero .ih-hl-val,
+body.theme-light .ih-photo-hero .ih-cat-badge,
+body.theme-light .ih-shield-hero h1,
+body.theme-light .ih-shield-hero .ih-title,
+body.theme-light .ih-shield-hero .ih-hl-val,
+body.theme-light .ih-shield-hero .ih-cat-badge,
+body.theme-light .ih-cta-banner .ih-cta-title,
+body.theme-light .ih-cta-banner a,
+body.theme-light .ih-cta-banner a span,
+body.theme-light .ih-cta-banner a i {
+  color: #ffffff !important;
+}
+body.theme-light .ih-photo-hero p,
+body.theme-light .ih-photo-hero .ih-subtitle,
+body.theme-light .ih-photo-hero .ih-hl-label,
+body.theme-light .ih-photo-hero .ih-hl-sub,
+body.theme-light .ih-photo-hero .ih-updated,
+body.theme-light .ih-shield-hero p,
+body.theme-light .ih-shield-hero .ih-subtitle,
+body.theme-light .ih-shield-hero .ih-hl-label,
+body.theme-light .ih-shield-hero .ih-hl-sub,
+body.theme-light .ih-shield-hero .ih-updated,
+body.theme-light .ih-cta-banner .ih-cta-desc {
+  color: #e2e8f0 !important;
+}
+
+
+
+
+
+
+
+

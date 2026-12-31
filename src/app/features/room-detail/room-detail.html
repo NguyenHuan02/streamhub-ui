@@ -1,0 +1,789 @@
+<!-- MINIMALIST STICKY TOP NAVIGATION -->
+<header class="rd-topbar">
+  <div class="rd-container rd-topbar-inner">
+    <div class="rd-topbar-left">
+      <button type="button"
+         (click)="goBackToSearch()"
+         class="rd-back-btn">
+        <i class="fas fa-arrow-left"></i>
+        <span>Quay lại</span>
+      </button>
+
+      <nav class="rd-breadcrumb d-none d-md-flex" *ngIf="!isLoading() && room()">
+        <a routerLink="/">Trang chủ</a>
+        <span class="rd-crumb-sep">/</span>
+        <a [routerLink]="['/search']" [queryParams]="{ city: property()?.city || null, checkIn: checkInDateSignal(), checkOut: checkOutDateSignal(), guests: bookingForm.guestsCount }">
+          {{ property()?.city || 'Việt Nam' }}
+        </a>
+        <span class="rd-crumb-sep">/</span>
+        <a *ngIf="property()?.id"
+           [routerLink]="['/hotels', property()?.id]"
+           [queryParams]="{ checkIn: checkInDateSignal(), checkOut: checkOutDateSignal(), guests: bookingForm.guestsCount }">
+          {{ property()?.name }}
+        </a>
+        <span *ngIf="!property()?.id">{{ property()?.name }}</span>
+      </nav>
+    </div>
+
+    <div class="rd-topbar-actions">
+      <button type="button" class="rd-action-ghost" (click)="copyRoomLink()">
+        <i class="fas fa-arrow-up-from-bracket"></i>
+        <span>Chia sẻ</span>
+      </button>
+      <button type="button" class="rd-action-ghost" [class.saved]="isFavorite()" (click)="toggleFav()">
+        <i class="fas fa-heart"></i>
+        <span>{{ isFavorite() ? 'Đã lưu' : 'Lưu' }}</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- LOADING STATE -->
+<div class="rd-container rd-loading" *ngIf="isLoading()">
+  <div class="rd-skeleton-header">
+    <div class="rd-skel rd-skel-sm"></div>
+    <div class="rd-skel rd-skel-lg"></div>
+    <div class="rd-skel rd-skel-md"></div>
+  </div>
+  <div class="rd-skel rd-skel-gallery"></div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="rd-container" *ngIf="!isLoading() && room()">
+
+  <!-- EDITORIAL HEADER -->
+  <section class="rd-hero-head">
+    <div class="rd-hero-head-left">
+      <div class="rd-eyebrow-row">
+        <a *ngIf="property()?.id"
+           [routerLink]="['/hotels', property()?.id]"
+           [queryParams]="{ checkIn: checkInDateSignal(), checkOut: checkOutDateSignal(), guests: bookingForm.guestsCount }"
+           class="rd-hotel-eyebrow"
+           title="Xem tất cả hạng phòng của cơ sở này">
+          <i class="fas fa-building"></i>
+          <span>{{ property()?.name }}</span>
+          <i class="fas fa-chevron-right rd-eyebrow-arrow"></i>
+        </a>
+        <span *ngIf="!property()?.id" class="rd-hotel-eyebrow">{{ property()?.name }}</span>
+
+        <span class="rd-status-pill" [class.available]="isRoomTypeAvailable()" [class.soldout]="!isRoomTypeAvailable()">
+          <span class="rd-dot"></span>
+          {{ isCheckingAvailability() ? 'Đang kiểm tra lịch trống...' : (isRoomTypeAvailable() ? ('Còn ' + availableRoomsCount() + ' phòng trống') : 'Hết phòng ngày đã chọn') }}
+        </span>
+      </div>
+
+      <h1 class="rd-title">{{ room()?.roomType }}</h1>
+
+      <div class="rd-meta-line">
+        <span class="rd-meta-rating">
+          <i class="fas fa-star"></i>
+          <strong>{{ reviewsTotalCount() > 0 ? reviewsAvgRating().toFixed(1) : '4.9' }}</strong>
+          <span class="rd-meta-muted">({{ reviewsTotalCount() > 0 ? reviewsTotalCount() : 12 }} đánh giá)</span>
+        </span>
+        <span class="rd-meta-sep">·</span>
+        <span class="rd-meta-loc">
+          <i class="fas fa-location-dot"></i>
+          {{ property()?.address }}<ng-container *ngIf="property()?.city">, {{ property()?.city }}</ng-container>
+        </span>
+        <span class="rd-meta-sep d-none d-sm-inline">·</span>
+        <span class="rd-meta-verified d-none d-sm-inline-flex">
+          <i class="fas fa-shield-halved"></i>
+          Đối tác đã xác thực
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENTO LUXURY GALLERY / VIDEO TOUR -->
+  <section class="rd-gallery-section">
+
+    <!-- VIDEO PLAYER MODE -->
+    <div *ngIf="activeMediaTab() === 'VIDEO' && room()?.videoUrl" class="rd-video-stage">
+      <video [src]="room()?.videoUrl" controls autoplay class="rd-video-el"></video>
+      <div class="rd-video-top-overlay">
+        <span class="rd-video-label"><i class="fas fa-video"></i> Video Tour · {{ room()?.roomType }}</span>
+        <button type="button" class="rd-gallery-btn" (click)="activeMediaTab.set('PHOTOS')">
+          <i class="fas fa-images"></i> Quay lại bộ ảnh ({{ galleryPhotos().length }})
+        </button>
+      </div>
+    </div>
+
+    <!-- PHOTO BENTO MOSAIC MODE -->
+    <div *ngIf="activeMediaTab() === 'PHOTOS' || !room()?.videoUrl"
+         class="rd-bento"
+         [class.rd-bento-1]="galleryPhotos().length === 1"
+         [class.rd-bento-2]="galleryPhotos().length === 2"
+         [class.rd-bento-3]="galleryPhotos().length === 3"
+         [class.rd-bento-4]="galleryPhotos().length === 4">
+
+      <!-- Main Hero Image -->
+      <div class="rd-bento-main" (click)="selectPhoto(0); openLightbox('VIEWER')">
+        <img [src]="galleryPhotos()[0]?.url" [alt]="galleryPhotos()[0]?.name || room()?.roomType">
+      </div>
+
+      <!-- Secondary Mosaic Tiles (Up to 4) -->
+      <div class="rd-bento-side" *ngIf="galleryPhotos().length > 1">
+        <div class="rd-bento-tile"
+             *ngFor="let p of galleryPhotos().slice(1, 5); let i = index"
+             (click)="selectPhoto(i + 1); openLightbox('VIEWER')">
+          <img [src]="p.url" [alt]="p.name">
+        </div>
+      </div>
+
+      <!-- Floating Corner Gallery Controls -->
+      <div class="rd-gallery-controls">
+        <button *ngIf="room()?.videoUrl" type="button" class="rd-gallery-btn dark" (click)="switchToVideo()">
+          <i class="fas fa-play"></i>
+          <span>Video Tour</span>
+        </button>
+        <button type="button" class="rd-gallery-btn" (click)="selectPhoto(0); openLightbox('GRID')">
+          <i class="fas fa-grip"></i>
+          <span>Xem tất cả {{ galleryPhotos().length }} ảnh</span>
+        </button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- TWO-COLUMN BODY -->
+  <div class="rd-layout">
+
+    <!-- LEFT COLUMN: EDITORIAL ROOM DETAILS -->
+    <div class="rd-main-col">
+
+      <!-- Architectural Key Specs Strip -->
+      <div class="rd-specs-strip">
+        <div class="rd-spec-item">
+          <div class="rd-spec-icon"><i class="fas fa-expand"></i></div>
+          <div>
+            <div class="rd-spec-label">Diện tích</div>
+            <div class="rd-spec-val">{{ room()?.areaSquareMeter || 36 }} m²</div>
+          </div>
+        </div>
+        <div class="rd-spec-item">
+          <div class="rd-spec-icon"><i class="fas fa-bed"></i></div>
+          <div>
+            <div class="rd-spec-label">Loại giường</div>
+            <div class="rd-spec-val">{{ room()?.bedType || 'King Size' }}</div>
+          </div>
+        </div>
+        <div class="rd-spec-item">
+          <div class="rd-spec-icon"><i class="fas fa-user-group"></i></div>
+          <div>
+            <div class="rd-spec-label">Sức chứa</div>
+            <div class="rd-spec-val">Tối đa {{ room()?.maxOccupants || 2 }} khách</div>
+          </div>
+        </div>
+        <div class="rd-spec-item">
+          <div class="rd-spec-icon"><i class="fas fa-door-open"></i></div>
+          <div>
+            <div class="rd-spec-label">Tình trạng</div>
+            <div class="rd-spec-val" [class.text-emerald]="isRoomTypeAvailable()" [class.text-rose]="!isRoomTypeAvailable()">
+              {{ isRoomTypeAvailable() ? ('Còn ' + availableRoomsCount() + ' phòng') : 'Hết phòng' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Editorial Highlights -->
+      <div class="rd-section">
+        <div class="rd-highlights">
+          <div class="rd-highlight-row">
+            <div class="rd-highlight-ico"><i class="fas fa-bolt"></i></div>
+            <div>
+              <div class="rd-highlight-title">Xác nhận đặt phòng tức thì</div>
+              <div class="rd-highlight-desc">Hệ thống tự động giữ chỗ và gửi mã xác nhận ngay sau khi hoàn tất.</div>
+            </div>
+          </div>
+          <div class="rd-highlight-row">
+            <div class="rd-highlight-ico"><i class="fas fa-calendar-check"></i></div>
+            <div>
+              <div class="rd-highlight-title">Linh hoạt hủy phòng trước 24 giờ</div>
+              <div class="rd-highlight-desc">Miễn phí hủy hoặc thay đổi kế hoạch trước thời điểm nhận phòng 24 tiếng.</div>
+            </div>
+          </div>
+          <div class="rd-highlight-row">
+            <div class="rd-highlight-ico"><i class="fas fa-file-invoice"></i></div>
+            <div>
+              <div class="rd-highlight-title">Giá minh bạch · Hỗ trợ hóa đơn VAT điện tử</div>
+              <div class="rd-highlight-desc">Hiển thị chi tiết thuế GTGT (8% / 10%) và hỗ trợ xuất hóa đơn đỏ cho công ty.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Room Space Description -->
+      <div class="rd-section">
+        <h2 class="rd-section-title">Về không gian phòng này</h2>
+        <p class="rd-description">
+          {{ room()?.description || 'Không gian nghỉ dưỡng được thiết kế tinh tế, tràn ngập ánh sáng tự nhiên với nội thất hiện đại và đầy đủ tiện nghi cao cấp — mang lại trải nghiệm thư thái và riêng tư trọn vẹn cho kỳ nghỉ hoặc chuyến công tác của bạn.' }}
+        </p>
+      </div>
+
+      <!-- Amenities Grid -->
+      <div class="rd-section">
+        <h2 class="rd-section-title">Tiện nghi nổi bật</h2>
+        <div class="rd-amenities-grid">
+          <div class="rd-amenity-item" *ngFor="let am of amenitiesList()">
+            <i class="fas" [ngClass]="am.icon"></i>
+            <span>{{ am.name }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Check-in & Check-out Rules -->
+      <div class="rd-section">
+        <h2 class="rd-section-title">Quy định nhận &amp; trả phòng</h2>
+        <div class="rd-time-cards">
+          <div class="rd-time-card">
+            <span class="rd-time-label">Giờ nhận phòng</span>
+            <strong class="rd-time-val">Từ {{ property()?.checkInTime || '14:00' }}</strong>
+          </div>
+          <div class="rd-time-card">
+            <span class="rd-time-label">Giờ trả phòng</span>
+            <strong class="rd-time-val">Trước {{ property()?.checkOutTime || '12:00' }}</strong>
+          </div>
+        </div>
+
+        <div *ngIf="propertyAutomationPolicy()?.autoCancelNoShowEnabled" class="rd-policy-notice">
+          <i class="fas fa-circle-info"></i>
+          <span>
+            Lưu ý từ cơ sở: Nếu đến trễ quá <strong>{{ propertyAutomationPolicy()?.lateCheckInGraceMinutes }} phút</strong> so với giờ nhận phòng ({{ bookingForm.checkInTime }}), hệ thống sẽ tự động hủy giữ chỗ.
+          </span>
+        </div>
+      </div>
+
+      <!-- Host / Property Showcase Card -->
+      <div class="rd-section">
+        <h2 class="rd-section-title">Cơ sở lưu trú</h2>
+        <div class="rd-host-card">
+          <div class="rd-host-left">
+            <div class="rd-host-avatar">
+              <i class="fas fa-hotel"></i>
+            </div>
+            <div>
+              <div class="rd-host-name">{{ property()?.name }}</div>
+              <div class="rd-host-meta">
+                <span><i class="fas fa-phone"></i> {{ property()?.phone || '0901 234 567' }}</span>
+                <span>·</span>
+                <span>Quy mô {{ property()?.totalRooms || 20 }} phòng</span>
+                <span>·</span>
+                <span class="rd-verified-tag"><i class="fas fa-circle-check"></i> Đã xác thực</span>
+              </div>
+            </div>
+          </div>
+          <a *ngIf="property()?.id"
+             [routerLink]="['/hotels', property()?.id]"
+             [queryParams]="{ checkIn: checkInDateSignal(), checkOut: checkOutDateSignal(), guests: bookingForm.guestsCount }"
+             class="rd-host-link-btn">
+            Xem tất cả hạng phòng <i class="fas fa-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- CLEAN MINIMALIST GUEST REVIEWS SECTION -->
+      <div class="rd-section rd-section-last">
+        <div class="rd-reviews-head">
+          <div class="rd-reviews-title-row">
+            <h2 class="rd-section-title mb-0">Đánh giá từ khách lưu trú</h2>
+            <span class="rd-reviews-summary-pill" *ngIf="reviewsTotalCount() > 0">
+              <i class="fas fa-star"></i>
+              <strong>{{ reviewsAvgRating().toFixed(1) }}</strong>
+              <span class="rd-summary-dot">·</span>
+              <span>{{ reviewsTotalCount() }} đánh giá</span>
+            </span>
+            <span class="rd-reviews-summary-pill is-empty" *ngIf="reviewsTotalCount() === 0">
+              Chưa có đánh giá
+            </span>
+          </div>
+        </div>
+
+        <!-- Unified Clean Review Composer Card -->
+        <div class="rd-review-composer">
+          <div class="rd-review-composer-top">
+            <span class="rd-composer-title">Chia sẻ trải nghiệm của bạn</span>
+            <div class="rd-star-picker" (mouseleave)="hoverReviewRating.set(0)">
+              <button
+                *ngFor="let star of [1, 2, 3, 4, 5]"
+                type="button"
+                class="rd-star-btn"
+                [attr.aria-label]="star + ' sao'"
+                (mouseenter)="hoverReviewRating.set(star)"
+                (click)="newReviewRating.set(star)">
+                <i class="fas fa-star" [class.active]="star <= (hoverReviewRating() || newReviewRating())"></i>
+              </button>
+              <span class="rd-star-mood">{{ reviewMoodLabel(hoverReviewRating() || newReviewRating()) }}</span>
+            </div>
+          </div>
+
+          <textarea
+            rows="2"
+            class="rd-composer-textarea"
+            [(ngModel)]="newReviewComment"
+            placeholder="Viết vài dòng cảm nhận về phòng ốc, độ sạch sẽ hoặc trải nghiệm lưu trú..."></textarea>
+
+          <div class="rd-composer-footer">
+            <span class="rd-composer-hint">Đánh giá hiển thị công khai sau khi gửi</span>
+            <button
+              type="button"
+              class="rd-btn-review-submit"
+              [disabled]="isSubmittingReview() || !newReviewComment.trim()"
+              (click)="submitPropertyReview()">
+              <i class="fas" [ngClass]="isSubmittingReview() ? 'fa-spinner fa-spin' : 'fa-paper-plane'"></i>
+              <span>{{ isSubmittingReview() ? 'Đang gửi...' : 'Gửi đánh giá' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Minimal Empty State -->
+        <div *ngIf="propertyReviews().length === 0" class="rd-reviews-empty">
+          <span class="rd-reviews-empty-ico"><i class="far fa-comment-dots"></i></span>
+          <div>
+            <strong>Chưa có đánh giá nào</strong>
+            <p>Hãy là người đầu tiên chia sẻ cảm nhận về kỳ nghỉ tại đây.</p>
+          </div>
+        </div>
+
+        <!-- Clean Reviews Feed -->
+        <div class="rd-reviews-list" *ngIf="propertyReviews().length > 0">
+          <article *ngFor="let rev of propertyReviews().slice(0, visibleReviewsCount())" class="rd-review-card">
+            <div class="rd-review-card-head">
+              <div class="rd-reviewer">
+                <div class="rd-reviewer-avatar">{{ (rev.userName || 'K').charAt(0).toUpperCase() }}</div>
+                <div class="rd-reviewer-meta">
+                  <div class="rd-reviewer-name">{{ rev.userName }}</div>
+                  <div class="rd-reviewer-date">
+                    {{ rev.createdAt | date:'dd/MM/yyyy' }}
+                    <span *ngIf="rev.roomTypeName"> · {{ rev.roomTypeName }}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="rd-review-stars" [attr.aria-label]="rev.rating + ' trên 5 sao'">
+                <i *ngFor="let s of [1, 2, 3, 4, 5]" class="fas fa-star" [class.is-lit]="s <= (rev.rating || 5)"></i>
+              </div>
+            </div>
+
+            <p class="rd-review-body">{{ rev.comment }}</p>
+
+            <div *ngIf="rev.hostReply" class="rd-host-reply">
+              <div class="rd-host-reply-label"><i class="fas fa-reply"></i> Phản hồi từ chủ cơ sở</div>
+              <div>{{ rev.hostReply }}</div>
+            </div>
+          </article>
+
+          <div class="rd-reviews-more" *ngIf="propertyReviews().length > visibleReviewsCount()">
+            <button type="button" class="rd-reviews-more-btn" (click)="showMoreReviews()">
+              Xem thêm {{ propertyReviews().length - visibleReviewsCount() }} đánh giá
+              <i class="fas fa-chevron-down"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT COLUMN: CLEAN AIRBNB / STRIPE-STYLE STICKY BOOKING CARD -->
+    <aside class="rd-sidebar-col">
+      <div class="rd-booking-card">
+
+        <!-- Price & Rating Header -->
+        <div class="rd-price-head">
+          <div>
+            <div *ngIf="isDirectOtaDiscountActive()" class="rd-price-old-row">
+              <del class="rd-price-old">{{ originalNightPrice() | number }}đ</del>
+              <span class="rd-price-disc-badge">-{{ effectiveOtaDiscountPercent() }}%</span>
+            </div>
+            <div>
+              <span class="rd-price-main">{{ (appliedVoucher() && hasOtaDiscount() ? originalNightPrice() : room()?.basePrice) | number }}đ</span>
+              <span class="rd-price-unit">/ đêm</span>
+            </div>
+          </div>
+          <div class="rd-price-rating">
+            <i class="fas fa-star"></i>
+            <strong>{{ reviewsTotalCount() > 0 ? reviewsAvgRating().toFixed(1) : '4.9' }}</strong>
+            <span>({{ reviewsTotalCount() }})</span>
+          </div>
+        </div>
+
+        <form (ngSubmit)="proceedToPaymentReview()">
+
+          <!-- Joined 2x2 Date & Time Picker Grid -->
+          <div class="rd-picker-grid">
+            <div class="rd-picker-cell border-end border-bottom">
+              <label>NHẬN PHÒNG</label>
+              <input type="date"
+                     [ngModel]="checkInDateSignal()" (ngModelChange)="onBookingCheckInChange($event)"
+                     [min]="todayStr" name="checkInDate" required>
+            </div>
+            <div class="rd-picker-cell border-bottom">
+              <label>TRẢ PHÒNG</label>
+              <input type="date"
+                     [ngModel]="checkOutDateSignal()" (ngModelChange)="onBookingCheckOutChange($event)"
+                     [min]="checkInDateSignal() || todayStr" name="checkOutDate" required>
+            </div>
+            <div class="rd-picker-cell border-end">
+              <label>GIỜ NHẬN</label>
+              <input type="time" [(ngModel)]="bookingForm.checkInTime" name="checkInTime">
+            </div>
+            <div class="rd-picker-cell">
+              <label>GIỜ TRẢ</label>
+              <input type="time" [(ngModel)]="bookingForm.checkOutTime" name="checkOutTime">
+            </div>
+          </div>
+
+          <!-- Live Availability Strip -->
+          <div class="rd-avail-strip" [class.ok]="isRoomTypeAvailable()" [class.sold]="!isRoomTypeAvailable()">
+            <i class="fas" [ngClass]="isCheckingAvailability() ? 'fa-spinner fa-spin' : (isRoomTypeAvailable() ? 'fa-circle-check' : 'fa-circle-xmark')"></i>
+            <span *ngIf="isCheckingAvailability()">Đang kiểm tra lịch phòng trống...</span>
+            <span *ngIf="!isCheckingAvailability() && isRoomTypeAvailable()">
+              Còn <strong>{{ availableRoomsCount() }}/{{ totalRoomsCount() }}</strong> phòng trống cho {{ nightsCount() }} đêm
+            </span>
+            <span *ngIf="!isCheckingAvailability() && !isRoomTypeAvailable()">
+              Hết phòng ngày đã chọn — hãy thử ngày khác
+            </span>
+          </div>
+
+          <!-- Compact 2-Column Guest Details -->
+          <div class="rd-form-section-label">Thông tin khách đặt</div>
+          <div class="rd-fields-grid">
+            <div class="rd-field">
+              <label>Họ và tên <span>*</span></label>
+              <input type="text" [(ngModel)]="bookingForm.guestName" name="guestName" required placeholder="Nguyễn Văn A">
+            </div>
+            <div class="rd-field">
+              <label>Số điện thoại <span>*</span></label>
+              <input type="tel" [(ngModel)]="bookingForm.phone" name="phone" required placeholder="0912 345 678">
+            </div>
+            <div class="rd-field">
+              <label>Email nhận vé</label>
+              <input type="email" [(ngModel)]="bookingForm.email" name="email" placeholder="email@domain.com">
+            </div>
+            <div class="rd-field">
+              <label>CCCD / Hộ chiếu</label>
+              <input type="text" [(ngModel)]="bookingForm.identityCard" name="identityCard" placeholder="036098...">
+            </div>
+          </div>
+
+          <!-- Sleek Voucher Section -->
+          <div class="rd-voucher-block">
+            <div class="rd-voucher-head">
+              <span class="rd-form-section-label mb-0">Mã ưu đãi</span>
+              <span *ngIf="appliedVoucher()" class="rd-voucher-ok">Đã áp dụng</span>
+            </div>
+
+            <div class="rd-voucher-input-row" *ngIf="!appliedVoucher()">
+              <input type="text"
+                     [(ngModel)]="voucherInput"
+                     name="voucherInput"
+                     placeholder="Nhập mã (VD: SUMMER20)">
+              <button type="button" (click)="applyVoucher()">Áp dụng</button>
+            </div>
+
+            <div *ngIf="appliedVoucher()" class="rd-applied-voucher">
+              <div>
+                <div class="rd-applied-code">{{ appliedVoucher()?.code }} · {{ appliedVoucher()?.title }}</div>
+                <div class="rd-applied-save">Tiết kiệm {{ voucherDiscount().toLocaleString() }}đ</div>
+              </div>
+              <button type="button" (click)="removeVoucher()" title="Gỡ mã"><i class="fas fa-xmark"></i></button>
+            </div>
+
+            <div *ngIf="voucherError()" class="rd-voucher-err">
+              <i class="fas fa-circle-exclamation me-1"></i>{{ voucherError() }}
+            </div>
+            <div *ngIf="hasOtaDiscount() && !appliedVoucher() && !voucherError()" style="font-size: 0.72rem; color: #64748b; margin-top: 6px; line-height: 1.4;">
+              <i class="fas fa-circle-info me-1" style="color: #4f46e5;"></i>Khi nhập mã voucher, hệ thống sẽ tính giảm giá theo mã trên <strong>giá gốc</strong> (thay thế ưu đãi trực tiếp -{{ effectiveOtaDiscountPercent() }}%).
+            </div>
+            <div *ngIf="appliedVoucher() && hasOtaDiscount()" style="font-size: 0.72rem; color: #475569; margin-top: 6px; line-height: 1.45;">
+              <i class="fas fa-right-left me-1" style="color: #4f46e5;"></i>Đang tính mã <strong>{{ appliedVoucher()?.code }}</strong> trên giá gốc (ưu đãi trực tiếp -{{ effectiveOtaDiscountPercent() }}% đã tạm tắt).
+              <span *ngIf="isVoucherLessThanDirectOta()" style="display: block; color: #d97706; margin-top: 2px; font-weight: 600;">
+                Gợi ý: Ưu đãi trực tiếp (-{{ rawOtaDirectSavings() | number }}đ) đang lợi hơn mã này — bạn có thể gỡ mã để nhận giá tốt hơn.
+              </span>
+            </div>
+          </div>
+
+          <!-- Compact VAT Policy (Fixed by Platform Admin) & Company Invoice Bar -->
+          <div class="rd-vat-block">
+            <div class="rd-vat-row">
+              <span class="rd-vat-label">Thuế VAT</span>
+              <span class="rd-vat-fixed-badge" title="Thuế suất GTGT cố định theo quy định của Quản trị sàn SmartStay">
+                <i class="fas fa-lock"></i>
+                <span>{{ taxRate() }}% · Quy định sàn</span>
+              </span>
+            </div>
+
+            <label class="rd-invoice-toggle">
+              <input type="checkbox" [(ngModel)]="bookingForm.needsInvoice" name="needsInvoice">
+              <span>Xuất hóa đơn VAT công ty</span>
+            </label>
+
+            <div class="rd-invoice-fields" *ngIf="bookingForm.needsInvoice">
+              <input type="text" [(ngModel)]="bookingForm.companyName" name="companyName" placeholder="Tên công ty / Đơn vị (*)">
+              <input type="text" [(ngModel)]="bookingForm.taxCode" name="taxCode" placeholder="Mã số thuế (MST) (*)" class="font-monospace">
+              <input type="text" [(ngModel)]="bookingForm.companyAddress" name="companyAddress" placeholder="Địa chỉ công ty">
+              <input type="email" [(ngModel)]="bookingForm.invoiceEmail" name="invoiceEmail" placeholder="Email nhận hóa đơn PDF/XML">
+            </div>
+          </div>
+
+          <!-- Clean Itemized Receipt -->
+          <div class="rd-receipt">
+            <ng-container *ngIf="isDirectOtaDiscountActive(); else voucherOrStandardReceipt">
+              <div class="rd-receipt-row">
+                <span>Giá gốc ({{ originalNightPrice() | number }}đ × {{ nightsCount() }} đêm)</span>
+                <del class="rd-receipt-strike">{{ originalRoomSubtotal() | number }}đ</del>
+              </div>
+              <div class="rd-receipt-row highlight-save">
+                <span>Ưu đãi trực tiếp (-{{ effectiveOtaDiscountPercent() }}%)</span>
+                <span>-{{ otaDirectSavings() | number }}đ</span>
+              </div>
+              <div class="rd-receipt-row">
+                <span>Giá phòng ({{ room()?.basePrice | number }}đ × {{ nightsCount() }} đêm)</span>
+                <span>{{ roomSubtotal() | number }}đ</span>
+              </div>
+            </ng-container>
+            <ng-template #voucherOrStandardReceipt>
+              <div class="rd-receipt-row">
+                <span>Giá gốc ({{ (hasOtaDiscount() ? originalNightPrice() : room()?.basePrice) | number }}đ × {{ nightsCount() }} đêm)</span>
+                <span>{{ roomSubtotal() | number }}đ</span>
+              </div>
+            </ng-template>
+            <div class="rd-receipt-row">
+              <span>Phí dịch vụ</span>
+              <span class="text-emerald">{{ serviceFeeAmount() === 0 ? 'Miễn phí' : (serviceFeeAmount() | number) + 'đ' }}</span>
+            </div>
+            <div class="rd-receipt-row">
+              <span>Thuế GTGT ({{ taxRate() }}%)</span>
+              <span [class.text-emerald]="vatInclusive()">
+                {{ vatInclusive() ? 'Đã bao gồm trong giá (' + (taxAmount() | number) + 'đ)' : '+ ' + (taxAmount() | number) + 'đ' }}
+              </span>
+            </div>
+            <div class="rd-receipt-row highlight-vip" *ngIf="vipMemberDiscount() > 0">
+              <span>
+                <i class="fas fa-crown"></i> {{ vipService.profile()?.tierName }} (-{{ vipService.autoDiscountPercent() }}%)
+                <small *ngIf="vipService.monthlyVipDiscountLimit() > 0" style="opacity: 0.78; font-weight: 500;">
+                  · lượt {{ vipService.monthlyVipUsedCount() + 1 }}/{{ vipService.monthlyVipDiscountLimit() }} tháng này
+                </small>
+              </span>
+              <span>-{{ vipMemberDiscount() | number }}đ</span>
+            </div>
+            <div class="rd-receipt-row highlight-save" *ngIf="voucherDiscount() > 0">
+              <span>Voucher {{ appliedVoucher()?.code }}</span>
+              <span>-{{ voucherDiscount() | number }}đ</span>
+            </div>
+            <div *ngIf="vipPricingRuleHint()" style="font-size: 0.75rem; color: #64748b; padding: 4px 0 2px; line-height: 1.4;">
+              <i class="fas fa-circle-info me-1" style="color: #4f46e5;"></i>{{ vipPricingRuleHint() }}
+            </div>
+
+            <div class="rd-receipt-total">
+              <div>
+                <div class="rd-total-label">Tổng thanh toán</div>
+                <div class="rd-total-note">
+                  {{ vatInclusive() ? 'Đã bao gồm ' + taxRate() + '% VAT trong giá phòng' : 'Đã cộng thêm ' + taxRate() + '% VAT vào hóa đơn' }}
+                </div>
+              </div>
+              <div class="text-end">
+                <del *ngIf="totalAllSavings() > 0" class="rd-total-old">{{ originalRoomSubtotal() | number }}đ</del>
+                <div class="rd-total-amount">{{ totalPayable() | number }}đ</div>
+              </div>
+            </div>
+
+            <div class="rd-deposit-note">
+              <div><span>Đặt cọc trực tuyến (30%)</span><strong>{{ depositPayable() | number }}đ</strong></div>
+              <div><span>Trả khi nhận phòng (70%)</span><span>{{ remainingPayable() | number }}đ</span></div>
+            </div>
+          </div>
+
+          <!-- Primary Luxury Obsidian CTA -->
+          <button type="submit" class="rd-cta-btn" [disabled]="!isRoomTypeAvailable() || isCheckingAvailability()">
+            {{ isRoomTypeAvailable() ? 'Đặt phòng ngay' : 'Hết phòng ngày đã chọn' }}
+          </button>
+
+          <div class="rd-secure-note">
+            <i class="fas fa-lock"></i> Thanh toán an toàn · Không phí ẩn
+          </div>
+
+        </form>
+      </div>
+    </aside>
+
+  </div>
+
+</div>
+
+<!-- ======================================================== -->
+<!-- MODAL 1: CHECKOUT & PAYMENT REVIEW                       -->
+<!-- ======================================================== -->
+<div class="rd-modal-backdrop" *ngIf="isPaymentModalOpen()" (click)="closePaymentModal()">
+  <div class="rd-modal-dialog" (click)="$event.stopPropagation()">
+    <div class="rd-modal-header">
+      <div>
+        <h3>Xác nhận &amp; Thanh toán</h3>
+        <p>Kiểm tra thông tin đặt phòng và chọn phương thức đặt cọc</p>
+      </div>
+      <button type="button" class="rd-modal-close" (click)="closePaymentModal()">
+        <i class="fas fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="rd-modal-body">
+      <div class="rd-modal-summary">
+        <div class="rd-modal-summary-top">
+          <strong>{{ room()?.roomType }} · {{ property()?.name }}</strong>
+          <span class="rd-nights-pill">{{ nightsCount() }} đêm</span>
+        </div>
+        <div class="rd-modal-summary-meta">
+          <span>{{ bookingForm.checkInDate }} ({{ bookingForm.checkInTime }}) → {{ bookingForm.checkOutDate }} ({{ bookingForm.checkOutTime }})</span>
+          <span>Khách đặt: <strong>{{ bookingForm.guestName }}</strong> · {{ bookingForm.phone }}</span>
+        </div>
+      </div>
+
+      <div class="rd-modal-bill">
+        <ng-container *ngIf="isDirectOtaDiscountActive(); else modalVoucherOrStandard">
+          <div class="rd-receipt-row">
+            <span>Giá gốc ({{ originalNightPrice() | number }}đ × {{ nightsCount() }} đêm)</span>
+            <del class="rd-receipt-strike">{{ originalRoomSubtotal() | number }}đ</del>
+          </div>
+          <div class="rd-receipt-row highlight-save">
+            <span>Ưu đãi trực tiếp (-{{ effectiveOtaDiscountPercent() }}%)</span>
+            <strong>-{{ otaDirectSavings() | number }}đ</strong>
+          </div>
+          <div class="rd-receipt-row">
+            <span>Tiền phòng ({{ room()?.basePrice | number }}đ × {{ nightsCount() }} đêm)</span>
+            <strong>{{ roomSubtotal() | number }}đ</strong>
+          </div>
+        </ng-container>
+        <ng-template #modalVoucherOrStandard>
+          <div class="rd-receipt-row">
+            <span>Giá gốc ({{ (hasOtaDiscount() ? originalNightPrice() : room()?.basePrice) | number }}đ × {{ nightsCount() }} đêm)</span>
+            <strong>{{ roomSubtotal() | number }}đ</strong>
+          </div>
+        </ng-template>
+        <div class="rd-receipt-row">
+          <span>Phí dịch vụ</span>
+          <span class="text-emerald">Miễn phí</span>
+        </div>
+        <div class="rd-receipt-row">
+          <span>Thuế GTGT (VAT {{ taxRate() }}%)</span>
+          <span>
+            {{ vatInclusive() ? 'Đã bao gồm trong giá (' + (taxAmount() | number) + 'đ)' : '+ ' + (taxAmount() | number) + 'đ (chưa gồm trong giá)' }}
+          </span>
+        </div>
+        <div class="rd-receipt-row highlight-vip" *ngIf="vipMemberDiscount() > 0">
+          <span>Ưu đãi VIP (-{{ vipService.autoDiscountPercent() }}%)</span>
+          <strong>-{{ vipMemberDiscount() | number }}đ</strong>
+        </div>
+        <div class="rd-receipt-row highlight-save" *ngIf="voucherDiscount() > 0">
+          <span>Voucher ({{ appliedVoucher()?.code }})</span>
+          <strong>-{{ voucherDiscount() | number }}đ</strong>
+        </div>
+        <div class="rd-receipt-total">
+          <span class="rd-total-label">Tổng hóa đơn</span>
+          <span class="rd-total-amount">{{ totalPayable() | number }}đ</span>
+        </div>
+      </div>
+
+      <div class="rd-modal-invoice-box" *ngIf="bookingForm.needsInvoice">
+        <div class="fw-bold mb-1">Thông tin xuất hóa đơn VAT ({{ taxRate() }}%)</div>
+        <div>Công ty: <strong>{{ bookingForm.companyName || 'Chưa cung cấp' }}</strong> · MST: <strong class="font-monospace">{{ bookingForm.taxCode || '—' }}</strong></div>
+        <div *ngIf="bookingForm.companyAddress">Địa chỉ: {{ bookingForm.companyAddress }}</div>
+      </div>
+
+      <div class="rd-pay-methods">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+          <div class="rd-form-section-label mb-0">Phương thức thanh toán trực tuyến ({{ depositPayable() | number }}đ)</div>
+          <span class="badge rounded-pill px-2 py-1" style="background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; font-size: 0.7rem; font-weight: 700;">
+            <i class="fas fa-shield-halved me-1"></i>100% Thanh toán Online
+          </span>
+        </div>
+        <div class="rd-pay-grid">
+          <label class="rd-pay-opt" [class.active]="bookingForm.paymentMethod === 'VNPAY'">
+            <input type="radio" name="payMethod" value="VNPAY" [(ngModel)]="bookingForm.paymentMethod" class="d-none">
+            <i class="fas fa-credit-card"></i>
+            <div><strong>VNPAY QR / ATM</strong><span>Thẻ nội địa &amp; Quốc tế</span></div>
+          </label>
+          <label class="rd-pay-opt" [class.active]="bookingForm.paymentMethod === 'MOMO'">
+            <input type="radio" name="payMethod" value="MOMO" [(ngModel)]="bookingForm.paymentMethod" class="d-none">
+            <i class="fas fa-wallet"></i>
+            <div><strong>Ví MoMo</strong><span>Quét mã ví MoMo</span></div>
+          </label>
+          <label class="rd-pay-opt" [class.active]="bookingForm.paymentMethod === 'BANK_TRANSFER'">
+            <input type="radio" name="payMethod" value="BANK_TRANSFER" [(ngModel)]="bookingForm.paymentMethod" class="d-none">
+            <i class="fas fa-qrcode"></i>
+            <div><strong>VietQR 24/7</strong><span>Chuyển khoản tự động</span></div>
+          </label>
+          <label class="rd-pay-opt" [class.active]="bookingForm.paymentMethod === 'CREDIT_CARD'">
+            <input type="radio" name="payMethod" value="CREDIT_CARD" [(ngModel)]="bookingForm.paymentMethod" class="d-none">
+            <i class="fas fa-globe"></i>
+            <div><strong>Thẻ Quốc Tế</strong><span>Visa / Mastercard Online</span></div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="rd-modal-footer">
+      <button type="button" class="rd-btn-ghost" (click)="closePaymentModal()">Quay lại</button>
+      <button type="button" class="rd-btn-primary" [disabled]="isSubmitting()" (click)="executeBookingCheckout()">
+        <span *ngIf="isSubmitting()" class="spinner-border spinner-border-sm me-2"></span>
+        Xác nhận &amp; Thanh toán {{ depositPayable() | number }}đ
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- MODAL 2: BOOKING SUCCESS RECEIPT                         -->
+<!-- ======================================================== -->
+<div class="rd-modal-backdrop" *ngIf="isSuccessModalOpen()" (click)="finishBookingFlow()">
+  <div class="rd-modal-dialog rd-modal-sm" (click)="$event.stopPropagation()">
+    <div class="rd-success-body">
+      <div class="rd-success-ico"><i class="fas fa-check"></i></div>
+      <h3>Đặt phòng thành công</h3>
+      <p>Mã xác nhận và phiếu thu VAT điện tử đã được tạo trên hệ thống SmartStay.</p>
+
+      <div class="rd-modal-bill text-start">
+        <div class="rd-receipt-row">
+          <span>Mã đơn phòng</span>
+          <strong class="font-monospace">{{ confirmedBookingInfo()?.bookingCode }}</strong>
+        </div>
+        <div class="rd-receipt-row">
+          <span>Khách hàng</span>
+          <strong>{{ confirmedBookingInfo()?.customerName }} · {{ confirmedBookingInfo()?.customerPhone }}</strong>
+        </div>
+        <div class="rd-receipt-row">
+          <span>Hạng phòng</span>
+          <strong>{{ room()?.roomType }} · {{ property()?.name }}</strong>
+        </div>
+        <div class="rd-receipt-row">
+          <span>Lịch lưu trú</span>
+          <strong>{{ confirmedBookingInfo()?.checkInDate }} → {{ confirmedBookingInfo()?.checkOutDate }} ({{ confirmedBookingInfo()?.nights }} đêm)</strong>
+        </div>
+        <div class="rd-receipt-row" *ngIf="confirmedBookingInfo()?.discountAmount > 0">
+          <span>Giảm giá ({{ confirmedBookingInfo()?.appliedVoucherCode }})</span>
+          <strong class="text-emerald">-{{ confirmedBookingInfo()?.discountAmount | number }}đ</strong>
+        </div>
+        <div class="rd-receipt-total">
+          <span class="rd-total-label">Tổng thanh toán</span>
+          <span class="rd-total-amount">{{ confirmedBookingInfo()?.totalAmount | number }}đ</span>
+        </div>
+      </div>
+
+      <button type="button" class="rd-cta-btn mt-3" (click)="finishBookingFlow()">
+        Trở về trang chủ
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- LUXURY DUAL-MODE PHOTO GALLERY (GRID + CINEMA VIEWER)    -->
+<!-- ======================================================== -->
+<app-photo-gallery-modal
+  [open]="isLightboxOpen()"
+  [photos]="galleryPhotos()"
+  [title]="(room()?.roomType || '') + (property()?.name ? ' · ' + property()?.name : '')"
+  [videoUrl]="room()?.videoUrl"
+  [initialIndex]="selectedPhotoIndex()"
+  [initialMode]="lightboxMode()"
+  (closed)="closeLightbox()">
+</app-photo-gallery-modal>
+
+<app-ai-concierge-widget></app-ai-concierge-widget>

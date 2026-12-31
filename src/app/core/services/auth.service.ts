@@ -15,8 +15,10 @@ export class AuthService {
   readonly currentUserSignal = signal<User | null>(this.getStoredUser());
   readonly isLoggedIn = computed(() => this.currentUserSignal() !== null);
   readonly userRole = computed(() => this.currentUserSignal()?.role || null);
-  readonly isAdmin = computed(() => this.userRole() === 'ADMIN');
+  readonly currentUserSubRole = computed(() => this.currentUserSignal()?.subRole || null);
+  readonly isAdmin = computed(() => this.userRole() === 'ADMIN' || this.currentUserSubRole() === 'SUPER_ADMIN');
   readonly isAgent = computed(() => this.userRole() === 'AGENT');
+  readonly isAgentAdmin = computed(() => this.currentUserSubRole() === 'AGENT_ADMIN' || (this.userRole() === 'AGENT' && !this.currentUserSubRole()));
   readonly isUser = computed(() => this.currentUserSignal() !== null && this.userRole() === 'USER');
   readonly isLoggingOut = signal<boolean>(false);
 
@@ -30,6 +32,30 @@ export class AuthService {
     return this.http.post<AuthResponse>(`${this.baseUrl}/auth/register`, userData).pipe(
       tap(response => this.handleAuthSuccess(response))
     );
+  }
+
+  getGoogleAuthConfig(): Observable<{ clientId: string; configured: boolean; devModeEnabled: boolean }> {
+    return this.http.get<{ clientId: string; configured: boolean; devModeEnabled: boolean }>(`${this.baseUrl}/auth/google/config`).pipe(
+      catchError(() => of({ clientId: environment.googleClientId || '', configured: Boolean(environment.googleClientId), devModeEnabled: true }))
+    );
+  }
+
+  loginWithGoogle(payload: {
+    idToken?: string;
+    accessToken?: string;
+    email?: string;
+    fullName?: string;
+    firstName?: string;
+    lastName?: string;
+    avatarUrl?: string;
+  }): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.baseUrl}/auth/google`, payload).pipe(
+      tap(response => this.handleAuthSuccess(response))
+    );
+  }
+
+  saveGoogleClientId(clientId: string): Observable<{ clientId: string; configured: boolean; devModeEnabled: boolean }> {
+    return this.http.put<{ clientId: string; configured: boolean; devModeEnabled: boolean }>(`${this.baseUrl}/auth/google/config`, { clientId });
   }
 
   refreshToken(): Observable<AuthResponse> {
@@ -80,9 +106,27 @@ export class AuthService {
 
   mapUser(user: any): User {
     if (!user) return user;
+    let primaryRole: UserRole = 'USER';
+    let subRole = user.subRole;
+
+    if (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN') {
+      primaryRole = 'ADMIN';
+      subRole = user.subRole || 'SUPER_ADMIN';
+    } else if (
+      user.role === 'MODERATOR' || 
+      user.role === 'AGENT' || 
+      (typeof user.role === 'string' && (user.role.endsWith('_STAFF') || user.role.endsWith('_ADMIN') || user.role === 'PROPERTY_MANAGER'))
+    ) {
+      primaryRole = 'AGENT';
+      subRole = user.subRole || (user.role === 'MODERATOR' || user.role === 'AGENT' ? 'AGENT_ADMIN' : user.role);
+    } else {
+      primaryRole = 'USER';
+    }
+
     return {
       ...user,
-      role: user.role === 'MODERATOR' ? 'AGENT' : user.role
+      role: primaryRole,
+      subRole: subRole
     };
   }
 
@@ -113,28 +157,32 @@ export class AuthService {
   }
 
   isTokenExpired(token: string | null): boolean {
-    if (!token) return true;
+    if (!token) return false;
     try {
       const parts = token.split('.');
-      if (parts.length !== 3) return true;
+      if (parts.length !== 3) {
+        // Non-JWT token or mock token - keep session active while stored
+        return false;
+      }
       const payloadJson = atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'));
       const payload = JSON.parse(payloadJson);
       if (!payload.exp) return false;
       // payload.exp is in seconds
       return Date.now() >= payload.exp * 1000;
     } catch {
-      return true;
+      return false;
     }
   }
 
   private getStoredUser(): User | null {
     const userJson = localStorage.getItem('currentUser');
+    if (!userJson) return null;
+
     const accessToken = this.getAccessToken();
     const refreshToken = this.getRefreshToken();
-    if (!userJson || !accessToken) return null;
 
-    // If both access token and refresh token are expired, clear session
-    if (this.isTokenExpired(accessToken) && this.isTokenExpired(refreshToken)) {
+    // If token is present and strictly expired JWT, clear session
+    if (accessToken && this.isTokenExpired(accessToken) && (!refreshToken || this.isTokenExpired(refreshToken))) {
       this.clearSession();
       return null;
     }

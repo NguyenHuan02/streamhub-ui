@@ -1,80 +1,202 @@
-<div class="auth-card p-4 p-md-5 rounded-4 shadow-2xl position-relative overflow-hidden">
-  
-  <!-- Brand Logo Header -->
-  <div class="text-center mb-4">
-    <a routerLink="/" class="d-inline-flex align-items-center gap-2 text-decoration-none mb-3">
-      <div class="brand-icon-wrapper rounded-circle d-flex align-items-center justify-content-center bg-danger text-white shadow">
-        <i class="fas fa-play text-white fs-5 ms-1"></i>
+<div class="login-clean-wrapper">
+  <div class="login-clean-card">
+    
+    <!-- BRAND & HEADER -->
+    <div class="text-center mb-4">
+      <div class="brand-icon-chip mx-auto mb-3">
+        <i class="fas fa-hotel"></i>
       </div>
-      <span class="fw-extrabold tracking-wide brand-text fs-3"><span class="brand-text-stream">Stream</span><span class="text-danger">Hub</span></span>
-    </a>
-    <h3 class="fw-extrabold text-white mb-1">Đăng Nhập Tài Khoản</h3>
-    <p class="text-secondary small mb-0">Chào mừng trở lại! Vui lòng nhập thông tin đăng nhập.</p>
-  </div>
-
-  <!-- Error Alert -->
-  <div *ngIf="errorMessage()" class="alert alert-danger bg-danger bg-opacity-20 text-danger border-danger rounded-3 small mb-3">
-    <i class="fas fa-exclamation-circle me-2"></i>{{ errorMessage() }}
-  </div>
-
-  <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
-    <!-- Username -->
-    <div class="form-group mb-3">
-      <label for="username" class="form-label text-light small fw-bold">Tên đăng nhập</label>
-      <div class="input-group">
-        <span class="input-group-text bg-dark border-secondary text-secondary ps-3">
-          <i class="fas fa-user"></i>
-        </span>
-        <input
-          id="username"
-          type="text"
-          formControlName="username"
-          class="form-control bg-black text-white border-secondary px-3 py-2"
-          placeholder="Nhập username (vd: admin)"
-          [ngClass]="{ 'is-invalid': isFieldInvalid('username') }"
-        />
-      </div>
-      <div *ngIf="isFieldInvalid('username')" class="invalid-feedback d-block micro-text text-danger mt-1">
-        Tên đăng nhập tối thiểu 3 ký tự.
-      </div>
+      <h3 class="login-title mb-1">Đăng nhập hệ thống</h3>
+      <p class="login-subtitle mb-0">Hệ thống quản trị & vận hành lưu trú SmartStay</p>
     </div>
 
-    <!-- Password -->
-    <div class="form-group mb-4">
-      <label for="password" class="form-label text-light small fw-bold">Mật khẩu</label>
-      <div class="input-group">
-        <span class="input-group-text bg-dark border-secondary text-secondary ps-3">
-          <i class="fas fa-lock"></i>
-        </span>
-        <input
-          id="password"
-          type="password"
-          formControlName="password"
-          class="form-control bg-black text-white border-secondary px-3 py-2"
-          placeholder="••••••••"
-          [ngClass]="{ 'is-invalid': isFieldInvalid('password') }"
-        />
-      </div>
-      <div *ngIf="isFieldInvalid('password')" class="invalid-feedback d-block micro-text text-danger mt-1">
-        Mật khẩu tối thiểu 6 ký tự.
-      </div>
+
+    <!-- ERROR ALERT -->
+    <div *ngIf="errorMessage()" class="alert-clean mb-3 animate-shake">
+      <i class="fas fa-circle-exclamation flex-shrink-0"></i>
+      <span>{{ errorMessage() }}</span>
     </div>
 
-    <!-- Submit CTA Button -->
+    <!-- LOGIN FORM -->
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      
+      <!-- Username Field -->
+      <div class="form-group-clean mb-3">
+        <label class="form-label-clean">Tên đăng nhập hoặc Email</label>
+        <div class="input-clean-wrapper" [class.has-error]="isFieldInvalid('username')">
+          <span class="input-icon-clean"><i class="fas fa-user"></i></span>
+          <input 
+            type="text" 
+            class="form-control-clean" 
+            formControlName="username" 
+            placeholder="Nhập tên đăng nhập hoặc email..."
+            autocomplete="username"
+          >
+        </div>
+        <div *ngIf="isFieldInvalid('username')" class="field-error-clean">
+          <i class="fas fa-circle-xmark"></i> Vui lòng nhập tên đăng nhập
+        </div>
+      </div>
+
+      <!-- Password Field -->
+      <div class="form-group-clean mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <label class="form-label-clean mb-0">Mật khẩu</label>
+          <a href="javascript:void(0)" class="forgot-link-clean" (click)="openForgotModal()">Quên mật khẩu?</a>
+        </div>
+        <div class="input-clean-wrapper" [class.has-error]="isFieldInvalid('password')">
+          <span class="input-icon-clean"><i class="fas fa-lock"></i></span>
+          <input 
+            [type]="showPassword() ? 'text' : 'password'" 
+            class="form-control-clean" 
+            formControlName="password" 
+            placeholder="Nhập mật khẩu (mặc định: 123456)..."
+            autocomplete="current-password"
+          >
+          <button 
+            type="button" 
+            class="eye-btn-clean" 
+            (click)="togglePasswordVisibility()" 
+            tabindex="-1"
+            title="Hiện / Ẩn mật khẩu"
+          >
+            <i class="fas" [ngClass]="showPassword() ? 'fa-eye-slash' : 'fa-eye'"></i>
+          </button>
+        </div>
+        <div *ngIf="isFieldInvalid('password')" class="field-error-clean">
+          <i class="fas fa-circle-xmark"></i> Vui lòng nhập mật khẩu
+        </div>
+      </div>
+
+      <!-- Remember Me & Security Badge -->
+      <div class="d-flex align-items-center justify-content-between mb-4 mt-2">
+        <label class="custom-check-clean">
+          <input type="checkbox" id="rememberMe" checked>
+          <span class="checkmark-clean"></span>
+          <span class="check-label-clean">Ghi nhớ đăng nhập</span>
+        </label>
+        <span class="ssl-clean-badge">
+          <i class="fas fa-shield-halved me-1"></i> SSL 256-bit
+        </span>
+      </div>
+
+      <!-- SUBMIT BUTTON -->
+      <button 
+        type="submit" 
+        class="btn-submit-clean" 
+        [disabled]="isLoading()"
+      >
+        <span *ngIf="isLoading()" class="d-flex align-items-center justify-content-center gap-2">
+          <i class="fas fa-spinner fa-spin"></i> Đang xác thực...
+        </span>
+        <span *ngIf="!isLoading()" class="d-flex align-items-center justify-content-center gap-2">
+          <span>Đăng nhập</span>
+          <i class="fas fa-arrow-right"></i>
+        </span>
+      </button>
+
+    </form>
+
+    <!-- SOCIAL GOOGLE SIGN-IN DIVIDER & BUTTON -->
+    <div class="social-divider my-3">
+      <span>Hoặc tiếp tục với</span>
+    </div>
+
+    <!-- Official-Styled Google Sign-In Button (Opens real accounts.google.com Account Chooser when Client ID is set) -->
     <button
-      type="submit"
-      class="btn btn-danger w-100 py-3 rounded-pill fw-bold auth-submit-btn shadow-lg d-flex align-items-center justify-content-center gap-2"
-      [disabled]="isLoading() || loginForm.invalid"
+      type="button"
+      class="btn-google-clean"
+      [disabled]="isGoogleLoading() || isLoading()"
+      (click)="onGoogleButtonClick()"
     >
-      <span *ngIf="isLoading()" class="spinner-border spinner-border-sm me-1" role="status"></span>
-      <span>{{ isLoading() ? 'Đang xác thực...' : 'Đăng Nhập Ngay' }}</span>
-      <i *ngIf="!isLoading()" class="fas fa-arrow-right"></i>
+      <svg *ngIf="!isGoogleLoading()" class="google-g-svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+        <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+        <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"/>
+        <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+      </svg>
+      <i *ngIf="isGoogleLoading()" class="fas fa-spinner fa-spin text-primary"></i>
+      <span>{{ isGoogleLoading() ? 'Đang kết nối Google...' : 'Đăng nhập bằng Google' }}</span>
     </button>
-  </form>
 
-  <!-- Bottom Register Link -->
-  <div class="text-center mt-4 pt-2 border-top border-secondary border-opacity-50 text-secondary small">
-    Chưa có tài khoản?
-    <a routerLink="/auth/register" class="text-danger fw-bold text-decoration-none ms-1 hover-underline">Đăng ký ngay</a>
+    <!-- FOOTER REGISTER LINK -->
+    <div class="login-clean-footer text-center mt-4 pt-3">
+      <span class="text-muted-clean">Chưa có tài khoản đối tác?</span>
+      <a routerLink="/auth/register" class="register-link-clean ms-1">
+        Đăng ký cơ sở ngay <i class="fas fa-arrow-right ms-1"></i>
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<!-- FORGOT PASSWORD / OTP RESET MODAL -->
+<div *ngIf="isForgotModalOpen()"
+     class="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3"
+     style="background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(6px); z-index: 2000;"
+     (click)="closeForgotModal()">
+  <div class="bg-white rounded-4 shadow-lg p-4 w-100" style="max-width: 430px;" (click)="$event.stopPropagation()">
+    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
+      <h5 class="fw-bold text-dark mb-0">
+        <i class="fas fa-key text-primary me-2"></i>Khôi Phục Mật Khẩu
+      </h5>
+      <button type="button" class="btn-close" (click)="closeForgotModal()"></button>
+    </div>
+
+    <div *ngIf="forgotError()" class="alert alert-danger py-2 px-3 small mb-3">
+      <i class="fas fa-circle-exclamation me-1"></i>{{ forgotError() }}
+    </div>
+    <div *ngIf="forgotInfo()" class="alert alert-success py-2 px-3 small mb-3">
+      <i class="fas fa-circle-check me-1"></i>{{ forgotInfo() }}
+      <div *ngIf="devOtpHint()" class="mt-1 fw-bold font-monospace">
+        Mã OTP (Dev Mode): <span class="badge bg-dark fs-6">{{ devOtpHint() }}</span>
+      </div>
+    </div>
+
+    <!-- Step 1: Request OTP -->
+    <ng-container *ngIf="forgotStep() === 1">
+      <p class="small text-secondary mb-3">
+        Nhập tên đăng nhập hoặc email đã đăng ký, hệ thống sẽ tạo mã xác thực OTP 6 số có hiệu lực trong 10 phút.
+      </p>
+      <div class="mb-3">
+        <label class="form-label small fw-bold text-dark">Tên đăng nhập hoặc Email *</label>
+        <input type="text" class="form-control" [(ngModel)]="forgotIdentifier" placeholder="VD: admin hoặc email@domain.com">
+      </div>
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" (click)="closeForgotModal()">Hủy</button>
+        <button type="button" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold"
+                [disabled]="isForgotSubmitting()" (click)="requestResetOtp()">
+          <i *ngIf="isForgotSubmitting()" class="fas fa-spinner fa-spin me-1"></i>
+          Gửi Mã OTP
+        </button>
+      </div>
+    </ng-container>
+
+    <!-- Step 2: Confirm OTP + New Password -->
+    <ng-container *ngIf="forgotStep() === 2">
+      <div class="mb-2">
+        <label class="form-label small fw-bold text-dark">Mã OTP 6 chữ số *</label>
+        <input type="text" class="form-control font-monospace fw-bold" maxlength="6" [(ngModel)]="forgotOtp" placeholder="Nhập 6 chữ số OTP">
+      </div>
+      <div class="mb-2">
+        <label class="form-label small fw-bold text-dark">Mật khẩu mới *</label>
+        <input type="password" class="form-control" [(ngModel)]="forgotNewPassword" placeholder="Tối thiểu 6 ký tự">
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-bold text-dark">Xác nhận mật khẩu mới *</label>
+        <input type="password" class="form-control" [(ngModel)]="forgotConfirmPassword" placeholder="Nhập lại mật khẩu mới">
+      </div>
+      <div class="d-flex justify-content-between align-items-center">
+        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="forgotStep.set(1)">← Đổi tài khoản</button>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" (click)="closeForgotModal()">Hủy</button>
+          <button type="button" class="btn btn-success btn-sm rounded-pill px-4 fw-bold"
+                  [disabled]="isForgotSubmitting()" (click)="confirmResetPassword()">
+            <i *ngIf="isForgotSubmitting()" class="fas fa-spinner fa-spin me-1"></i>
+            Đặt Lại Mật Khẩu
+          </button>
+        </div>
+      </div>
+    </ng-container>
   </div>
 </div>

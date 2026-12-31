@@ -1,0 +1,83 @@
+<div class="segment-selection-wrapper">
+  <!-- Minimalist Top Brand -->
+  <div class="text-center mb-5">
+    <a routerLink="/" class="reg-index-brand text-decoration-none mb-3">
+      <span class="reg-index-brand-ico"><i class="fas fa-hotel"></i></span>
+      <span>Smart<strong>Stay</strong></span>
+    </a>
+    <h2 class="reg-index-title mb-2">Chọn vai trò tham gia</h2>
+    <p class="reg-index-sub mx-auto mb-0">
+      Lựa chọn loại tài khoản phù hợp để hệ thống thiết lập không gian làm việc tối ưu cho bạn.
+    </p>
+  </div>
+
+  <!-- 2 Clean Role Cards -->
+  <div class="row g-4 justify-content-center reg-index-grid mx-auto mb-5">
+    <!-- CARD 1: USER -->
+    <div class="col-12 col-md-6">
+      <div class="reg-role-card h-100 d-flex flex-column justify-content-between" (click)="selectSegment('USER')">
+        <div>
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-4">
+            <span class="reg-role-ico"><i class="fas fa-suitcase-rolling"></i></span>
+            <span class="reg-role-tag">Miễn phí · Đăng ký 1 bước</span>
+          </div>
+
+          <h3 class="reg-role-title mb-2">Khách hàng (Du khách)</h3>
+          <p class="reg-role-desc mb-4">
+            Tìm kiếm, so sánh và đặt phòng khách sạn, homestay, villa trên toàn quốc với giá minh bạch.
+          </p>
+
+          <ul class="reg-role-perks list-unstyled mb-4">
+            <li><i class="fas fa-check"></i><span>Đặt phòng nhanh, xác nhận tức thì</span></li>
+            <li><i class="fas fa-check"></i><span>Tích điểm SmartStay VIP Club &amp; đổi mã giảm giá</span></li>
+            <li><i class="fas fa-check"></i><span>Quản lý lịch trình, biên nhận &amp; kho voucher cá nhân</span></li>
+          </ul>
+        </div>
+
+        <button type="button" class="reg-btn-outline w-100 justify-content-center">
+          <span>Đăng ký Khách hàng</span>
+          <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- CARD 2: HOST PARTNER -->
+    <div class="col-12 col-md-6">
+      <div class="reg-role-card reg-role-card-featured h-100 d-flex flex-column justify-content-between" (click)="selectSegment('AGENT')">
+        <div>
+          <div class="d-flex align-items-center justify-content-between gap-2 mb-4">
+            <span class="reg-role-ico reg-role-ico-accent"><i class="fas fa-hotel"></i></span>
+            <span class="reg-role-tag reg-role-tag-accent">Đối tác Host · 4 bước</span>
+          </div>
+
+          <h3 class="reg-role-title mb-2">Chủ cơ sở lưu trú (Host)</h3>
+          <p class="reg-role-desc mb-3">
+            Dành cho Chủ Khách sạn, Resort, Villa, Homestay &amp; Căn hộ dịch vụ muốn mở rộng kinh doanh trên sàn OTA.
+          </p>
+
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <span class="reg-perk-chip">Miễn phí 60 ngày dùng thử</span>
+            <span class="reg-perk-chip">4 tin đăng sàn miễn phí</span>
+          </div>
+
+          <ul class="reg-role-perks list-unstyled mb-4">
+            <li><i class="fas fa-check"></i><span>Sơ đồ phòng trực quan, check-in &amp; hóa đơn tự động</span></li>
+            <li><i class="fas fa-check"></i><span>Phân quyền nhân viên linh hoạt theo vai trò</span></li>
+            <li><i class="fas fa-check"></i><span>Sổ quỹ thu chi, quyết toán &amp; báo cáo doanh thu realtime</span></li>
+          </ul>
+        </div>
+
+        <button type="button" class="reg-btn-primary w-100 justify-content-center">
+          <span>Đăng ký Cơ sở lưu trú</span>
+          <i class="fas fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Login Link -->
+  <div class="text-center reg-footer-note mt-0 pt-0 border-0">
+    Bạn đã có tài khoản SmartStay?
+    <a routerLink="/auth/login" class="reg-footer-link">Đăng nhập ngay</a>
+  </div>
+</div>

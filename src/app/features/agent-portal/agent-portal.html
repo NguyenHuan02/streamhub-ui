@@ -1,0 +1,843 @@
+<div class="modern-admin-layout" [class.light-mode]="currentTheme() === 'light'" [class.sidebar-collapsed]="isSidebarCollapsed()">
+  
+  <!-- Floating Sidebar Edge Collapse / Expand Toggle Button (Kiểu 1 - Notion/Jira/Linear Style) -->
+  <button
+    type="button"
+    class="sidebar-edge-toggle-btn"
+    (click)="toggleSidebar()"
+    [title]="isSidebarCollapsed() ? 'Phóng to thanh menu module' : 'Thu nhỏ thanh menu module'">
+    <i class="fas fa-chevron-left"></i>
+  </button>
+
+  <!-- Left Navigation Sidebar -->
+  <aside class="modern-sidebar">
+    <div>
+      <!-- Brand Logo Header Card -->
+      <div class="brand-badge-box mb-3">
+        <div class="brand-logo-icon" (click)="isSidebarCollapsed() && toggleSidebar()" [title]="isSidebarCollapsed() ? 'Phóng to thanh menu' : 'SMARTSTAY AGENT'" style="cursor: pointer;">
+          <i class="fas fa-crown"></i>
+        </div>
+        <div class="brand-text-wrap flex-grow-1 overflow-hidden">
+          <div class="fw-bold text-white small text-truncate">SMARTSTAY AGENT</div>
+          <div class="text-secondary micro-text text-truncate" style="font-size: 0.7rem;">Cơ Sở Quản Trị &amp; Vận Hành</div>
+        </div>
+      </div>
+
+      <!-- NHÓM 1: TỔNG QUAN & BÁO CÁO -->
+      <div *ngIf="isTabPermittedForCurrentRole('HOST_DASHBOARD_ANALYTICS')" class="nav-section-label">
+        <i class="fas fa-chart-pie me-1"></i>
+        <span class="nav-label-text">TỔNG QUAN &amp; BÁO CÁO</span>
+      </div>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_DASHBOARD_ANALYTICS')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_DASHBOARD_ANALYTICS'"
+        (click)="setTab('HOST_DASHBOARD_ANALYTICS')"
+        [title]="'nav.agent_analytics' | translate"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-chart-pie"></i></span>
+        <span class="nav-label-text">{{ 'nav.agent_analytics' | translate }}</span>
+        <span class="badge rounded-pill ms-auto micro-text nav-badge-pill agent-nav-badge-subtle">{{ 'common.hot' | translate }}</span>
+      </button>
+
+      <!-- NHÓM 2: PHÒNG & BÁN HÀNG OTA -->
+      <div *ngIf="isTabPermittedForCurrentRole('HOST_ROOM_TYPES') || isTabPermittedForCurrentRole('HOST_ROOMS') || isTabPermittedForCurrentRole('HOST_MARKETPLACE') || isTabPermittedForCurrentRole('HOST_PRICING') || isTabPermittedForCurrentRole('HOST_BLOG')"
+           class="nav-section-label mt-2">
+        <i class="fas fa-hotel me-1"></i>
+        <span class="nav-label-text">PHÒNG &amp; BÁN HÀNG OTA</span>
+      </div>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_ROOM_TYPES')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_ROOM_TYPES'"
+        (click)="setTab('HOST_ROOM_TYPES')"
+        [title]="'Hạng Phòng (' + roomTypes().length + ')'"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-layer-group"></i></span>
+        <span class="nav-label-text">Hạng Phòng ({{ roomTypes().length }})</span>
+      </button>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_ROOMS')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_ROOMS'"
+        (click)="setTab('HOST_ROOMS')"
+        [title]="('nav.agent_rooms' | translate) + ' (' + totalRooms() + ')'"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-th-large"></i></span>
+        <span class="nav-label-text">{{ 'nav.agent_rooms' | translate }} ({{ totalRooms() }})</span>
+      </button>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_MARKETPLACE')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_MARKETPLACE'"
+        (click)="setTab('HOST_MARKETPLACE')"
+        title="Quản Lý Phòng Trên Sàn"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-globe"></i></span>
+        <span class="nav-label-text">Quản Lý Phòng Trên Sàn</span>
+        <span class="badge rounded-pill ms-auto micro-text nav-badge-pill agent-nav-badge-subtle">{{ totalOnlineListedCount() }} Live</span>
+      </button>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_PRICING')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_PRICING'"
+        (click)="setTab('HOST_PRICING')"
+        [title]="'nav.agent_pricing' | translate"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-tags"></i></span>
+        <span class="nav-label-text">{{ 'nav.agent_pricing' | translate }}</span>
+      </button>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_BLOG')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_BLOG'"
+        (click)="setTab('HOST_BLOG')"
+        title="Bài Báo PR & Tin Tức Quảng Bá"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-newspaper"></i></span>
+        <span class="nav-label-text">Bài Báo &amp; Tin Tức PR</span>
+      </button>
+
+      <!-- NHÓM 3: LỄ TÂN & VẬN HÀNH -->
+      <div *ngIf="isTabPermittedForCurrentRole('HOST_BOOKINGS') || isTabPermittedForCurrentRole('HOST_SERVICES') || isTabPermittedForCurrentRole('HOST_HOUSEKEEPING') || isTabPermittedForCurrentRole('HOST_LEASES') || isTabPermittedForCurrentRole('HOST_CUSTOMERS')"
+           class="nav-section-label mt-2">
+        <i class="fas fa-concierge-bell me-1"></i>
+        <span class="nav-label-text">LỄ TÂN &amp; VẬN HÀNH</span>
+      </div>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_BOOKINGS')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_BOOKINGS'"
+        (click)="setTab('HOST_BOOKINGS')"
+        title="Đơn Đặt Phòng & Hóa Đơn"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-receipt"></i></span>
+        <span class="nav-label-text">Đơn Đặt Phòng &amp; Hóa Đơn</span>
+      </button>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_SERVICES')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_SERVICES'"
+        (click)="setTab('HOST_SERVICES')"
+        [title]="'nav.agent_services' | translate"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-concierge-bell"></i></span>
+        <span class="nav-label-text">{{ 'nav.agent_services' | translate }}</span>
+      </button>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_HOUSEKEEPING')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_HOUSEKEEPING'"
+        (click)="setTab('HOST_HOUSEKEEPING')"
+        [title]="'nav.agent_housekeeping' | translate"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-broom"></i></span>
+        <span class="nav-label-text">{{ 'nav.agent_housekeeping' | translate }}</span>
+        <span *ngIf="pendingHousekeepingCount() > 0" class="badge rounded-pill ms-auto micro-text nav-badge-pill agent-nav-badge-alert">{{ pendingHousekeepingCount() }}</span>
+      </button>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_LEASES')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_LEASES'"
+        (click)="setTab('HOST_LEASES')"
+        [title]="'nav.agent_leases' | translate"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-file-contract"></i></span>
+        <span class="nav-label-text">{{ 'nav.agent_leases' | translate }}</span>
+        <span *ngIf="expiringLeasesCount() > 0" class="badge rounded-pill ms-auto micro-text nav-badge-pill agent-nav-badge-alert">{{ expiringLeasesCount() }}</span>
+      </button>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_CUSTOMERS')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_CUSTOMERS'"
+        (click)="setTab('HOST_CUSTOMERS')"
+        [title]="'nav.agent_customers' | translate"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-user-shield"></i></span>
+        <span class="nav-label-text">{{ 'nav.agent_customers' | translate }}</span>
+      </button>
+
+      <!-- NHÓM 4: TÀI CHÍNH & CHẤT LƯỢNG -->
+      <div *ngIf="isTabPermittedForCurrentRole('HOST_LEDGER') || isTabPermittedForCurrentRole('HOST_REVIEWS')"
+           class="nav-section-label mt-2">
+        <i class="fas fa-wallet me-1"></i>
+        <span class="nav-label-text">TÀI CHÍNH &amp; CHẤT LƯỢNG</span>
+      </div>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_LEDGER')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_LEDGER'"
+        (click)="setTab('HOST_LEDGER')"
+        title="Sổ Quỹ & Công Nợ Sàn"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-wallet"></i></span>
+        <span class="nav-label-text">Sổ Quỹ &amp; Công Nợ Sàn</span>
+      </button>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_REVIEWS')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_REVIEWS'"
+        (click)="setTab('HOST_REVIEWS')"
+        title="Đánh Giá & Phản Hồi Khách"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-star-half-stroke"></i></span>
+        <span class="nav-label-text">Đánh Giá Khách Hàng</span>
+      </button>
+
+      <!-- NHÓM 5: NHÂN SỰ & TỰ ĐỘNG HÓA -->
+      <div *ngIf="isAgentAdmin() || isTabPermittedForCurrentRole('HOST_AUTOMATION')"
+           class="nav-section-label mt-2">
+        <i class="fas fa-shield-alt me-1"></i>
+        <span class="nav-label-text">NHÂN SỰ &amp; TỰ ĐỘNG HÓA</span>
+      </div>
+
+      <button 
+        *ngIf="isAgentAdmin()"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_STAFF_MANAGEMENT'"
+        (click)="setTab('HOST_STAFF_MANAGEMENT')"
+        [title]="('nav.agent_staff' | translate) + ' (' + agentStaffList().length + ')'"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-user-gear"></i></span>
+        <span class="nav-label-text">{{ 'nav.agent_staff' | translate }} ({{ agentStaffList().length }})</span>
+      </button>
+
+      <button 
+        *ngIf="isTabPermittedForCurrentRole('HOST_AUTOMATION')"
+        class="nav-item-btn" 
+        [class.active]="activeNavTab() === 'HOST_AUTOMATION'"
+        (click)="setTab('HOST_AUTOMATION')"
+        title="Auto-Job & Lịch Sử"
+      >
+        <span class="agent-nav-icon"><i class="fas fa-robot"></i></span>
+        <span class="nav-label-text">Auto-Job &amp; Lịch Sử</span>
+        <span class="badge rounded-pill ms-auto micro-text nav-badge-pill agent-nav-badge-subtle">NEW</span>
+      </button>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="pt-2 border-top border-secondary border-opacity-25 sidebar-bottom-box">
+      <button class="btn btn-danger btn-sm w-100 rounded-pill fw-bold py-2 micro-text shadow-sm sidebar-logout-btn" (click)="logout()" title="Đăng Xuất">
+        <i class="fas fa-sign-out-alt" [class.me-1]="!isSidebarCollapsed()"></i>
+        <span class="nav-label-text">Đăng Xuất</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Canvas View -->
+  <main class="modern-main-content">
+    
+    <!-- Floating Top Header Bar -->
+    <header class="top-control-bar">
+      <!-- Left: Context Title & Quick Switcher -->
+      <div class="d-flex align-items-center gap-3">
+        <div class="header-icon-box shadow-sm">
+          <i class="fas fa-hotel text-amber"></i>
+        </div>
+        <div>
+          <div class="d-flex align-items-center gap-2">
+            <h4 class="top-title-text fw-bold mb-0">
+              {{ selectedProperty()?.name || getCurrentAgentPropertyName() }}
+            </h4>
+            
+            <!-- Quick Property Switcher Dropdown (Compact Pill) -->
+            <div class="dropdown" *ngIf="agentProperties().length > 0">
+              <button class="btn btn-property-switch dropdown-toggle shadow-sm" type="button" data-bs-toggle="dropdown">
+                <span>{{ selectedProperty()?.city || 'Đổi cơ sở' }}</span>
+                <i class="fas fa-chevron-down ms-1 micro-icon"></i>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-modern shadow-lg p-2 rounded-4">
+                <li class="dropdown-header micro-text fw-bold text-muted px-3 py-1">🏢 DANH SÁCH CƠ SỞ</li>
+                <li *ngFor="let prop of agentProperties()">
+                  <a class="dropdown-item rounded-3 py-2 d-flex align-items-center justify-content-between cursor-pointer"
+                     [class.active]="selectedPropertyId() === prop.id"
+                     (click)="selectProperty(prop.id)">
+                    <div>
+                      <div class="fw-bold small">{{ prop.name }}</div>
+                      <div class="micro-text text-muted">📍 {{ prop.city }} · {{ prop.propertyType }}</div>
+                    </div>
+                    <span class="badge bg-secondary bg-opacity-25 text-muted small ms-2">{{ getPropertyRoomsCount(prop.id) }} phòng</span>
+                  </a>
+                </li>
+                <li><hr class="dropdown-divider my-1"></li>
+                <li>
+                  <a class="dropdown-item rounded-3 py-2 text-warning fw-bold small d-flex align-items-center gap-2 cursor-pointer" (click)="openAddPropertyModal()">
+                    <i class="fas fa-plus-circle"></i> + Thêm Cơ Sở Mới
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+          
+          <div class="header-subtitle">
+            <span class="text-secondary micro-text font-monospace">
+              📍 {{ selectedProperty()?.address || selectedProperty()?.city || 'Việt Nam' }} · 
+              Quản lý bởi <strong>@{{ currentUser()?.username }}</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Unified Action Controls -->
+      <div class="d-flex align-items-center gap-2">
+        <app-portal-notification-bell
+          (selectNotification)="handlePortalNotificationClick($event)">
+        </app-portal-notification-bell>
+
+        <button type="button" class="btn-icon-control" (click)="loadData()" title="Làm mới dữ liệu thời gian thực">
+          <i class="fas fa-arrows-rotate"></i>
+        </button>
+
+        <button type="button" class="btn-icon-control" (click)="toggleTheme()" [title]="currentTheme() === 'light' ? 'Chuyển sang Chế độ Tối' : 'Chuyển sang Chế độ Sáng'">
+          <i class="fas" [ngClass]="currentTheme() === 'light' ? 'fa-moon text-indigo' : 'fa-sun text-warning'"></i>
+        </button>
+
+        <app-language-selector></app-language-selector>
+
+        <div class="header-divider-v"></div>
+
+        <div class="user-capsule-badge shadow-sm">
+          <div class="user-capsule-avatar shadow-sm">
+            <i class="fas {{ getRoleBadgeIcon(currentUserSubRole()) }}"></i>
+          </div>
+          <div class="user-capsule-info">
+            <span class="user-capsule-name">{{ currentUser()?.firstName || currentUser()?.username }}</span>
+            <span class="user-capsule-role">{{ getRoleDisplayName(currentUserSubRole()) }}</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- In-Page Module Context Bar with Hover Business Info Icon (i) -->
+    <div class="d-flex align-items-center justify-content-between gap-2 px-1 mb-3">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="fw-bold" [style.color]="currentTheme() === 'light' ? '#0f172a' : '#f1f5f9'" style="font-size: 0.96rem; letter-spacing: -0.01em;">
+          {{ getActiveAgentModuleTitle() }}
+        </span>
+        <app-module-info-badge [moduleKey]="activeNavTab()" [theme]="currentTheme()"></app-module-info-badge>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 0: DASHBOARD TỔNG QUAN & THỐNG KÊ DOANH THU AGENT    -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_DASHBOARD_ANALYTICS'">
+      <app-host-analytics
+        [hasPermission]="hasActionPermission.bind(this)"
+        [agentAnalyticsTimeRange]="agentAnalyticsTimeRange"
+        [agentGrandTotalRevenue]="agentGrandTotalRevenue"
+        [agentTotalRoomRevenue]="agentTotalRoomRevenue"
+        [agentTotalServiceRevenue]="agentTotalServiceRevenue"
+        [agentAverageOccupancyRate]="agentAverageOccupancyRate"
+        [occupiedRooms]="occupiedRooms"
+        [totalRooms]="totalRooms"
+        [availableRooms]="availableRooms"
+        [agentTotalCheckIns]="agentTotalCheckIns"
+        [agentTotalCheckOuts]="agentTotalCheckOuts"
+        [agentNetProfitEstimate]="agentNetProfitEstimate"
+        [agentOperatingCostEstimate]="agentOperatingCostEstimate"
+        [agentDailyPerformances]="agentDailyPerformances()"
+        [agentTopPerformingRooms]="agentTopPerformingRooms()"
+        [agentTopSellingMinibar]="agentTopSellingMinibar()"
+        [serviceCatalogCount]="serviceCatalog().length"
+        [pendingHousekeepingCount]="pendingHousekeepingCount"
+        (onSetTimeRange)="setAgentAnalyticsTimeRange($event)"
+        (onExportCsv)="exportAgentAnalyticsCSV()"
+        (onRefresh)="refreshAgentAnalytics()"
+        (onNavigateTab)="setTab($event)">
+      </app-host-analytics>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 1: SƠ ĐỒ & KHO PHÒNG NỘI BỘ (CRUD + MEDIA) -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_ROOMS'">
+      <app-host-rooms
+        [hasPermission]="hasActionPermission.bind(this)"
+        [rooms]="filteredRooms()"
+        [bookings]="bookings()"
+        [properties]="properties()"
+        [vouchers]="vouchers()"
+        [pricingRules]="pricingRules()"
+        [totalRooms]="totalRooms"
+        [availableRooms]="availableRooms"
+        [occupiedRooms]="occupiedRooms"
+        [bookedRooms]="bookedRooms"
+        [getRoomTypeLabel]="getRoomTypeLabel.bind(this)"
+        [getPropertyName]="getPropertyName.bind(this)"
+        [roomSearchQuery]="roomSearchQuery"
+        [roomFilterType]="roomFilterType"
+        [roomFilterStatus]="roomFilterStatus"
+        [roomSortBy]="roomSortBy"
+        [subscriptionQuota]="subscriptionQuota()"
+        (onOpenQuotaModal)="openQuotaOverviewModal('ROOM')"
+        (onOpenAmenityManager)="openAmenityManagerModal()"
+        (onOpenAddRoom)="openAddRoomModal()"
+        (onOpenRoomTypeBatch)="openRoomTypeBatchModal()"
+        (onOpenRoomImportJob)="openRoomImportJobModal()"
+        (onOpenPostMarketplace)="openPostMarketplaceModal()"
+        (onRefresh)="loadData()"
+        (onResetFilters)="resetRoomFilters()"
+        (onOpenDirectBooking)="openDirectBookingModal($event)"
+        (onOpenEditRoom)="openEditRoomModal($event)"
+        (onDeleteRoom)="deleteRoom($event)"
+        (onOpenAddServiceOrder)="openAddServiceOrderModal($event)"
+        (onOpenBillingDrawer)="openBillingDrawer($event)"
+        (onCheckInBookedRoom)="checkInBookedRoom($event)"
+        (onCancelBookedRoom)="cancelBookedRoom($event)"
+        (onMarkRoomCleaned)="markRoomCleaned($event)"
+        (onMarkRoomRepaired)="markRoomRepaired($event)">
+      </app-host-rooms>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB: QUẢN LÝ NHÂN VIÊN & PHÂN QUYỀN NỘI BỘ AGENT (STAFF) -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_ROOM_TYPES'">
+      <app-host-room-types
+        [roomTypes]="roomTypes"
+        [vouchers]="vouchers()"
+        [marketplaceListings]="marketplaceListings()"
+        [commissionRate]="platformCommissionRate()"
+        [vatRate]="platformVatRate()"
+        [getPropertyName]="getPropertyName.bind(this)"
+        [activePropertyId]="selectedPropertyId"
+        [hasPermission]="hasActionPermission.bind(this)"
+        (onOpenRoomTypeBatch)="openRoomTypeBatchModal()"
+        (onOpenPostMarketplace)="openPostMarketplaceModal($event)"
+        (onEditMarketplaceListing)="openEditMarketplaceModal($event)"
+        (onToggleMarketplaceListing)="toggleListingOnline($event)"
+        (onEditRoomType)="openEditRoomTypeModal($event)"
+        (onDeleteRoomType)="deleteRoomType($event)">
+      </app-host-room-types>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_STAFF_MANAGEMENT'">
+      <app-host-staff
+        [agentStaffList]="agentStaffList()"
+        [agentRoleConfigs]="agentRoleConfigs()"
+        [allAgentModules]="allAgentModules"
+        [currentAgentPropertyName]="getCurrentAgentPropertyName()"
+        [staffManagementSubTab]="staffManagementSubTab"
+        [selectedEditingRoleCode]="selectedEditingRoleCode"
+        [getSelectedRoleConfig]="getSelectedRoleConfig.bind(this)"
+        [isModuleAllowedForRole]="isModuleAllowedForRole.bind(this)"
+        [isActionAllowedForRole]="isActionAllowedForRole.bind(this)"
+        [getModuleActions]="getModuleActions.bind(this)"
+        [subscriptionQuota]="subscriptionQuota()"
+        (onOpenQuotaModal)="openQuotaOverviewModal('STAFF')"
+        (onOpenAddStaff)="openAddStaffModal()"
+        (onEditStaff)="openEditStaffModal($event)"
+        (onOpenAddCustomRole)="openAddCustomRoleModal()"
+        (onResetRolePermissions)="resetRolePermissionsToDefault()"
+        (onToggleStaffStatus)="toggleStaffStatus($event)"
+        (onDeleteStaff)="deleteStaff($event)"
+        (onGrantAllModules)="grantAllModulesForRole($event)"
+        (onClearAllModules)="clearAllModulesForRole($event)"
+        (onDeleteCustomRole)="deleteCustomRole($event)"
+        (onSaveRoleConfigs)="saveAgentRoleConfigs()"
+        (onSetRoleDataScope)="setRoleDataScope($event.roleCode, $event.scope)"
+        (onToggleModuleForRole)="toggleModuleForRole($event.roleCode, $event.moduleCode)"
+        (onToggleActionForRole)="toggleActionForRole($event.roleCode, $event.actionCode)"
+        (onOpenActionPopup)="openActionPopup($event.module, $event.role)">
+      </app-host-staff>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 1.5: QUẢN LÝ PHÒNG TRÊN SÀN (MARKETPLACE & OTA LISTING) -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_MARKETPLACE'">
+      <app-host-marketplace
+        [hasPermission]="hasActionPermission.bind(this)"
+        [listings]="filteredMarketplaceListings()"
+        [commissionRate]="platformCommissionRate()"
+        [vatRate]="platformVatRate()"
+        [totalOnlineListedCount]="totalOnlineListedCount"
+        [totalOfflineHiddenCount]="totalOfflineHiddenCount"
+        [totalOnlineViewsCount]="totalOnlineViewsCount"
+        [totalOnlineBookingsCount]="totalOnlineBookingsCount"
+        [getRoomTypeLabel]="getRoomTypeLabel.bind(this)"
+        (onOpenAmenityManager)="openAmenityManagerModal()"
+        (onOpenPostMarketplace)="openPostMarketplaceModal()"
+        (onToggleOnline)="toggleListingOnline($event)"
+        (onToggleInstantBooking)="toggleInstantBooking($event)"
+        (onToggleBoost)="toggleBoostListing($event)"
+        (onOpenBoostModal)="openOtaBoostModal($event)"
+        (onEditListing)="openEditMarketplaceModal($event)"
+        (onEditPrice)="openEditListingPriceModal($event)"
+        (onDelete)="deleteMarketplaceListing($event)">
+      </app-host-marketplace>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 2: MENU DỊCH VỤ, GỌI MÓN & MINIBAR (F&B / LAUNDRY)   -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_SERVICES'">
+      <app-host-services
+        [hasPermission]="hasActionPermission.bind(this)"
+        [selectedProperty]="selectedProperty()"
+        [customAmenities]="customAmenities()"
+        [isAgentAdmin]="isAgentAdmin()"
+        [serviceCatalog]="serviceCatalog()"
+        [filteredServiceCatalog]="filteredServiceCatalog()"
+        [serviceOrders]="serviceOrders()"
+        [serviceCatalogFilterCategory]="serviceCatalogFilterCategory"
+        (onOpenAddServiceItem)="openAddServiceItemModal()"
+        (onOpenEditServiceItem)="openEditServiceItemModal($event)"
+        (onDeleteServiceItem)="deleteServiceItem($event)"
+        (onOpenAddServiceOrder)="openAddServiceOrderModal()"
+        (onUpdatePropertyFacilities)="updatePropertyFacilities($event)"
+        (onSeedDefaultServices)="seedDefaultServices()">
+      </app-host-services>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 3: HỢP ĐỒNG & TIỀN CỌC (CHO THUÊ DÀI HẠN) -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_LEASES'">
+      <app-host-leases
+        [hasPermission]="hasActionPermission.bind(this)"
+        [leases]="leases()"
+        [selectedProperty]="selectedProperty() ?? null"
+        [expiringLeasesCount]="expiringLeasesCount"
+        (onOpenAddLease)="openAddLeaseModal()"
+        (onTerminateLease)="terminateLease($event)"
+        (onDeleteLease)="deleteLease($event)">
+      </app-host-leases>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 4: BUỒNG PHÒNG & SỬA CHỮA (HOUSEKEEPING & MAINTENANCE) -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_HOUSEKEEPING'">
+      <app-host-housekeeping
+        [hasPermission]="hasActionPermission.bind(this)"
+        [housekeepingTasks]="housekeepingTasks()"
+        [maintenanceTickets]="maintenanceTickets()"
+        [rooms]="rooms()"
+        [staffList]="agentStaffList()"
+        (onCreateHousekeepingTask)="createHousekeepingTask($event)"
+        (onUpdateHousekeepingStatus)="updateHousekeepingStatus($event.task, $event.status)"
+        (onAssignHousekeepingStaff)="assignHousekeepingStaff($event.task, $event.assignedStaff)"
+        (onDeleteHousekeepingTask)="deleteHousekeepingTask($event)"
+        (onOpenAddMaintenance)="openAddMaintenanceModal()"
+        (onUpdateMaintenanceStatus)="updateMaintenanceStatus($event.ticket, $event.status)"
+        (onAssignMaintenanceTechnician)="assignMaintenanceTechnician($event.ticket, $event.technicianName)"
+        (onResolveMaintenanceTicket)="resolveMaintenanceTicket($event)"
+        (onDeleteMaintenanceTicket)="deleteMaintenanceTicket($event)">
+      </app-host-housekeeping>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 5: SỔ QUỸ THU - CHI & LÃI RÒNG P&L -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_LEDGER'">
+      <app-host-ledger
+        [hasPermission]="hasActionPermission.bind(this)"
+        [transactions]="transactions()"
+        [totalIncomeMonthly]="totalIncomeMonthly"
+        [totalExpenseMonthly]="totalExpenseMonthly"
+        [netProfitMonthly]="netProfitMonthly"
+        [currentHostId]="'' + state.getCurrentMainAgentId()"
+        [currentHostName]="getCurrentAgentPropertyName()"
+        [initialTab]="ledgerInitialTab()"
+        (onOpenAddTransaction)="openAddTransactionModal()">
+      </app-host-ledger>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 6: KHÁCH HÀNG CRM & LIỆT KÊ THEO NGÀY (DATE-BASED CRM) -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_CUSTOMERS'">
+      <app-host-customers
+        [hasPermission]="hasActionPermission.bind(this)"
+        [guestProfiles]="guestProfiles()"
+        [filteredGuestProfiles]="filteredGuestProfiles()"
+        [groupedGuestsByDate]="groupedGuestsByDate()"
+        [vipGuestsCount]="vipGuestsCount"
+        [guestFilterQuickRange]="guestFilterQuickRange"
+        [guestGroupByDate]="guestGroupByDate"
+        [guestSearchQuery]="guestSearchQuery"
+        [guestFilterDateFrom]="guestFilterDateFrom"
+        [guestFilterDateTo]="guestFilterDateTo"
+        [guestFilterTier]="guestFilterTier"
+        (onOpenAddGuest)="openAddGuestModal()"
+        (onExportPoliceReport)="exportPoliceReport()"
+        (onSetQuickDatePreset)="setGuestQuickDatePreset($event)"
+        (onResetFilters)="resetGuestFilters()"
+        (onTogglePoliceReported)="togglePoliceReported($event)">
+      </app-host-customers>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 7: CÀI ĐẶT GIÁ LINH HOẠT & VOUCHER -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_PRICING'">
+      <app-host-pricing
+        [hasPermission]="hasActionPermission.bind(this)"
+        [pricingRules]="pricingRules()"
+        [vouchers]="vouchers()"
+        [commissionRate]="platformCommissionRate()"
+        [vatRate]="platformVatRate()"
+        (onOpenAddVoucher)="openAddVoucherModal()"
+        (onDeleteVoucher)="deleteVoucher($event)"
+        (onEditPricingRule)="openEditPricingRuleModal($event)">
+      </app-host-pricing>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 8: ĐƠN ĐẶT PHÒNG & HÓA ĐƠN -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_BOOKINGS'">
+      <app-host-bookings
+        [hasPermission]="hasActionPermission.bind(this)"
+        [bookings]="bookings()"
+        [invoices]="invoices()"
+        [rooms]="rooms()"
+        [customers]="guestProfiles()"
+        [totalIncomeMonthly]="totalIncomeMonthly"
+        [getRoomNumber]="getRoomNumberByRoomId.bind(this)"
+        [getCustomerName]="getCustomerNameByCustomerId.bind(this)"
+        (onNavigateToRooms)="setTab('HOST_ROOMS')"
+        (onOpenBilling)="openBillingDrawerByBooking($event)"
+        (onOpenInvoice)="openInvoiceReceiptModal($event)"
+        (onCheckInBooking)="checkInBooking($event)"
+        (onCancelBooking)="cancelBooking($event)">
+      </app-host-bookings>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 10: QUẢN LÝ ĐÁNH GIÁ & PHẢN HỒI KHÁCH LƯU TRÚ        -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_REVIEWS'">
+      <app-host-reviews
+        [propertyId]="activeAutomationPropertyId()"
+        [propertyName]="getCurrentAgentPropertyName()">
+      </app-host-reviews>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 9: TỰ ĐỘNG HÓA AUTO-JOB & LỊCH SỬ THAY ĐỔI PHÒNG (READ-ONLY) -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_AUTOMATION'">
+      <app-host-automation
+        [propertyId]="activeAutomationPropertyId()"
+        [propertyName]="getCurrentAgentPropertyName()">
+      </app-host-automation>
+    </ng-container>
+
+    <!-- ======================================================== -->
+    <!-- TAB 11: BÀI BÁO PR & TIN TỨC QUẢNG BÁ (TRẢ PHÍ & DUYỆT)  -->
+    <!-- ======================================================== -->
+    <ng-container *ngIf="activeNavTab() === 'HOST_BLOG'">
+      <app-host-blog
+        [theme]="currentTheme()"
+        [currentPropertyId]="selectedProperty()?.id || null"
+        [currentPropertyName]="selectedProperty()?.name || getCurrentAgentPropertyName()"
+        [currentPropertyCity]="selectedProperty()?.city || ''">
+      </app-host-blog>
+    </ng-container>
+  </main>
+
+  <!-- ======================================================== -->
+  <!-- MODALS & SLIDE-IN BILLING DRAWER (ISOLATED COMPONENTS)  -->
+  <!-- ======================================================== -->
+  <app-host-billing-drawer
+    [isOpen]="isBillingDrawerOpen()"
+    [activeBilling]="activeBilling()"
+    [allRooms]="rooms()"
+    [getRoomTypeLabel]="getRoomTypeLabel.bind(this)"
+    [getPropertyName]="getPropertyName.bind(this)"
+    (onClose)="closeBillingDrawer()"
+    (onPrintBill)="printInvoiceBill()"
+    (onConfirmCheckout)="confirmCheckoutPayment()"
+    (onOpenAddServiceOrder)="openAddServiceOrderModal()"
+    (onTransferRoom)="transferRoomFromBillingDrawer($event)">
+  </app-host-billing-drawer>
+
+  <!-- OFFICIAL GUEST FOLIO INVOICE MODAL -->
+  <app-guest-invoice-modal
+    [isOpen]="ops.isGuestInvoiceModalOpen()"
+    [billing]="ops.completedBillingReceipt() || ops.activeBilling()"
+    [property]="state.selectedProperty()"
+    (onClose)="ops.isGuestInvoiceModalOpen.set(false)">
+  </app-guest-invoice-modal>
+
+  <app-direct-booking-modal
+    [isOpen]="isDirectBookingModalOpen()"
+    [room]="selectedRoomForBooking()"
+    [allRooms]="rooms()"
+    [getRoomTypeLabel]="getRoomTypeLabel.bind(this)"
+    [bookingForm]="directBookingForm"
+    [vouchers]="vouchers()"
+    [pricingRules]="pricingRules()"
+    [platformVatRate]="platformVatRate()"
+    [getPropertyName]="getPropertyName.bind(this)"
+    (onClose)="closeDirectBookingModal()"
+    (onSubmit)="submitDirectBooking($event)"
+    (onTransferRoom)="transferRoomFromDirectBooking($event)">
+  </app-direct-booking-modal>
+
+  <app-room-form-modal
+    [isOpen]="isAddRoomModalOpen() || isEditRoomModalOpen()"
+    [isEdit]="isEditRoomModalOpen()"
+    [form]="isEditRoomModalOpen() ? editingRoomForm : newRoomForm"
+    [properties]="properties()"
+    [roomTypesMaster]="roomTypes()"
+    (onClose)="closeRoomModal()"
+    (onSave)="saveRoomModal($event)">
+  </app-room-form-modal>
+
+  <app-room-type-batch-modal
+    [isOpen]="isRoomTypeBatchModalOpen()"
+    [properties]="agentProperties()"
+    [currentPropertyId]="selectedProperty()?.id"
+    [customAmenities]="customAmenities()"
+    [editingRoomType]="selectedRoomTypeForEdit()"
+    [commissionRate]="platformCommissionRate()"
+    [vatRate]="platformVatRate()"
+    (onClose)="closeRoomTypeBatchModal()"
+    (onBatchCreated)="loadData()">
+  </app-room-type-batch-modal>
+
+  <app-marketplace-modal
+    [isEditPriceOpen]="isEditListingPriceModalOpen()"
+    [isPostOpen]="isPostMarketplaceModalOpen()"
+    [listing]="selectedListingForEdit()"
+    [form]="editListingPriceForm"
+    [postForm]="postMarketplaceForm"
+    [commissionRate]="platformCommissionRate()"
+    [vatRate]="platformVatRate()"
+    [availableRooms]="availableRoomsList()"
+    [roomTypesMaster]="roomTypes()"
+    [customAmenities]="customAmenities()"
+    (onCloseEditPrice)="closeEditListingPriceModal()"
+    (onSubmitEditPrice)="submitEditListingPrice($event)"
+    (onClosePost)="closePostMarketplaceModal()"
+    (onSubmitPost)="submitPostMarketplace($event)">
+  </app-marketplace-modal>
+
+  <app-ota-boost-modal
+    [listing]="selectedListingForBoost()"
+    [commissionRate]="platformCommissionRate()"
+    [vatRate]="platformVatRate()"
+    (onClose)="closeOtaBoostModal()"
+    (onSubmit)="configureBoostListing($event)">
+  </app-ota-boost-modal>
+
+  <app-service-item-modal
+    [isOpen]="isAddServiceModalOpen() || isEditServiceModalOpen()"
+    [isEdit]="isEditServiceModalOpen()"
+    [isOrderOpen]="isAddServiceOrderModalOpen()"
+    [form]="isEditServiceModalOpen() ? editingServiceForm : newServiceForm"
+    [catalog]="serviceCatalog()"
+    [activeRooms]="rooms()"
+    (onClose)="closeServiceItemModal()"
+    (onSubmit)="saveServiceItemModal($event)"
+    (onCloseOrder)="closeServiceOrderModal()"
+    (onSubmitOrder)="submitServiceOrderModal($event)">
+  </app-service-item-modal>
+
+  <app-operations-modals
+    [isAddLeaseOpen]="isAddLeaseModalOpen()"
+    [leaseForm]="newLeaseForm"
+    [rooms]="rooms()"
+    [roomTypes]="roomTypes()"
+    [commissionRate]="platformCommissionRate()"
+    [vatRate]="platformVatRate()"
+    [isAddMaintenanceOpen]="isAddMaintenanceTicketModalOpen()"
+    [maintenanceForm]="newMaintenanceTicketForm"
+    [isAddTransactionOpen]="isAddLedgerTransactionModalOpen()"
+    [transactionForm]="newLedgerTransactionForm"
+    [isAddVoucherOpen]="isAddVoucherModalOpen()"
+    [voucherForm]="newVoucherForm"
+    [isEditPricingRuleOpen]="isEditPricingRuleOpen()"
+    [pricingRuleForm]="editingPricingRuleForm"
+    (onCloseLease)="closeLeaseModal()"
+    (onSubmitLease)="submitLeaseModal($event)"
+    (onCloseMaintenance)="closeMaintenanceModal()"
+    (onSubmitMaintenance)="submitMaintenanceModal($event)"
+    (onCloseTransaction)="closeTransactionModal()"
+    (onSubmitTransaction)="submitTransactionModal($event)"
+    (onCloseVoucher)="closeVoucherModal()"
+    (onSubmitVoucher)="submitVoucherModal($event)"
+    (onClosePricingRule)="closeEditPricingRuleModal()"
+    (onSubmitPricingRule)="savePricingRuleModal($event)">
+  </app-operations-modals>
+
+  <app-crm-amenity-modals
+    [isAddGuestOpen]="isAddGuestModalOpen()"
+    [guestForm]="newGuestForm"
+    [isInvoiceReceiptOpen]="isInvoiceReceiptModalOpen()"
+    [invoiceReceipt]="selectedInvoiceReceipt()"
+    [isSignaturePadOpen]="isSignaturePadOpen()"
+    [isAmenityManagerOpen]="isCustomAmenityModalOpen()"
+    [newAmenityForm]="newAmenityForm"
+    [customAmenities]="customAmenities()"
+    (onCloseGuest)="closeGuestModal()"
+    (onSubmitGuest)="submitGuestModal($event)"
+    (onCloseInvoiceReceipt)="closeInvoiceReceiptModal()"
+    (onPrintInvoice)="printInvoiceReceipt($event)"
+    (onCloseSignaturePad)="closeSignaturePadModal()"
+    (onSubmitSignature)="confirmDigitalSignature()"
+    (onCloseAmenityManager)="closeAmenityManagerModal()"
+    (onCreateAmenity)="createCustomAmenityModal($event)"
+    (onDeleteAmenity)="deleteCustomAmenityModal($event)">
+  </app-crm-amenity-modals>
+
+  <app-host-staff-modals
+    [isAddStaffOpen]="isAddStaffModalOpen()"
+    [isEditStaff]="isEditingStaff()"
+    [staffForm]="newStaffForm()"
+    [roles]="agentRoleConfigs()"
+    [isActionPopupOpen]="isActionPopupOpen()"
+    [selectedPopupModule]="selectedPopupModule()"
+    [selectedPopupRole]="selectedPopupRole()"
+    [isModuleAllowedForRole]="isModuleAllowedForRole.bind(this)"
+    [isActionAllowedForRole]="isActionAllowedForRole.bind(this)"
+    [getModuleActions]="getModuleActions.bind(this)"
+    (onCloseStaff)="closeAddStaffModal()"
+    (onSubmitStaff)="submitAddStaffModal($event)"
+    (onCloseActionPopup)="closeActionPopup()"
+    (onSelectPopupRole)="selectedPopupRole.set($event)"
+    (onToggleModuleForRole)="toggleModuleForRole($event.roleCode, $event.moduleCode)"
+    (onToggleActionForRole)="toggleActionForRole($event.roleCode, $event.actionCode)">
+  </app-host-staff-modals>
+
+  <!-- CENTERED SUBSCRIPTION QUOTA & UPGRADE MODAL -->
+  <app-subscription-quota-modal
+    [isOpen]="isQuotaModalOpen()"
+    [mode]="quotaModalMode()"
+    [resourceType]="quotaModalResource()"
+    [createdItemLabel]="quotaModalCreatedLabel()"
+    [currentPlanCode]="subscriptionQuota().planCode"
+    [currentPlanName]="subscriptionQuota().planName"
+    [currentPlanPrice]="subscriptionQuota().monthlyPrice"
+    [roomsUsed]="subscriptionQuota().roomsUsed + quotaModalRoomsDelta()"
+    [maxRooms]="subscriptionQuota().maxRooms"
+    [staffUsed]="subscriptionQuota().staffUsed + quotaModalStaffDelta()"
+    [maxStaff]="subscriptionQuota().maxStaff"
+    [availablePlans]="subscriptionQuota().availablePlans"
+    [upgradingPlanCode]="quotaUpgradingPlanCode()"
+    [hasPendingAction]="!!pendingActionAfterUpgrade()"
+    (onClose)="closeQuotaModal()"
+    (onUpgradePlan)="handleQuotaUpgradePlan($event)"
+    (onOpenPlansPage)="openSubscriptionPlansFromQuotaModal()"
+    (onContinueAction)="continuePendingActionFromQuotaModal()">
+  </app-subscription-quota-modal>
+
+</div>

@@ -17,9 +17,13 @@
         'fa-exclamation-triangle': toast.type === 'warning',
         'fa-info-circle': toast.type === 'info'
       }"></i>
-      <span>{{ toast.message }}</span>
+      <span class="toast-msg-text">{{ toast.message }}</span>
     </div>
-    <button class="btn-close-toast" (click)="removeToast(toast.id)">&times;</button>
+    <button
+      type="button"
+      class="btn-close-toast"
+      aria-label="Đóng thông báo"
+      (click)="$event.stopPropagation(); removeToast(toast.id)">&times;</button>
   </div>
 </div>
 

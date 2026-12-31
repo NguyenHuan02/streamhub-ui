@@ -1,0 +1,82 @@
+<div class="reg-step-fade w-100" [formGroup]="state.registerForm">
+  <!-- Step Heading -->
+  <div class="reg-step-head mb-4">
+    <h3 class="reg-step-title mb-1">Thông tin cơ sở lưu trú</h3>
+    <p class="reg-step-sub mb-0">
+      Thiết lập hồ sơ định danh khách sạn, homestay hoặc căn hộ để hiển thị chính thức trên hệ sinh thái SmartStay.
+    </p>
+  </div>
+
+  <!-- 1. Property Type Selector -->
+  <div class="mb-4">
+    <label class="reg-label">Mô hình lưu trú của cơ sở <span class="reg-req">*</span></label>
+    <div class="row g-2">
+      <div class="col-6 col-sm-3" *ngFor="let pt of propertyTypes">
+        <button type="button" class="reg-type-tile w-100 text-start"
+          [class.active]="state.registerForm.get('propertyType')?.value === pt.code"
+          (click)="selectPropertyType(pt.code)">
+          <div class="d-flex align-items-center justify-content-between mb-2">
+            <span class="reg-type-ico"><i class="fas {{ pt.icon }}"></i></span>
+            <i *ngIf="state.registerForm.get('propertyType')?.value === pt.code" class="fas fa-circle-check reg-type-check"></i>
+          </div>
+          <div class="reg-type-title">{{ pt.title }}</div>
+          <div class="reg-type-desc">{{ pt.desc }}</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Property Name -->
+  <div class="mb-3">
+    <label class="reg-label">Tên cơ sở / Khách sạn / Homestay <span class="reg-req">*</span></label>
+    <input type="text" class="reg-input" formControlName="propertyName"
+      placeholder="VD: Khách Sạn Mường Thanh Luxury, Da Lat Garden Villa..."
+      [class.is-invalid]="state.getFieldError('propertyName')">
+    <div class="reg-field-err" *ngIf="state.getFieldError('propertyName')">
+      <i class="fas fa-circle-exclamation"></i> {{ state.getFieldError('propertyName') }}
+    </div>
+  </div>
+
+  <!-- 3. Vietnam 2-Tier Location & Postcode Picker -->
+  <div class="mb-3">
+    <label class="reg-label">Địa chỉ hành chính cơ sở <span class="reg-label-hint">(Tỉnh/TP → Xã/Phường → Thôn + Postcode)</span> <span class="reg-req">*</span></label>
+    <app-location-picker (locationChange)="onLocationSelected($event)"></app-location-picker>
+
+    <div *ngIf="state.registerForm.get('address')?.value" class="reg-address-preview mt-2">
+      <i class="fas fa-location-dot"></i>
+      <span>{{ state.registerForm.get('address')?.value }}</span>
+    </div>
+
+    <div class="reg-field-err mt-1" *ngIf="state.getFieldError('city') || state.getFieldError('address')">
+      <i class="fas fa-circle-exclamation"></i> Vui lòng chọn đầy đủ địa chỉ cơ sở (Tỉnh/TP, Xã/Phường).
+    </div>
+  </div>
+
+  <!-- 4. Hotline & Scale -->
+  <div class="row g-3 mb-2">
+    <div class="col-sm-6">
+      <label class="reg-label">Hotline lễ tân / Đặt phòng</label>
+      <input type="text" class="reg-input" formControlName="propertyPhone" placeholder="VD: 0234.3888.999">
+    </div>
+
+    <div class="col-sm-6">
+      <label class="reg-label">Quy mô số phòng dự kiến</label>
+      <div class="reg-input-wrap">
+        <input type="number" min="1" class="reg-input reg-input-has-unit" formControlName="totalRooms" placeholder="VD: 20">
+        <span class="reg-input-unit">phòng</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 2 Actions -->
+  <div class="reg-actions-bar justify-content-between">
+    <button type="button" class="reg-btn-ghost" (click)="goToPrevStep()">
+      <i class="fas fa-arrow-left"></i>
+      <span>Quay lại</span>
+    </button>
+    <button type="button" class="reg-btn-primary" (click)="goToNextStep()">
+      <span>Tiếp tục: Trang bị tiện ích</span>
+      <i class="fas fa-arrow-right"></i>
+    </button>
+  </div>
+</div>

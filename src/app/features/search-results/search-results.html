@@ -1,0 +1,673 @@
+<div class="sr-root min-vh-100 pb-5">
+
+  <!-- ===== STICKY TOP HEADER + CLEAN PILL SEARCH BAR ===== -->
+  <header class="sr-header sticky-top">
+    <div class="sr-container">
+      <div class="sr-header-top">
+        <a routerLink="/" class="sr-brand">
+          <div class="sr-brand-ico"><i class="fas fa-hotel"></i></div>
+          <div>
+            <div class="sr-brand-name">Smart<span>Stay</span></div>
+            <div class="sr-brand-sub d-none d-sm-block">Đặt phòng lưu trú trực tuyến</div>
+          </div>
+        </a>
+
+        <div class="sr-header-actions">
+          <a routerLink="/" class="sr-nav-ghost d-none d-md-inline-flex">
+            <i class="fas fa-arrow-left"></i> Trang chủ
+          </a>
+
+          <ng-container *ngIf="isLoggedIn()">
+            <a routerLink="/profile" [queryParams]="{ tab: 'bookings' }" class="sr-nav-ghost d-none d-sm-inline-flex">
+              <i class="fas fa-suitcase"></i> Chuyến đi
+            </a>
+            <a routerLink="/profile" [queryParams]="{ tab: 'wishlist' }" class="sr-nav-ghost">
+              <i class="fas fa-heart"></i>
+              <span *ngIf="wishlistService.count() > 0" class="sr-count-dot">{{ wishlistService.count() }}</span>
+            </a>
+            <button type="button" class="sr-icon-circle position-relative" (click)="notificationService.toggleNotifications()" title="Thông báo">
+              <i class="fas fa-bell"></i>
+              <span *ngIf="notificationService.unreadCount() > 0" class="sr-bell-badge">
+                {{ notificationService.unreadCount() > 9 ? '9+' : notificationService.unreadCount() }}
+              </span>
+            </button>
+            <a routerLink="/profile" class="sr-avatar-btn" [title]="currentUser()?.username || 'Tài khoản'">
+              <i class="fas fa-user"></i>
+            </a>
+          </ng-container>
+
+          <ng-container *ngIf="!isLoggedIn()">
+            <app-language-selector></app-language-selector>
+            <a routerLink="/auth/login" [queryParams]="{ returnUrl: router.url }" class="sr-login-btn">Đăng nhập</a>
+          </ng-container>
+        </div>
+      </div>
+
+      <!-- Clean Horizontal Search Bar -->
+      <div class="sr-search-bar">
+        <div class="sr-field sr-field-city">
+          <label>Điểm đến</label>
+          <app-province-dropdown
+            [value]="searchCity()"
+            (valueChange)="searchCity.set($event)"
+            (provinceSelect)="applySearchToUrl()"
+            (searchSubmit)="applySearchToUrl()"
+            placeholder="Chọn Tỉnh / Thành phố...">
+          </app-province-dropdown>
+        </div>
+
+        <div class="sr-bar-sep"></div>
+
+        <div class="sr-field">
+          <label>Nhận phòng</label>
+          <input type="date" [ngModel]="checkInDate()" (ngModelChange)="onCheckInChange($event)" [min]="todayStr">
+        </div>
+
+        <div class="sr-bar-sep"></div>
+
+        <div class="sr-field">
+          <label>Trả phòng</label>
+          <input type="date" [ngModel]="checkOutDate()" (ngModelChange)="onCheckOutChange($event)" [min]="checkInDate() || tomorrowStr">
+        </div>
+
+        <div class="sr-bar-sep"></div>
+
+        <div class="sr-field sr-field-guests">
+          <label>Khách</label>
+          <select [ngModel]="guestsCount()" (ngModelChange)="onGuestsChange($event)">
+            <option [value]="1">1 khách</option>
+            <option [value]="2">2 khách</option>
+            <option [value]="3">3 khách</option>
+            <option [value]="4">4 khách</option>
+            <option [value]="6">6+ khách</option>
+          </select>
+        </div>
+
+        <button type="button" class="sr-search-btn" (click)="applySearchToUrl()">
+          <i class="fas fa-search"></i>
+          <span>Tìm kiếm</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== MAIN 2-COLUMN WORKSPACE ===== -->
+  <div class="sr-container sr-main-wrap">
+
+    <!-- Mobile Filter Trigger -->
+    <div class="d-lg-none mb-3 d-flex align-items-center justify-content-between">
+      <button type="button" class="sr-mobile-filter-btn" (click)="isMobileFilterOpen.set(!isMobileFilterOpen())">
+        <i class="fas fa-sliders"></i>
+        <span>Bộ lọc</span>
+        <span *ngIf="activeFilterCount() > 0" class="sr-filter-count">{{ activeFilterCount() }}</span>
+      </button>
+      <span class="small text-secondary fw-semibold">{{ filteredRoomTypes().length }} hạng phòng trống</span>
+    </div>
+
+    <div class="sr-grid">
+
+      <!-- =======================================================
+           LEFT COLUMN: VIEWPORT-LOCKED STICKY COMPREHENSIVE FILTER SIDEBAR
+           ======================================================= -->
+      <aside class="sr-sidebar-col" [class.d-none]="!isMobileFilterOpen()" [class.d-lg-block]="true">
+        <div class="sr-filter-card">
+
+          <!-- Fixed Header inside Filter Card -->
+          <div class="sr-filter-head">
+            <div class="d-flex align-items-center gap-2">
+              <span class="sr-filter-head-ico"><i class="fas fa-sliders"></i></span>
+              <span class="sr-filter-title">Bộ lọc tìm kiếm</span>
+              <span *ngIf="activeFilterCount() > 0" class="sr-filter-count">{{ activeFilterCount() }}</span>
+            </div>
+            <button *ngIf="activeFilterCount() > 0" type="button" class="sr-clear-link" (click)="resetSidebarFilters()">
+              Đặt lại
+            </button>
+          </div>
+
+          <!-- Independently Scrollable Filter Body -->
+          <div class="sr-filter-body">
+
+            <!-- 1. Quick Keyword Search -->
+            <div class="sr-filter-group">
+              <label class="sr-group-label">Tìm nhanh theo từ khóa</label>
+              <div class="sr-input-wrap">
+                <i class="fas fa-magnifying-glass sr-input-ico"></i>
+                <input
+                  type="text"
+                  class="sr-input sr-input-with-ico"
+                  [ngModel]="keywordFilter()"
+                  (ngModelChange)="onKeywordChange($event)"
+                  placeholder="Tên phòng, khách sạn, view...">
+                <button *ngIf="keywordFilter()" type="button" class="sr-input-clear" (click)="onKeywordChange('')" aria-label="Xóa">
+                  <i class="fas fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- 2. Price Range (Dual-Thumb Slider + Inputs + Quick Shortcuts) -->
+            <div class="sr-filter-group">
+              <button type="button" class="sr-group-toggle" (click)="toggleSection('price')">
+                <span>Ngân sách mỗi đêm</span>
+                <i class="fas fa-chevron-down" [class.rotated]="isSectionCollapsed('price')"></i>
+              </button>
+              <div *ngIf="!isSectionCollapsed('price')" class="sr-group-content">
+                <div class="sr-budget-summary">
+                  <span class="sr-budget-range-pill">{{ budgetDisplayLabel() }}</span>
+                  <button
+                    *ngIf="selectedPriceRange() !== 'ALL' || customMinPrice() || customMaxPrice()"
+                    type="button"
+                    class="sr-mini-reset"
+                    (click)="selectPriceRange('ALL')">
+                    Mọi giá
+                  </button>
+                </div>
+
+                <!-- Dual-Thumb Interactive Range Slider -->
+                <div class="sr-slider-wrap">
+                  <div class="sr-slider-track">
+                    <div
+                      class="sr-slider-fill"
+                      [style.left.%]="sliderLeftPercent()"
+                      [style.right.%]="sliderRightPercent()">
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    class="sr-range-input"
+                    [min]="BUDGET_MIN"
+                    [max]="BUDGET_MAX"
+                    [step]="BUDGET_STEP"
+                    [value]="sliderMinVal()"
+                    (input)="onSliderMinChange($any($event.target).value)"
+                    aria-label="Giá tối thiểu">
+                  <input
+                    type="range"
+                    class="sr-range-input"
+                    [min]="BUDGET_MIN"
+                    [max]="BUDGET_MAX"
+                    [step]="BUDGET_STEP"
+                    [value]="sliderMaxVal()"
+                    (input)="onSliderMaxChange($any($event.target).value)"
+                    aria-label="Giá tối đa">
+                </div>
+
+                <!-- Min / Max Boxed Inputs -->
+                <div class="sr-budget-boxes">
+                  <div class="sr-budget-box">
+                    <label>Tối thiểu</label>
+                    <div class="sr-budget-input-row">
+                      <input
+                        type="number"
+                        step="100000"
+                        min="0"
+                        placeholder="0"
+                        [ngModel]="customMinPrice() ?? (selectedPriceRange() !== 'ALL' ? sliderMinVal() : null)"
+                        (ngModelChange)="onCustomPriceChange('min', $event)">
+                      <span>đ</span>
+                    </div>
+                  </div>
+                  <span class="sr-budget-dash">–</span>
+                  <div class="sr-budget-box">
+                    <label>Tối đa</label>
+                    <div class="sr-budget-input-row">
+                      <input
+                        type="number"
+                        step="100000"
+                        min="0"
+                        placeholder="5.000.000+"
+                        [ngModel]="customMaxPrice() ?? (selectedPriceRange() !== 'ALL' && sliderMaxVal() < BUDGET_MAX ? sliderMaxVal() : null)"
+                        (ngModelChange)="onCustomPriceChange('max', $event)">
+                      <span>đ</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 4 Compact Quick Budget Shortcuts -->
+                <div class="sr-budget-shortcuts">
+                  <button
+                    *ngFor="let sc of quickBudgetShortcuts"
+                    type="button"
+                    class="sr-budget-chip"
+                    [class.active]="selectedPriceRange() === sc.code && !customMinPrice() && !customMaxPrice()"
+                    (click)="selectPriceRange(sc.code)">
+                    {{ sc.label }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Property Type -->
+            <div class="sr-filter-group">
+              <button type="button" class="sr-group-toggle" (click)="toggleSection('type')">
+                <span>Loại hình chỗ nghỉ</span>
+                <i class="fas fa-chevron-down" [class.rotated]="isSectionCollapsed('type')"></i>
+              </button>
+              <div *ngIf="!isSectionCollapsed('type')" class="sr-group-content">
+                <div class="sr-choice-stack">
+                  <button
+                    *ngFor="let pt of propertyTypeOptions"
+                    type="button"
+                    class="sr-choice-btn"
+                    [class.active]="selectedPropertyType() === pt.code"
+                    (click)="selectPropertyType(pt.code)">
+                    <i class="fas" [ngClass]="pt.icon"></i>
+                    <span>{{ pt.label }}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Guest Rating Tier -->
+            <div class="sr-filter-group">
+              <button type="button" class="sr-group-toggle" (click)="toggleSection('rating')">
+                <span>Đánh giá khách lưu trú</span>
+                <i class="fas fa-chevron-down" [class.rotated]="isSectionCollapsed('rating')"></i>
+              </button>
+              <div *ngIf="!isSectionCollapsed('rating')" class="sr-group-content">
+                <div class="sr-pill-grid">
+                  <button
+                    *ngFor="let r of ratingOptions"
+                    type="button"
+                    class="sr-pill-choice"
+                    [class.active]="minRating() === r.value"
+                    (click)="selectMinRating(r.value)">
+                    <i *ngIf="r.value > 0" class="fas fa-star sr-star-ico"></i>
+                    <span>{{ r.label }}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. Policies & Special Deals -->
+            <div class="sr-filter-group">
+              <button type="button" class="sr-group-toggle" (click)="toggleSection('perks')">
+                <span>Ưu đãi & Chính sách đặt phòng</span>
+                <i class="fas fa-chevron-down" [class.rotated]="isSectionCollapsed('perks')"></i>
+              </button>
+              <div *ngIf="!isSectionCollapsed('perks')" class="sr-group-content">
+                <div class="sr-check-list">
+                  <label class="sr-check-row">
+                    <input type="checkbox" [ngModel]="onlyWithDiscount()" (ngModelChange)="onToggleExtra('discount', $event)">
+                    <span class="sr-check-label">Đang có ưu đãi giảm giá</span>
+                    <span class="sr-check-count">{{ discountRoomsCount() }}</span>
+                  </label>
+                  <label class="sr-check-row">
+                    <input type="checkbox" [ngModel]="onlyFreeCancellation()" (ngModelChange)="onToggleExtra('freeCancel', $event)">
+                    <span class="sr-check-label">Hủy miễn phí / Linh hoạt</span>
+                    <span class="sr-check-count">{{ freeCancelRoomsCount() }}</span>
+                  </label>
+                  <label class="sr-check-row">
+                    <input type="checkbox" [ngModel]="onlyInstantBooking()" (ngModelChange)="onToggleExtra('instant', $event)">
+                    <span class="sr-check-label">Xác nhận tức thì</span>
+                  </label>
+                  <label class="sr-check-row">
+                    <input type="checkbox" [ngModel]="onlyWithVideo()" (ngModelChange)="onToggleExtra('video', $event)">
+                    <span class="sr-check-label">Có Video Tour 360°</span>
+                    <span class="sr-check-count">{{ videoRoomsCount() }}</span>
+                  </label>
+                  <label class="sr-check-row">
+                    <input type="checkbox" [ngModel]="onlyMultiAvailable()" (ngModelChange)="onToggleExtra('multi', $event)">
+                    <span class="sr-check-label">Còn từ 2 phòng trở lên</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- 6. Room Area -->
+            <div class="sr-filter-group">
+              <button type="button" class="sr-group-toggle" (click)="toggleSection('area')">
+                <span>Diện tích phòng</span>
+                <i class="fas fa-chevron-down" [class.rotated]="isSectionCollapsed('area')"></i>
+              </button>
+              <div *ngIf="!isSectionCollapsed('area')" class="sr-group-content">
+                <div class="sr-pill-grid">
+                  <button
+                    *ngFor="let a of areaOptions"
+                    type="button"
+                    class="sr-pill-choice"
+                    [class.active]="minArea() === a.value"
+                    (click)="selectMinArea(a.value)">
+                    {{ a.label }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 7. Rich Categorized Amenities (20 Options + Search + Expandable) -->
+            <div class="sr-filter-group last">
+              <button type="button" class="sr-group-toggle" (click)="toggleSection('amenities')">
+                <span class="d-inline-flex align-items-center gap-1.5">
+                  <span>Tiện nghi nổi bật</span>
+                  <span *ngIf="selectedAmenities().length > 0" class="sr-inline-badge">{{ selectedAmenities().length }}</span>
+                </span>
+                <i class="fas fa-chevron-down" [class.rotated]="isSectionCollapsed('amenities')"></i>
+              </button>
+
+              <div *ngIf="!isSectionCollapsed('amenities')" class="sr-group-content">
+                <!-- Inline Quick Search when Expanded -->
+                <div class="sr-input-wrap mb-2" *ngIf="showAllAmenities()">
+                  <i class="fas fa-search sr-input-ico"></i>
+                  <input
+                    type="text"
+                    class="sr-input sr-input-with-ico"
+                    [ngModel]="amenitySearchQuery()"
+                    (ngModelChange)="amenitySearchQuery.set($event)"
+                    placeholder="Tìm tiện nghi (hồ bơi, bồn tắm, spa...)">
+                  <button *ngIf="amenitySearchQuery()" type="button" class="sr-input-clear" (click)="amenitySearchQuery.set('')" aria-label="Xóa">
+                    <i class="fas fa-xmark"></i>
+                  </button>
+                </div>
+
+                <!-- Compact View (Top 8 Popular) -->
+                <div *ngIf="!showAllAmenities() && !amenitySearchQuery().trim()" class="sr-am-list">
+                  <label
+                    *ngFor="let am of visibleAmenities()"
+                    class="sr-am-check-row"
+                    [class.active]="isAmenitySelected(am.key)">
+                    <input
+                      type="checkbox"
+                      [checked]="isAmenitySelected(am.key)"
+                      (change)="toggleAmenity(am.key)">
+                    <i class="fas sr-am-check-ico" [ngClass]="am.icon"></i>
+                    <span class="sr-am-row-label">{{ am.label }}</span>
+                  </label>
+                </div>
+
+                <!-- Full Categorized View (All 20 Options grouped cleanly) -->
+                <div *ngIf="showAllAmenities() || amenitySearchQuery().trim()" class="sr-am-grouped">
+                  <ng-container *ngFor="let grp of amenityGroups">
+                    <div class="sr-am-cat" *ngIf="getAmenitiesByGroup(grp.key).length > 0">
+                      <div class="sr-am-cat-title">{{ grp.label }}</div>
+                      <div class="sr-am-list">
+                        <label
+                          *ngFor="let am of getAmenitiesByGroup(grp.key)"
+                          class="sr-am-check-row"
+                          [class.active]="isAmenitySelected(am.key)">
+                          <input
+                            type="checkbox"
+                            [checked]="isAmenitySelected(am.key)"
+                            (change)="toggleAmenity(am.key)">
+                          <i class="fas sr-am-check-ico" [ngClass]="am.icon"></i>
+                          <span class="sr-am-row-label">{{ am.label }}</span>
+                        </label>
+                      </div>
+                    </div>
+                  </ng-container>
+                </div>
+
+                <button
+                  *ngIf="!amenitySearchQuery().trim()"
+                  type="button"
+                  class="sr-am-expand-btn"
+                  (click)="showAllAmenities.set(!showAllAmenities())">
+                  <span>{{ showAllAmenities() ? 'Thu gọn tiện nghi' : ('Xem thêm ' + (amenityOptions.length - 8) + ' tiện nghi khác') }}</span>
+                  <i class="fas" [ngClass]="showAllAmenities() ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </aside>
+
+      <!-- =======================================================
+           RIGHT COLUMN: RESULTS STREAM (INFINITE SCROLL 20 / BATCH)
+           ======================================================= -->
+      <main class="sr-results-col">
+
+        <!-- Clean Results Header & Sort Bar -->
+        <div class="sr-results-head">
+          <div class="sr-progress-line" [class.active]="isLoading() || isFilterTransitioning()"></div>
+          <div>
+            <h1 class="sr-results-title">
+              <ng-container *ngIf="searchCity(); else allLocTitle">
+                Chỗ nghỉ còn phòng tại <span>{{ searchCity() }}</span>
+              </ng-container>
+              <ng-template #allLocTitle>Hạng phòng đang còn trống</ng-template>
+            </h1>
+            <div class="sr-results-meta">
+              <strong>{{ filteredRoomTypes().length }} hạng phòng</strong> tại {{ filteredPropertiesCount() }} cơ sở
+              <span class="sr-meta-dot">·</span>
+              {{ checkInDate() | date:'dd/MM' }} – {{ checkOutDate() | date:'dd/MM/yyyy' }} ({{ searchedNights() }} đêm, {{ guestsCount() }} khách)
+              <ng-container *ngIf="filteredRoomTypes().length > 0">
+                <span class="sr-meta-dot">·</span>
+                <span>Đang xem {{ displayedRoomTypes().length }}/{{ filteredRoomTypes().length }}</span>
+              </ng-container>
+            </div>
+          </div>
+
+          <div class="sr-sort-wrap">
+            <label class="d-none d-sm-inline">Sắp xếp</label>
+            <select class="sr-sort-select" [ngModel]="sortBy()" (ngModelChange)="onSortChange($event)">
+              <option value="DEFAULT">Nổi bật nhất</option>
+              <option value="PRICE_ASC">Giá: Thấp đến cao</option>
+              <option value="PRICE_DESC">Giá: Cao đến thấp</option>
+              <option value="RATING_DESC">Đánh giá cao nhất</option>
+              <option value="MOST_AVAILABLE">Nhiều phòng trống nhất</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Human-Readable Active Filter Chips -->
+        <div *ngIf="activeFilterCount() > 0" class="sr-active-chips">
+          <span *ngIf="selectedHotelName()" class="sr-chip">
+            {{ selectedHotelName() }}
+            <button type="button" (click)="selectHotel(null)">&times;</button>
+          </span>
+          <span *ngIf="selectedPropertyType() !== 'ALL'" class="sr-chip">
+            {{ getPropertyTypeLabel(selectedPropertyType()) }}
+            <button type="button" (click)="selectPropertyType('ALL')">&times;</button>
+          </span>
+          <span *ngIf="selectedPriceRange() !== 'ALL'" class="sr-chip">
+            {{ getPriceRangeLabel(selectedPriceRange()) }}
+            <button type="button" (click)="selectPriceRange('ALL')">&times;</button>
+          </span>
+          <span *ngIf="customMinPrice() || customMaxPrice()" class="sr-chip">
+            Giá: {{ customMinPrice() ? (customMinPrice()! | number) + 'đ' : '0đ' }} – {{ customMaxPrice() ? (customMaxPrice()! | number) + 'đ' : '∞' }}
+            <button type="button" (click)="customMinPrice.set(null); customMaxPrice.set(null); triggerFilterTransition()">&times;</button>
+          </span>
+          <span *ngIf="minRating() > 0" class="sr-chip">
+            ★ {{ minRating() }}+
+            <button type="button" (click)="selectMinRating(0)">&times;</button>
+          </span>
+          <span *ngIf="minArea() > 0" class="sr-chip">
+            ≥ {{ minArea() }} m²
+            <button type="button" (click)="selectMinArea(0)">&times;</button>
+          </span>
+          <span *ngIf="onlyWithDiscount()" class="sr-chip">
+            Có ưu đãi
+            <button type="button" (click)="onToggleExtra('discount', false)">&times;</button>
+          </span>
+          <span *ngIf="onlyFreeCancellation()" class="sr-chip">
+            Hủy miễn phí
+            <button type="button" (click)="onToggleExtra('freeCancel', false)">&times;</button>
+          </span>
+          <span *ngIf="onlyInstantBooking()" class="sr-chip">
+            Xác nhận tức thì
+            <button type="button" (click)="onToggleExtra('instant', false)">&times;</button>
+          </span>
+          <span *ngIf="onlyWithVideo()" class="sr-chip">
+            Video 360°
+            <button type="button" (click)="onToggleExtra('video', false)">&times;</button>
+          </span>
+          <span *ngIf="onlyMultiAvailable()" class="sr-chip">
+            Còn ≥ 2 phòng
+            <button type="button" (click)="onToggleExtra('multi', false)">&times;</button>
+          </span>
+          <span *ngIf="keywordFilter().trim()" class="sr-chip">
+            "{{ keywordFilter() }}"
+            <button type="button" (click)="onKeywordChange('')">&times;</button>
+          </span>
+          <span *ngFor="let am of selectedAmenities()" class="sr-chip">
+            {{ getAmenityLabel(am) }}
+            <button type="button" (click)="toggleAmenity(am)">&times;</button>
+          </span>
+          <button type="button" class="sr-clear-link ms-1" (click)="resetSidebarFilters()">Xóa bộ lọc</button>
+        </div>
+
+        <!-- Loading Skeletons -->
+        <div *ngIf="isLoading()" class="sr-cards-list">
+          <div *ngFor="let sk of skeletonItems" class="sr-skel-card">
+            <div class="sr-skel sr-skel-img"></div>
+            <div class="sr-skel-body">
+              <div class="sr-skel" style="width: 38%; height: 14px;"></div>
+              <div class="sr-skel" style="width: 68%; height: 22px;"></div>
+              <div class="sr-skel" style="width: 54%; height: 14px;"></div>
+              <div class="sr-skel mt-auto" style="width: 45%; height: 14px;"></div>
+            </div>
+            <div class="sr-skel-price">
+              <div class="sr-skel ms-auto" style="width: 72px; height: 22px;"></div>
+              <div class="sr-skel ms-auto mt-auto" style="width: 110px; height: 26px;"></div>
+              <div class="sr-skel" style="width: 100%; height: 38px; border-radius: 10px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!isLoading() && filteredRoomTypes().length === 0" class="sr-empty-card">
+          <div class="sr-empty-ico"><i class="fas fa-calendar-xmark"></i></div>
+          <h5>Không tìm thấy hạng phòng phù hợp</h5>
+          <p>Thử đổi ngày nhận/trả phòng, chọn điểm đến khác hoặc xóa bớt bộ lọc bên trái.</p>
+          <button type="button" class="sr-search-btn" (click)="resetSidebarFilters()">
+            <i class="fas fa-rotate-left"></i> Xóa toàn bộ bộ lọc
+          </button>
+        </div>
+
+        <!-- CLEAN LUXURY HORIZONTAL ROOM CARDS (20 PER SCROLL BATCH) -->
+        <div *ngIf="!isLoading() && filteredRoomTypes().length > 0"
+             class="sr-cards-list"
+             [class.is-filtering]="isFilterTransitioning()">
+          <article *ngFor="let rt of displayedRoomTypes(); let i = index; trackBy: trackByListingId" class="sr-card">
+
+            <!-- Left Media -->
+            <div class="sr-card-media">
+              <a [routerLink]="['/listings', rt.listingId]"
+                 [queryParams]="{ checkIn: checkInDate(), checkOut: checkOutDate(), guests: guestsCount(), roomTypeId: rt.roomTypeId, propertyId: rt.propertyId }"
+                 class="sr-media-link">
+                <ng-container *ngIf="rt.videoUrl">
+                  <video [src]="rt.videoUrl" [poster]="getCoverImage(rt)" class="sr-media-img"
+                    muted playsinline loop onmouseover="this.play()" onmouseout="this.pause()"></video>
+                  <span class="sr-media-pill"><i class="fas fa-play"></i> Video</span>
+                </ng-container>
+                <ng-container *ngIf="!rt.videoUrl">
+                  <img [src]="getCoverImage(rt)" [alt]="rt.roomTypeName" class="sr-media-img" loading="lazy">
+                  <span class="sr-media-pill">{{ getPhotoCount(rt) }} ảnh</span>
+                </ng-container>
+              </a>
+
+              <span *ngIf="rt.discountPercent && rt.discountPercent > 0" class="sr-discount-tag">
+                -{{ rt.discountPercent }}%
+              </span>
+
+              <button type="button" class="sr-fav-btn"
+                [class.active]="wishlistService.isWishlisted(rt.listingId)"
+                (click)="toggleWishlist(rt.listingId, $event)"
+                title="Lưu yêu thích">
+                <i class="fas fa-heart"></i>
+              </button>
+            </div>
+
+            <!-- Middle Editorial Details -->
+            <div class="sr-card-info">
+              <div class="sr-card-eyebrow">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <a [routerLink]="['/hotels', rt.propertyId]"
+                     [queryParams]="{ checkIn: checkInDate(), checkOut: checkOutDate(), guests: guestsCount() }"
+                     class="sr-hotel-link"
+                     title="Xem tất cả hạng phòng của cơ sở này">
+                    {{ rt.propertyName }}
+                    <i class="fas fa-chevron-right"></i>
+                  </a>
+                  <span *ngIf="getBoostBadgeLabel(rt) as boostLabel" class="sr-boost-pill">
+                    <i class="fas fa-sparkles"></i> {{ boostLabel }}
+                  </span>
+                </div>
+                <span class="sr-avail-dot" [class.low]="rt.availableRoomsCount <= 2">
+                  <span class="dot"></span>
+                  {{ rt.availableRoomsCount <= 2 ? ('Chỉ còn ' + rt.availableRoomsCount + ' phòng') : ('Còn ' + rt.availableRoomsCount + ' phòng') }}
+                </span>
+              </div>
+
+              <h2 class="sr-room-title">
+                <a [routerLink]="['/listings', rt.listingId]"
+                   [queryParams]="{ checkIn: checkInDate(), checkOut: checkOutDate(), guests: guestsCount(), roomTypeId: rt.roomTypeId, propertyId: rt.propertyId }">
+                  {{ rt.roomTypeName }}
+                </a>
+              </h2>
+
+              <div class="sr-card-loc">
+                {{ rt.address }}<ng-container *ngIf="rt.city">, {{ rt.city }}</ng-container>
+              </div>
+
+              <div class="sr-specs-line">
+                <span>{{ rt.areaSquareMeter || 30 }} m²</span>
+                <span>·</span>
+                <span>Tối đa {{ rt.maxOccupants || 2 }} khách</span>
+                <span>·</span>
+                <span>{{ rt.availableRoomsCount }}/{{ rt.totalRoomsCount }} phòng trống</span>
+              </div>
+
+              <div class="sr-amenities-row" *ngIf="getAmenitiesList(rt.amenities).length > 0">
+                <span *ngFor="let am of getAmenitiesList(rt.amenities).slice(0, 4)" class="sr-am-tag">{{ am }}</span>
+              </div>
+
+              <div class="sr-perks-row">
+                <span><i class="fas fa-check"></i> {{ getCancellationLabel(rt.cancellationPolicy) }}</span>
+                <span *ngIf="rt.instantBooking !== false"><i class="fas fa-bolt"></i> Xác nhận tức thì</span>
+              </div>
+            </div>
+
+            <!-- Right Price & Action -->
+            <div class="sr-card-pricing">
+              <div class="sr-rating-inline">
+                <i class="fas fa-star"></i>
+                <strong>{{ rt.rating || 4.9 }}</strong>
+                <span>({{ rt.reviewsCount || 48 }})</span>
+              </div>
+
+              <div class="sr-price-bottom">
+                <div *ngIf="rt.otaPrice && rt.otaPrice > rt.finalOnlinePrice" class="sr-price-old">
+                  {{ rt.otaPrice | number }}đ
+                </div>
+                <div class="sr-price-now">
+                  {{ rt.finalOnlinePrice | number }}đ<span>/đêm</span>
+                </div>
+                <div class="sr-price-total">
+                  Tổng {{ searchedNights() }} đêm: <strong>{{ (rt.finalOnlinePrice * searchedNights()) | number }}đ</strong>
+                </div>
+
+                <a [routerLink]="['/listings', rt.listingId]"
+                   [queryParams]="{ checkIn: checkInDate(), checkOut: checkOutDate(), guests: guestsCount(), roomTypeId: rt.roomTypeId, propertyId: rt.propertyId }"
+                   class="sr-cta-btn">
+                  Xem phòng
+                </a>
+              </div>
+            </div>
+
+          </article>
+
+          <!-- Infinite Scroll Sentinel & Status Footer -->
+          <div #infiniteSentinel class="sr-scroll-sentinel">
+            <div *ngIf="isLoadingMore()" class="sr-infinite-loading">
+              <i class="fas fa-circle-notch fa-spin"></i>
+              <span>Đang tự động nạp thêm {{ nextBatchSize() }} hạng phòng...</span>
+            </div>
+
+            <div *ngIf="!isLoadingMore() && hasMoreRooms()" class="sr-infinite-hint">
+              <span>Đang hiển thị <strong>{{ displayedRoomTypes().length }}</strong> / {{ filteredRoomTypes().length }} hạng phòng · Cuộn xuống để nạp thêm {{ nextBatchSize() }} phòng</span>
+            </div>
+
+            <div *ngIf="!hasMoreRooms() && filteredRoomTypes().length > BATCH_SIZE" class="sr-infinite-done">
+              <i class="fas fa-check-circle"></i>
+              <span>Đã hiển thị toàn bộ {{ filteredRoomTypes().length }} hạng phòng phù hợp</span>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <app-notification-drawer *ngIf="isLoggedIn()"></app-notification-drawer>
+  <app-ai-concierge-widget></app-ai-concierge-widget>
+</div>
