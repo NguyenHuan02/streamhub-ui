@@ -85,7 +85,6 @@ export class HostAutomationComponent implements OnInit, OnChanges, OnDestroy {
       if (!alert || alert._ts <= this.lastHandledAlertTs) return;
       this.lastHandledAlertTs = alert._ts;
       if (alert.type?.startsWith('AUTO_') || alert.type?.includes('OVERSTAY')) {
-        this.loadScheduledJobs();
         this.loadAuditLogs();
       }
     });
@@ -117,10 +116,6 @@ export class HostAutomationComponent implements OnInit, OnChanges, OnDestroy {
   hasDirtyChanges = signal<boolean>(false);
   lastSavedAt = signal<string | null>(null);
 
-  // Background Scheduled Jobs State
-  scheduledJobs = signal<ScheduledJobItem[]>([]);
-  runningJobType = signal<string | null>(null);
-
   // Immutable Read-Only System & Room Audit Logs State
   auditLogs = signal<RoomAuditLogItem[]>([]);
   isLoadingLogs = signal<boolean>(false);
@@ -128,12 +123,9 @@ export class HostAutomationComponent implements OnInit, OnChanges, OnDestroy {
   moduleFilter = signal<'ALL' | 'ROOM' | 'BOOKING' | 'OTA_PRICE' | 'FINANCE_OPS'>('ALL');
   searchKeyword = signal<string>('');
 
-  jobPageIndex = signal<number>(0);
-  jobPageSize = signal<number>(10);
   auditPageIndex = signal<number>(0);
   auditPageSize = signal<number>(10);
 
-  readonly paginatedJobs = computed(() => slicePage(this.scheduledJobs(), this.jobPageIndex(), this.jobPageSize()));
   readonly paginatedAuditLogs = computed(() => slicePage(this.filteredAuditLogs(), this.auditPageIndex(), this.auditPageSize()));
 
   readonly gracePresets = [
@@ -203,7 +195,6 @@ export class HostAutomationComponent implements OnInit, OnChanges, OnDestroy {
 
   loadAll(): void {
     this.loadConfig();
-    this.loadScheduledJobs();
     this.loadAuditLogs();
   }
 
@@ -307,42 +298,6 @@ export class HostAutomationComponent implements OnInit, OnChanges, OnDestroy {
         this.toastService.error(err?.error?.message || 'Không thể lưu cấu hình tự động hóa.');
       }
     });
-  }
-
-  loadScheduledJobs(): void {
-    this.http.get<ScheduledJobItem[]>(`${environment.apiUrl}/jobs/scheduled`).subscribe({
-      next: list => this.scheduledJobs.set(list || []),
-      error: () => {}
-    });
-  }
-
-  runJobNowForProperty(jobType: string): void {
-    if (!this.propertyId) return;
-    const executeSweep = () => {
-      this.runningJobType.set(jobType);
-      this.http.post<any>(
-        `${environment.apiUrl}/jobs/scheduled/${jobType}/run-now?propertyId=${this.propertyId}`,
-        {}
-      ).subscribe({
-        next: res => {
-          this.runningJobType.set(null);
-          this.toastService.success(res?.message || `Đã chạy quét ${jobType} thành công!`);
-          this.loadScheduledJobs();
-          this.loadAuditLogs();
-        },
-        error: err => {
-          this.runningJobType.set(null);
-          this.toastService.error(err?.error?.message || 'Không thể kích hoạt job quét ngay.');
-        }
-      });
-    };
-
-    // Always flush any unsaved toggle/grace changes to DB BEFORE running the sweep!
-    if (this.hasDirtyChanges() || this.autoSaveTimer) {
-      this.saveConfig(false, executeSweep);
-    } else {
-      executeSweep();
-    }
   }
 
   loadAuditLogs(): void {

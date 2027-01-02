@@ -6,7 +6,14 @@ import { timeout } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ToastService } from '../../../core/services/toast.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { LanguageService, SupportedLanguage } from '../../../core/i18n/language.service';
 import { TablePaginationComponent, slicePage } from '../../../shared/components/table-pagination.component';
+import {
+  DateRangeFilterComponent,
+  DateRangeFilterState,
+  createEmptyDateRange,
+  resolveDateRangeBounds
+} from '../../../shared/components/date-range-filter.component';
 
 export interface JobServiceRuntimeConfig {
   id?: number;
@@ -148,6 +155,7 @@ export interface JobHistoryItemDTO {
   agentUsername: string;
   propertyId: number;
   fileName: string;
+  reportPath?: string;
   status: string;
   totalRecords: number;
   processedRecords: number;
@@ -159,6 +167,19 @@ export interface JobHistoryItemDTO {
   executionTimeMs?: number;
   createdAt?: string;
   completedAt?: string;
+}
+
+export interface BatchReportFileItem {
+  relativePath: string;
+  finderPath: string;
+  jobType: string;
+  year: string;
+  month: string;
+  day: string;
+  folderPath: string;
+  fileName: string;
+  sizeBytes: number;
+  modifiedAt: string;
 }
 
 export interface ResourceAuditLogItem {
@@ -176,7 +197,7 @@ export type JobSectionKey = 'HUB' | 'FLEET' | 'AUTO_JOBS' | 'ENGINE_SAFEMODE' | 
 @Component({
   selector: 'app-admin-job-service',
   standalone: true,
-  imports: [CommonModule, FormsModule, TablePaginationComponent],
+  imports: [CommonModule, FormsModule, TablePaginationComponent, DateRangeFilterComponent],
   styleUrl: '../admin-portal.css',
   styles: [`
     :host {
@@ -418,14 +439,18 @@ export type JobSectionKey = 'HUB' | 'FLEET' | 'AUTO_JOBS' | 'ENGINE_SAFEMODE' | 
     .jb-seg-btn:hover { color: var(--jb-text); }
     .jb-seg-btn.active { background: #4f46e5; color: #ffffff; }
 
-    .jb-input {
+    .jb-input, .jb-select {
       width: 100%; height: 34px; padding: 0 11px; border-radius: 9px;
       border: 1px solid var(--jb-border-strong); background: var(--jb-soft); color: var(--jb-text);
       font-size: 0.8rem; outline: none; transition: border-color 0.14s ease;
     }
-    .jb-input:focus { border-color: var(--jb-accent); box-shadow: 0 0 0 2px var(--jb-accent-soft); }
-    .jb-input:disabled { opacity: 0.55; cursor: not-allowed; }
+    .jb-select { width: auto; min-width: 215px; max-width: 300px; cursor: pointer; }
+    .jb-input:focus, .jb-select:focus { border-color: var(--jb-accent); box-shadow: 0 0 0 2px var(--jb-accent-soft); }
+    .jb-input:disabled, .jb-select:disabled { opacity: 0.55; cursor: not-allowed; }
     .jb-search-box .jb-input { padding-left: 32px; }
+    .jb-date-bar {
+      padding: 10px 18px; border-bottom: 1px solid var(--jb-border); background: var(--jb-soft);
+    }
 
     .jb-num-group {
       display: flex; align-items: stretch; border-radius: 8px; overflow: hidden;
@@ -1356,6 +1381,15 @@ export type JobSectionKey = 'HUB' | 'FLEET' | 'AUTO_JOBS' | 'ENGINE_SAFEMODE' | 
               <div class="jb-panel-sub">Sắp xếp mới nhất trước · Hỗ trợ xem chi tiết từng dòng lỗi import &amp; dọn rác lịch sử cũ.</div>
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
+              <button type="button" class="jb-btn jb-btn-primary jb-btn-sm"
+                      [disabled]="historyJobTypeFilter === 'ALL' || filteredJobHistory().length === 0"
+                      (click)="exportFilteredJobHistoryReport()"
+                      [title]="historyJobTypeFilter === 'ALL'
+                        ? 'Vui lòng chọn 1 loại Job cụ thể để xuất file CSV đúng chuẩn cột'
+                        : 'Xuất file CSV đúng chuẩn cột cho loại Job đang chọn (theo ngôn ngữ hiện tại)'">
+                <i class="fas fa-file-export"></i>
+                <span>{{ historyJobTypeFilter === 'ALL' ? 'Chọn loại Job để xuất CSV' : ('Xuất Report (' + filteredJobHistory().length + ')') }}</span>
+              </button>
               <button *ngIf="canEdit" type="button" class="jb-btn jb-btn-danger-soft jb-btn-sm"
                       [disabled]="isCleaningDb() || serviceOffline()" (click)="runHistoryCleanup()">
                 <i class="fas" [ngClass]="isCleaningDb() ? 'fa-spinner fa-spin' : 'fa-trash-can'"></i>
@@ -1374,16 +1408,39 @@ export type JobSectionKey = 'HUB' | 'FLEET' | 'AUTO_JOBS' | 'ENGINE_SAFEMODE' | 
               <input type="text" class="jb-input" [(ngModel)]="historySearchQuery" (ngModelChange)="historyPageIndex.set(0)"
                      placeholder="Tìm mã job, loại job, người chạy hoặc tên file..." />
             </div>
-            <div class="jb-seg-group">
-              <button type="button" class="jb-seg-btn" [class.active]="historyStatusFilter === 'ALL'"
-                      (click)="historyStatusFilter = 'ALL'; historyPageIndex.set(0)">Tất cả</button>
-              <button type="button" class="jb-seg-btn" [class.active]="historyStatusFilter === 'COMPLETED'"
-                      (click)="historyStatusFilter = 'COMPLETED'; historyPageIndex.set(0)">COMPLETED</button>
-              <button type="button" class="jb-seg-btn" [class.active]="historyStatusFilter === 'FAILED'"
-                      (click)="historyStatusFilter = 'FAILED'; historyPageIndex.set(0)">FAILED</button>
-              <button type="button" class="jb-seg-btn" [class.active]="historyStatusFilter === 'PROCESSING'"
-                      (click)="historyStatusFilter = 'PROCESSING'; historyPageIndex.set(0)">PROCESSING</button>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <select class="jb-select" [(ngModel)]="historyJobTypeFilter" (ngModelChange)="onHistoryJobTypeChange()">
+                <option value="ALL">Tất cả loại Job ({{ availableHistoryJobTypes().length }})</option>
+                <option *ngFor="let jt of availableHistoryJobTypes()" [value]="jt.code">{{ jt.label }}</option>
+              </select>
+
+              <div class="jb-seg-group">
+                <button type="button" class="jb-seg-btn" [class.active]="historyStatusFilter === 'ALL'"
+                        (click)="onHistoryStatusChange('ALL')">Tất cả</button>
+                <button type="button" class="jb-seg-btn" [class.active]="historyStatusFilter === 'COMPLETED'"
+                        (click)="onHistoryStatusChange('COMPLETED')">COMPLETED</button>
+                <button type="button" class="jb-seg-btn" [class.active]="historyStatusFilter === 'FAILED'"
+                        (click)="onHistoryStatusChange('FAILED')">FAILED</button>
+                <button type="button" class="jb-seg-btn" [class.active]="historyStatusFilter === 'PROCESSING'"
+                        (click)="onHistoryStatusChange('PROCESSING')">PROCESSING</button>
+              </div>
+
+              <button *ngIf="hasActiveHistoryFilters()" type="button" class="jb-btn jb-btn-ghost jb-btn-sm"
+                      (click)="resetHistoryFilters()" title="Xóa toàn bộ bộ lọc">
+                <i class="fas fa-filter-circle-xmark"></i>
+                <span>Xóa lọc</span>
+              </button>
             </div>
+          </div>
+
+          <div class="jb-date-bar">
+            <app-date-range-filter
+              label="Ngày chạy Job"
+              [value]="historyDateRange()"
+              [resultCount]="filteredJobHistory().length"
+              countLabel="bản ghi job"
+              (valueChange)="onHistoryDateRangeChange($event)">
+            </app-date-range-filter>
           </div>
 
           <div class="jb-table-wrap">
@@ -1396,7 +1453,7 @@ export type JobSectionKey = 'HUB' | 'FLEET' | 'AUTO_JOBS' | 'ENGINE_SAFEMODE' | 
                   <th>Kết quả</th>
                   <th>Thời lượng</th>
                   <th>Thời gian</th>
-                  <th class="text-end">Chi tiết lỗi</th>
+                  <th class="text-end">Report / Lỗi</th>
                 </tr>
               </thead>
               <tbody>
@@ -1423,13 +1480,23 @@ export type JobSectionKey = 'HUB' | 'FLEET' | 'AUTO_JOBS' | 'ENGINE_SAFEMODE' | 
                     <td class="jb-num jb-muted" style="font-size: 0.78rem;">{{ item.executionTimeMs || 0 }} ms</td>
                     <td class="jb-num jb-muted" style="font-size: 0.78rem; white-space: nowrap;">{{ formatDateTime(item.createdAt) }}</td>
                     <td class="text-end">
-                      <button *ngIf="item.errorDetails && item.errorDetails.length > 0"
-                              type="button" class="jb-btn jb-btn-danger-soft jb-btn-sm"
-                              (click)="toggleErrorExpand(item.jobCode)">
-                        <i class="fas" [ngClass]="expandedJobCode() === item.jobCode ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
-                        <span>{{ item.errorDetails.length }} dòng lỗi</span>
-                      </button>
-                      <span *ngIf="!item.errorDetails || item.errorDetails.length === 0" class="jb-muted">—</span>
+                      <div class="d-inline-flex align-items-center gap-1">
+                        <button *ngIf="item.reportPath"
+                                type="button" class="jb-btn jb-btn-ghost jb-btn-sm"
+                                [disabled]="downloadingReportPath() === item.reportPath"
+                                (click)="downloadBatchReport(item.reportPath!)"
+                                [title]="'Tải file report tự động: ' + item.reportPath">
+                          <i class="fas" [ngClass]="downloadingReportPath() === item.reportPath ? 'fa-spinner fa-spin' : 'fa-file-csv'"></i>
+                          <span>Report</span>
+                        </button>
+                        <button *ngIf="item.errorDetails && item.errorDetails.length > 0"
+                                type="button" class="jb-btn jb-btn-danger-soft jb-btn-sm"
+                                (click)="toggleErrorExpand(item.jobCode)">
+                          <i class="fas" [ngClass]="expandedJobCode() === item.jobCode ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                          <span>{{ item.errorDetails.length }} dòng lỗi</span>
+                        </button>
+                        <span *ngIf="!item.reportPath && (!item.errorDetails || item.errorDetails.length === 0)" class="jb-muted">—</span>
+                      </div>
                     </td>
                   </tr>
                   <tr *ngIf="expandedJobCode() === item.jobCode && item.errorDetails?.length">
@@ -1476,10 +1543,18 @@ export type JobSectionKey = 'HUB' | 'FLEET' | 'AUTO_JOBS' | 'ENGINE_SAFEMODE' | 
               <h6 class="jb-panel-title">Nhật ký Audit Thay đổi Tài nguyên ({{ filteredAuditLogs().length }})</h6>
               <div class="jb-panel-sub">Ghi nhận mọi thao tác điều chỉnh RAM, bật/tắt dịch vụ và kích hoạt Safe-Mode.</div>
             </div>
-            <button type="button" class="jb-btn jb-btn-ghost jb-btn-sm" [disabled]="serviceOffline()" (click)="loadAuditLogs()">
-              <i class="fas fa-rotate"></i>
-              <span>Tải lại</span>
-            </button>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <button type="button" class="jb-btn jb-btn-primary jb-btn-sm"
+                      [disabled]="filteredAuditLogs().length === 0"
+                      (click)="exportFilteredResourceAuditReport()">
+                <i class="fas fa-file-export"></i>
+                <span>Xuất Report ({{ filteredAuditLogs().length }})</span>
+              </button>
+              <button type="button" class="jb-btn jb-btn-ghost jb-btn-sm" [disabled]="serviceOffline()" (click)="loadAuditLogs()">
+                <i class="fas fa-rotate"></i>
+                <span>Tải lại</span>
+              </button>
+            </div>
           </div>
 
           <div class="jb-toolbar">
@@ -1488,16 +1563,33 @@ export type JobSectionKey = 'HUB' | 'FLEET' | 'AUTO_JOBS' | 'ENGINE_SAFEMODE' | 
               <input type="text" class="jb-input" [(ngModel)]="auditSearchQuery" (ngModelChange)="auditPageIndex.set(0)"
                      placeholder="Tìm tài khoản, hành động, dịch vụ hoặc nội dung..." />
             </div>
-            <div class="jb-seg-group">
-              <button type="button" class="jb-seg-btn" [class.active]="auditSeverityFilter === 'ALL'"
-                      (click)="auditSeverityFilter = 'ALL'; auditPageIndex.set(0)">Tất cả</button>
-              <button type="button" class="jb-seg-btn" [class.active]="auditSeverityFilter === 'INFO'"
-                      (click)="auditSeverityFilter = 'INFO'; auditPageIndex.set(0)">INFO</button>
-              <button type="button" class="jb-seg-btn" [class.active]="auditSeverityFilter === 'WARNING'"
-                      (click)="auditSeverityFilter = 'WARNING'; auditPageIndex.set(0)">WARNING</button>
-              <button type="button" class="jb-seg-btn" [class.active]="auditSeverityFilter === 'CRITICAL'"
-                      (click)="auditSeverityFilter = 'CRITICAL'; auditPageIndex.set(0)">CRITICAL</button>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <div class="jb-seg-group">
+                <button type="button" class="jb-seg-btn" [class.active]="auditSeverityFilter === 'ALL'"
+                        (click)="auditSeverityFilter = 'ALL'; auditPageIndex.set(0)">Tất cả</button>
+                <button type="button" class="jb-seg-btn" [class.active]="auditSeverityFilter === 'INFO'"
+                        (click)="auditSeverityFilter = 'INFO'; auditPageIndex.set(0)">INFO</button>
+                <button type="button" class="jb-seg-btn" [class.active]="auditSeverityFilter === 'WARNING'"
+                        (click)="auditSeverityFilter = 'WARNING'; auditPageIndex.set(0)">WARNING</button>
+                <button type="button" class="jb-seg-btn" [class.active]="auditSeverityFilter === 'CRITICAL'"
+                        (click)="auditSeverityFilter = 'CRITICAL'; auditPageIndex.set(0)">CRITICAL</button>
+              </div>
+              <button *ngIf="hasActiveAuditFilters()" type="button" class="jb-btn jb-btn-ghost jb-btn-sm"
+                      (click)="resetAuditFilters()">
+                <i class="fas fa-filter-circle-xmark"></i>
+                <span>Xóa lọc</span>
+              </button>
             </div>
+          </div>
+
+          <div class="jb-date-bar">
+            <app-date-range-filter
+              label="Ngày ghi nhận Audit"
+              [value]="auditDateRange()"
+              [resultCount]="filteredAuditLogs().length"
+              countLabel="nhật ký audit"
+              (valueChange)="auditDateRange.set($event); auditPageIndex.set(0)">
+            </app-date-range-filter>
           </div>
 
           <div class="jb-table-wrap">
@@ -1561,6 +1653,7 @@ export class AdminJobServiceComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
   private readonly authService = inject(AuthService);
+  private readonly langService = inject(LanguageService);
 
   @Output() statusChanged = new EventEmitter<JobServiceStatusDTO>();
 
@@ -1580,6 +1673,8 @@ export class AdminJobServiceComponent implements OnInit, OnDestroy {
   fleetServices = signal<ServiceLiveResourceDTO[]>([]);
   metricsHistory = signal<ResourceMetricPointDTO[]>([]);
   jobHistory = signal<JobHistoryItemDTO[]>([]);
+  batchReports = signal<BatchReportFileItem[]>([]);
+  downloadingReportPath = signal<string | null>(null);
   auditLogs = signal<ResourceAuditLogItem[]>([]);
   expandedJobCode = signal<string | null>(null);
 
@@ -1589,11 +1684,15 @@ export class AdminJobServiceComponent implements OnInit, OnDestroy {
   autoJobFilter: 'ALL' | 'ON' | 'OFF' = 'ALL';
 
   historySearchQuery = '';
+  historyJobTypeFilter = 'ALL';
   historyStatusFilter = 'ALL';
+  historyDateRange = signal<DateRangeFilterState>(createEmptyDateRange());
+  knownHistoryJobTypes = signal<string[]>([]);
   historyPageIndex = signal<number>(0);
   historyPageSize = signal<number>(10);
   auditSeverityFilter = 'ALL';
   auditSearchQuery = '';
+  auditDateRange = signal<DateRangeFilterState>(createEmptyDateRange());
   auditPageIndex = signal<number>(0);
   auditPageSize = signal<number>(10);
 
@@ -1666,10 +1765,93 @@ export class AdminJobServiceComponent implements OnInit, OnDestroy {
     return list;
   }
 
+  readonly availableHistoryJobTypes = computed<{ code: string; label: string }[]>(() => {
+    const labelMap = new Map<string, string>();
+    for (const j of this.scheduledJobs()) {
+      if (j.jobType) {
+        labelMap.set(j.jobType, j.displayName ? `${j.displayName} (${j.jobType})` : j.jobType);
+      }
+    }
+    const defaults: Record<string, string> = {
+      ROOM_EXCEL_IMPORT: 'Import Phòng Excel (ROOM_EXCEL_IMPORT)',
+      BOOKING_CHECKOUT_EXPIRED: 'Quét Quá hạn Check-out (BOOKING_CHECKOUT_EXPIRED)',
+      BOOKING_NOSHOW_AUTO_CANCEL: 'Hủy đơn No-Show (BOOKING_NOSHOW_AUTO_CANCEL)',
+      BOOKING_UNPAID_EXPIRE: 'Hủy đơn quá hạn thanh toán (BOOKING_UNPAID_EXPIRE)',
+      OTA_BOOST_SWEEP: 'Quét hết hạn Đẩy Top OTA (OTA_BOOST_SWEEP)',
+      VOUCHER_EXPIRE_SWEEP: 'Quét hết hạn Voucher (VOUCHER_EXPIRE_SWEEP)',
+      HOST_DAILY_CHECKIN_PAYOUT: 'Tự động chi trả tiền phòng Ví Host 18:00 (HOST_DAILY_CHECKIN_PAYOUT)',
+      FINANCE_MONTHLY_DEBT_COLLECTION: 'Thu công nợ phí sàn cuối tháng & Khóa quá hạn (FINANCE_MONTHLY_DEBT_COLLECTION)',
+      FINANCE_DAILY_SETTLEMENT_BATCH: 'Gom phiếu Quyết toán ngày (FINANCE_DAILY_SETTLEMENT_BATCH)',
+      FINANCE_THREE_WAY_RECONCILIATION: 'Đối soát tài chính 3 chiều (FINANCE_THREE_WAY_RECONCILIATION)',
+      FINANCE_SUBSCRIPTION_AUTO_RENEW: 'Gia hạn tự động Gói thuê bao KS (FINANCE_SUBSCRIPTION_AUTO_RENEW)'
+    };
+    for (const code of this.knownHistoryJobTypes()) {
+      if (code && !labelMap.has(code)) {
+        labelMap.set(code, defaults[code] || code);
+      }
+    }
+    for (const item of this.jobHistory()) {
+      if (item.jobType && !labelMap.has(item.jobType)) {
+        labelMap.set(item.jobType, defaults[item.jobType] || item.jobType);
+      }
+    }
+    return Array.from(labelMap.entries())
+      .map(([code, label]) => ({ code, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'vi'));
+  });
+
+  hasActiveHistoryFilters(): boolean {
+    const bounds = resolveDateRangeBounds(this.historyDateRange());
+    return this.historyJobTypeFilter !== 'ALL'
+      || this.historyStatusFilter !== 'ALL'
+      || this.historySearchQuery.trim() !== ''
+      || !!bounds.dateFrom
+      || !!bounds.dateTo;
+  }
+
+  onHistoryJobTypeChange(): void {
+    this.historyPageIndex.set(0);
+    this.loadJobHistory();
+  }
+
+  onHistoryStatusChange(status: string): void {
+    this.historyStatusFilter = status;
+    this.historyPageIndex.set(0);
+    this.loadJobHistory();
+  }
+
+  onHistoryDateRangeChange(next: DateRangeFilterState): void {
+    this.historyDateRange.set(next);
+    this.historyPageIndex.set(0);
+    this.loadJobHistory();
+  }
+
+  resetHistoryFilters(): void {
+    this.historySearchQuery = '';
+    this.historyJobTypeFilter = 'ALL';
+    this.historyStatusFilter = 'ALL';
+    this.historyDateRange.set(createEmptyDateRange());
+    this.historyPageIndex.set(0);
+    this.loadJobHistory();
+  }
+
   filteredJobHistory(): JobHistoryItemDTO[] {
     let list = this.jobHistory();
+    if (this.historyJobTypeFilter !== 'ALL') {
+      list = list.filter(i => (i.jobType || '').toUpperCase() === this.historyJobTypeFilter.toUpperCase());
+    }
     if (this.historyStatusFilter !== 'ALL') {
       list = list.filter(i => i.status === this.historyStatusFilter);
+    }
+    const bounds = resolveDateRangeBounds(this.historyDateRange());
+    if (bounds.dateFrom || bounds.dateTo) {
+      const fromMs = bounds.dateFrom ? new Date(`${bounds.dateFrom}T00:00:00`).getTime() : -Infinity;
+      const toMs = bounds.dateTo ? new Date(`${bounds.dateTo}T23:59:59.999`).getTime() : Infinity;
+      list = list.filter(i => {
+        if (!i.createdAt) return false;
+        const ts = new Date(i.createdAt).getTime();
+        return !isNaN(ts) && ts >= fromMs && ts <= toMs;
+      });
     }
     const kw = this.historySearchQuery.trim().toLowerCase();
     if (kw) {
@@ -1689,10 +1871,309 @@ export class AdminJobServiceComponent implements OnInit, OnDestroy {
     return slicePage(this.filteredJobHistory(), this.historyPageIndex(), this.historyPageSize());
   }
 
+  filteredBatchReports(): BatchReportFileItem[] {
+    let list = this.batchReports();
+    if (this.historyJobTypeFilter && this.historyJobTypeFilter !== 'ALL') {
+      list = list.filter(r => (r.jobType || '').toUpperCase() === this.historyJobTypeFilter.toUpperCase());
+    }
+    const bounds = resolveDateRangeBounds(this.historyDateRange());
+    if (bounds.dateFrom || bounds.dateTo) {
+      list = list.filter(r => {
+        const ymd = r.year && r.month && r.day ? `${r.year}-${r.month}-${r.day}` : '';
+        if (!ymd) return true;
+        if (bounds.dateFrom && ymd < bounds.dateFrom) return false;
+        if (bounds.dateTo && ymd > bounds.dateTo) return false;
+        return true;
+      });
+    }
+    const kw = this.historySearchQuery.trim().toLowerCase();
+    if (kw) {
+      list = list.filter(r =>
+        `${r.fileName || ''} ${r.folderPath || ''} ${r.jobType || ''}`.toLowerCase().includes(kw)
+      );
+    }
+    return list;
+  }
+
+  private resolveReportLang(): SupportedLanguage {
+    const lang = this.langService.currentLang();
+    return lang === 'en' || lang === 'ja' ? lang : 'vi';
+  }
+
+  private getJobHistoryReportSchema(jobType: string, lang: SupportedLanguage): {
+    prefix: string;
+    title: string;
+    headers: string[];
+    mapRow: (item: JobHistoryItemDTO, idx: number) => unknown[];
+  } {
+    const jt = (jobType || '').toUpperCase();
+    const isEn = lang === 'en';
+    const isJa = lang === 'ja';
+
+    if (jt === 'HOST_DAILY_CHECKIN_PAYOUT') {
+      return {
+        prefix: 'payout_history',
+        title: isEn
+          ? 'HOST DAILY WALLET PAYOUT EXECUTION REPORT'
+          : isJa
+            ? 'ホスト日次ウォレット支払ジョブ実行レポート'
+            : 'BÁO CÁO LỊCH SỬ JOB CHI TRẢ TIỀN PHÒNG VÍ HOST',
+        headers: isEn
+          ? ['No.', 'Job Code', 'Executed At', 'Triggered By', 'Status', 'Scanned Bookings', 'Paid Bookings', 'Duration (ms)', 'Payout Summary', 'Detail Report Path']
+          : isJa
+            ? ['No.', 'ジョブコード', '実行日時', '実行者', 'ステータス', '対象予約数', '支払完了数', '処理時間 (ms)', '支払結果サマリー', '詳細レポートパス']
+            : ['STT', 'Mã Job', 'Thời Điểm Chạy', 'Người Kích Hoạt', 'Trạng Thái', 'Đơn Quét', 'Đơn Chi Trả', 'Thời Lượng (ms)', 'Tóm Tắt Chi Trả', 'File Report Chi Tiết'],
+        mapRow: (item, idx) => [
+          idx + 1, item.jobCode || '', this.formatDateTime(item.createdAt), item.agentUsername || '',
+          item.status || '', item.totalRecords ?? 0, item.successCount ?? 0, item.executionTimeMs ?? 0,
+          item.fileName || item.errorSummary || '', item.reportPath ? `finder/${item.reportPath}` : ''
+        ]
+      };
+    }
+
+    if (jt === 'FINANCE_MONTHLY_DEBT_COLLECTION') {
+      return {
+        prefix: 'debt_collection_history',
+        title: isEn
+          ? 'MONTHLY PLATFORM DEBT COLLECTION JOB REPORT'
+          : isJa
+            ? '月次プラットフォーム未収金回収ジョブレポート'
+            : 'BÁO CÁO LỊCH SỬ JOB THU CÔNG NỢ PHÍ SÀN CUỐI THÁNG',
+        headers: isEn
+          ? ['No.', 'Job Code', 'Executed At', 'Triggered By', 'Status', 'Scanned Hosts', 'Processed Hosts', 'Duration (ms)', 'Collection Result', 'Detail Report Path']
+          : isJa
+            ? ['No.', 'ジョブコード', '実行日時', '実行者', 'ステータス', '対象ホスト数', '処理ホスト数', '処理時間 (ms)', '未収金回収結果', '詳細レポートパス']
+            : ['STT', 'Mã Job', 'Thời Điểm Chạy', 'Người Kích Hoạt', 'Trạng Thái', 'Host Quét', 'Host Xử Lý', 'Thời Lượng (ms)', 'Kết Quả Thu Công Nợ', 'File Report Chi Tiết'],
+        mapRow: (item, idx) => [
+          idx + 1, item.jobCode || '', this.formatDateTime(item.createdAt), item.agentUsername || '',
+          item.status || '', item.totalRecords ?? 0, item.successCount ?? 0, item.executionTimeMs ?? 0,
+          item.fileName || item.errorSummary || '', item.reportPath ? `finder/${item.reportPath}` : ''
+        ]
+      };
+    }
+
+    if (jt === 'ROOM_EXCEL_IMPORT') {
+      return {
+        prefix: 'room_import',
+        title: isEn
+          ? 'ROOM EXCEL IMPORT BATCH REPORT'
+          : isJa
+            ? '客室Excel一括取込レポート'
+            : 'BÁO CÁO BATCH IMPORT PHÒNG EXCEL',
+        headers: isEn
+          ? ['No.', 'Job Code', 'Imported At', 'Uploaded By', 'Property ID', 'Excel File', 'Status', 'Total Rows', 'Success Rows', 'Failed Rows', 'Duration (ms)', 'Error Summary']
+          : isJa
+            ? ['No.', 'ジョブコード', '取込日時', '実行者', '施設ID', 'Excelファイル名', 'ステータス', '総行数', '成功行数', 'エラー行数', '処理時間 (ms)', 'エラー概要']
+            : ['STT', 'Mã Job', 'Thời Điểm Import', 'Tài Khoản', 'Cơ Sở (Property ID)', 'Tên File Excel', 'Trạng Thái', 'Tổng Dòng', 'Thành Công', 'Dòng Lỗi', 'Thời Lượng (ms)', 'Tóm Tắt Lỗi'],
+        mapRow: (item, idx) => [
+          idx + 1, item.jobCode || '', this.formatDateTime(item.createdAt), item.agentUsername || '',
+          item.propertyId ?? 0, item.fileName || '', item.status || '', item.totalRecords ?? 0,
+          item.successCount ?? 0, item.failedCount ?? 0, item.executionTimeMs ?? 0, item.errorSummary || ''
+        ]
+      };
+    }
+
+    if (jt.startsWith('BOOKING_')) {
+      return {
+        prefix: jt.toLowerCase(),
+        title: isEn
+          ? `BOOKING AUTOMATION JOB REPORT (${jt})`
+          : isJa
+            ? `予約自動化ジョブレポート (${jt})`
+            : `BÁO CÁO JOB XỬ LÝ ĐƠN ĐẶT PHÒNG (${jt})`,
+        headers: isEn
+          ? ['No.', 'Job Code', 'Executed At', 'Triggered By', 'Property ID', 'Status', 'Scanned Bookings', 'Processed Bookings', 'Failed', 'Duration (ms)', 'Result']
+          : isJa
+            ? ['No.', 'ジョブコード', '実行日時', '実行者', '施設ID', 'ステータス', '対象予約数', '処理予約数', 'エラー数', '処理時間 (ms)', '処理結果']
+            : ['STT', 'Mã Job', 'Thời Điểm Quét', 'Người Kích Hoạt', 'Cơ Sở (Property ID)', 'Trạng Thái', 'Đơn Quét', 'Đơn Xử Lý', 'Lỗi', 'Thời Lượng (ms)', 'Kết Quả Xử Lý Đơn'],
+        mapRow: (item, idx) => [
+          idx + 1, item.jobCode || '', this.formatDateTime(item.createdAt), item.agentUsername || '',
+          item.propertyId ?? 0, item.status || '', item.totalRecords ?? 0, item.successCount ?? 0,
+          item.failedCount ?? 0, item.executionTimeMs ?? 0, item.fileName || item.errorSummary || ''
+        ]
+      };
+    }
+
+    if (jt === 'OTA_BOOST_SWEEP' || jt === 'VOUCHER_EXPIRE_SWEEP') {
+      return {
+        prefix: jt.toLowerCase(),
+        title: isEn
+          ? `PROMOTION & BOOST SWEEP REPORT (${jt})`
+          : isJa
+            ? `プロモーション・ブースト定期処理レポート (${jt})`
+            : `BÁO CÁO JOB QUÉT HẾT HẠN (${jt})`,
+        headers: isEn
+          ? ['No.', 'Job Code', 'Executed At', 'Triggered By', 'Status', 'Scanned Items', 'Updated Items', 'Failed', 'Duration (ms)', 'Sweep Result']
+          : isJa
+            ? ['No.', 'ジョブコード', '実行日時', '実行者', 'ステータス', '対象件数', '更新件数', 'エラー数', '処理時間 (ms)', '実行結果']
+            : ['STT', 'Mã Job', 'Thời Điểm Quét', 'Người Kích Hoạt', 'Trạng Thái', 'Mục Quét', 'Mục Cập Nhật', 'Lỗi', 'Thời Lượng (ms)', 'Kết Quả Quét'],
+        mapRow: (item, idx) => [
+          idx + 1, item.jobCode || '', this.formatDateTime(item.createdAt), item.agentUsername || '',
+          item.status || '', item.totalRecords ?? 0, item.successCount ?? 0, item.failedCount ?? 0,
+          item.executionTimeMs ?? 0, item.fileName || item.errorSummary || ''
+        ]
+      };
+    }
+
+    return {
+      prefix: jt.toLowerCase() || 'job_report',
+      title: isEn
+        ? `BATCH JOB EXECUTION REPORT (${jt})`
+        : isJa
+          ? `バッチジョブ実行レポート (${jt})`
+          : `BÁO CÁO THỰC THI JOB (${jt})`,
+      headers: isEn
+        ? ['No.', 'Job Code', 'Executed At', 'Triggered By', 'Status', 'Scanned', 'Success', 'Failed', 'Duration (ms)', 'Result']
+        : isJa
+          ? ['No.', 'ジョブコード', '実行日時', '実行者', 'ステータス', '対象数', '成功数', 'エラー数', '処理時間 (ms)', '実行結果']
+          : ['STT', 'Mã Job', 'Thời Điểm Chạy', 'Người Kích Hoạt', 'Trạng Thái', 'Quét', 'Thành Công', 'Lỗi', 'Thời Lượng (ms)', 'Kết Quả'],
+      mapRow: (item, idx) => [
+        idx + 1, item.jobCode || '', this.formatDateTime(item.createdAt), item.agentUsername || '',
+        item.status || '', item.totalRecords ?? 0, item.successCount ?? 0, item.failedCount ?? 0,
+        item.executionTimeMs ?? 0, item.fileName || item.errorSummary || ''
+      ]
+    };
+  }
+
+  exportFilteredJobHistoryReport(): void {
+    if (!this.historyJobTypeFilter || this.historyJobTypeFilter === 'ALL') {
+      this.toast.warning('Vui lòng chọn 1 loại Job cụ thể trước khi xuất CSV (không xuất chung Tất cả).');
+      return;
+    }
+    const rows = this.filteredJobHistory();
+    if (rows.length === 0) {
+      this.toast.warning('Không có bản ghi lịch sử job nào khớp bộ lọc để xuất report.');
+      return;
+    }
+
+    const lang = this.resolveReportLang();
+    const isEn = lang === 'en';
+    const isJa = lang === 'ja';
+    const schema = this.getJobHistoryReportSchema(this.historyJobTypeFilter, lang);
+    const bounds = resolveDateRangeBounds(this.historyDateRange());
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const datePart = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const timePart = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const fileName = `${schema.prefix}_${datePart}_${timePart}.csv`;
+
+    const esc = (v: unknown): string => {
+      const s = v === null || v === undefined ? '' : String(v);
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const rowLine = (cols: unknown[]) => cols.map(esc).join(',');
+
+    const okCount = rows.filter(r => r.status === 'COMPLETED').length;
+    const failCount = rows.filter(r => r.status === 'FAILED').length;
+    const allTimeText = isEn ? 'All time' : isJa ? '全期間' : 'Toàn thời gian';
+    const rangeText = (bounds.dateFrom || bounds.dateTo) ? `${bounds.dateFrom || '...'} -> ${bounds.dateTo || '...'}` : allTimeText;
+
+    const metaRow1 = isEn
+      ? ['Exported At', now.toLocaleString('en-US'), 'Job Type', this.historyJobTypeFilter, 'Date Range', rangeText]
+      : isJa
+        ? ['出力日時', now.toLocaleString('ja-JP'), 'ジョブ種別', this.historyJobTypeFilter, '対象期間', rangeText]
+        : ['Thời điểm xuất', now.toLocaleString('vi-VN'), 'Loại Job', this.historyJobTypeFilter, 'Ngày', rangeText];
+
+    const metaRow2 = isEn
+      ? ['Total Runs', rows.length, 'Completed / Failed', `${okCount} / ${failCount}`]
+      : isJa
+        ? ['総実行回数', rows.length, '成功 / 失敗', `${okCount} / ${failCount}`]
+        : ['Tổng lượt chạy', rows.length, 'Thành công / Lỗi', `${okCount} / ${failCount}`];
+
+    const lines: string[] = [
+      rowLine([schema.title]),
+      rowLine(metaRow1),
+      rowLine(metaRow2),
+      '',
+      rowLine(schema.headers),
+      ...rows.map((item, idx) => rowLine(schema.mapRow(item, idx)))
+    ];
+
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    this.toast.success(`Đã xuất báo cáo ${rows.length} bản ghi (${fileName}).`);
+  }
+
+  loadBatchReports(): void {
+    if (this.serviceOffline()) return;
+    this.http.get<BatchReportFileItem[]>(`${environment.apiUrl}/jobs/system/reports`).pipe(
+      timeout(this.REQUEST_TIMEOUT_MS)
+    ).subscribe({
+      next: list => this.batchReports.set(list || []),
+      error: () => {}
+    });
+  }
+
+  downloadBatchReport(reportPath: string): void {
+    if (!reportPath) return;
+    this.downloadingReportPath.set(reportPath);
+    this.http.get(`${environment.apiUrl}/jobs/system/reports/download?path=${encodeURIComponent(reportPath)}`, {
+      responseType: 'blob'
+    }).pipe(timeout(15000)).subscribe({
+      next: blob => {
+        this.downloadingReportPath.set(null);
+        const fileName = reportPath.split('/').pop() || 'batch-report.csv';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.toast.success(`Đã tải file report: ${fileName}`);
+      },
+      error: err => {
+        this.downloadingReportPath.set(null);
+        this.toast.error(err?.error?.message || 'Không thể tải file report tự động này.');
+      }
+    });
+  }
+
+  formatFileSize(bytes?: number): string {
+    const b = Number(bytes) || 0;
+    if (b < 1024) return `${b} B`;
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+    return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  hasActiveAuditFilters(): boolean {
+    const bounds = resolveDateRangeBounds(this.auditDateRange());
+    return this.auditSeverityFilter !== 'ALL'
+      || this.auditSearchQuery.trim() !== ''
+      || !!bounds.dateFrom
+      || !!bounds.dateTo;
+  }
+
+  resetAuditFilters(): void {
+    this.auditSeverityFilter = 'ALL';
+    this.auditSearchQuery = '';
+    this.auditDateRange.set(createEmptyDateRange());
+    this.auditPageIndex.set(0);
+  }
+
   filteredAuditLogs(): ResourceAuditLogItem[] {
     let list = this.auditLogs();
     if (this.auditSeverityFilter !== 'ALL') {
       list = list.filter(l => (l.severity || '').toUpperCase() === this.auditSeverityFilter);
+    }
+    const bounds = resolveDateRangeBounds(this.auditDateRange());
+    if (bounds.dateFrom || bounds.dateTo) {
+      const fromMs = bounds.dateFrom ? new Date(`${bounds.dateFrom}T00:00:00`).getTime() : -Infinity;
+      const toMs = bounds.dateTo ? new Date(`${bounds.dateTo}T23:59:59.999`).getTime() : Infinity;
+      list = list.filter(l => {
+        if (!l.createdAt) return false;
+        const ts = new Date(l.createdAt).getTime();
+        return !isNaN(ts) && ts >= fromMs && ts <= toMs;
+      });
     }
     const kw = this.auditSearchQuery.trim().toLowerCase();
     if (kw) {
@@ -1706,6 +2187,59 @@ export class AdminJobServiceComponent implements OnInit, OnDestroy {
       if (!isNaN(tb) && !isNaN(ta) && tb !== ta) return tb - ta;
       return (Number(b.id) || 0) - (Number(a.id) || 0);
     });
+  }
+
+  exportFilteredResourceAuditReport(): void {
+    const rows = this.filteredAuditLogs();
+    if (rows.length === 0) {
+      this.toast.warning('Không có nhật ký Audit tài nguyên nào khớp bộ lọc để xuất report.');
+      return;
+    }
+    const lang = this.resolveReportLang();
+    const isEn = lang === 'en';
+    const isJa = lang === 'ja';
+    const bounds = resolveDateRangeBounds(this.auditDateRange());
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const datePart = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const timePart = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const fileName = `resource_audit_${datePart}_${timePart}.csv`;
+
+    const esc = (v: unknown): string => {
+      const s = v === null || v === undefined ? '' : String(v);
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const rowLine = (cols: unknown[]) => cols.map(esc).join(',');
+    const allTimeText = isEn ? 'All time' : isJa ? '全期間' : 'Toàn thời gian';
+    const rangeText = (bounds.dateFrom || bounds.dateTo) ? `${bounds.dateFrom || '...'} -> ${bounds.dateTo || '...'}` : allTimeText;
+
+    const lines: string[] = [
+      rowLine([isEn ? 'RESOURCE AUDIT LOG REPORT' : isJa ? 'リソース監査ログレポート' : 'BÁO CÁO NHẬT KÝ AUDIT TÀI NGUYÊN']),
+      rowLine(isEn
+        ? ['Exported At', now.toLocaleString('en-US'), 'Severity', this.auditSeverityFilter, 'Date Range', rangeText, 'Total', rows.length]
+        : isJa
+          ? ['出力日時', now.toLocaleString('ja-JP'), '重要度', this.auditSeverityFilter, '対象期間', rangeText, '総件数', rows.length]
+          : ['Thời điểm xuất', now.toLocaleString('vi-VN'), 'Mức độ', this.auditSeverityFilter, 'Khoảng ngày', rangeText, 'Tổng bản ghi', rows.length]),
+      '',
+      rowLine(isEn
+        ? ['No.', 'Timestamp', 'Actor', 'Action', 'Target Service', 'Severity', 'Summary']
+        : isJa
+          ? ['No.', '日時', '実行者', '操作', '対象サービス', '重要度', '変更内容']
+          : ['STT', 'Thời Gian', 'Tài Khoản', 'Hành Động', 'Dịch Vụ', 'Mức Độ', 'Chi Tiết Thay Đổi'])
+    ];
+    rows.forEach((l, idx) => {
+      lines.push(rowLine([idx + 1, this.formatDateTime(l.createdAt), l.actor || '', l.action || '', l.targetService || '', l.severity || '', l.summary || '']));
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    this.toast.success(`Đã xuất báo cáo ${rows.length} nhật ký Audit tài nguyên (${fileName}).`);
   }
 
   paginatedAuditLogs(): ResourceAuditLogItem[] {
@@ -1820,6 +2354,7 @@ export class AdminJobServiceComponent implements OnInit, OnDestroy {
     if (section === 'HISTORY') {
       if (force || !this.loadedSections.has('HISTORY')) {
         this.loadJobHistory();
+        this.loadBatchReports();
         this.loadedSections.add('HISTORY');
       }
       return;
@@ -1904,10 +2439,36 @@ export class AdminJobServiceComponent implements OnInit, OnDestroy {
 
   loadJobHistory(): void {
     if (this.serviceOffline()) return;
-    this.http.get<JobHistoryItemDTO[]>(`${environment.apiUrl}/jobs/system/history`).pipe(
+    const params: string[] = [];
+    if (this.historyJobTypeFilter && this.historyJobTypeFilter !== 'ALL') {
+      params.push(`jobType=${encodeURIComponent(this.historyJobTypeFilter)}`);
+    }
+    if (this.historyStatusFilter && this.historyStatusFilter !== 'ALL') {
+      params.push(`status=${encodeURIComponent(this.historyStatusFilter)}`);
+    }
+    const bounds = resolveDateRangeBounds(this.historyDateRange());
+    if (bounds.dateFrom) params.push(`dateFrom=${encodeURIComponent(bounds.dateFrom)}`);
+    if (bounds.dateTo) params.push(`dateTo=${encodeURIComponent(bounds.dateTo)}`);
+    const qs = params.length > 0 ? `?${params.join('&')}` : '';
+
+    this.http.get<JobHistoryItemDTO[]>(`${environment.apiUrl}/jobs/system/history${qs}`).pipe(
       timeout(this.REQUEST_TIMEOUT_MS)
     ).subscribe({
-      next: list => this.jobHistory.set(list || []),
+      next: list => {
+        const rows = list || [];
+        this.jobHistory.set(rows);
+        const existing = new Set(this.knownHistoryJobTypes());
+        let changed = false;
+        for (const r of rows) {
+          if (r.jobType && !existing.has(r.jobType)) {
+            existing.add(r.jobType);
+            changed = true;
+          }
+        }
+        if (changed) {
+          this.knownHistoryJobTypes.set(Array.from(existing));
+        }
+      },
       error: () => {}
     });
   }
@@ -2165,11 +2726,14 @@ export class AdminJobServiceComponent implements OnInit, OnDestroy {
 
   runJobNow(job: ScheduledJobConfigItem): void {
     this.runningJobType.set(job.jobType);
-    this.http.post<any>(`${environment.apiUrl}/jobs/scheduled/${job.jobType}/run-now`, {}).subscribe({
+    const lang = this.resolveReportLang();
+    this.http.post<any>(`${environment.apiUrl}/jobs/scheduled/${job.jobType}/run-now?lang=${encodeURIComponent(lang)}`, {}).subscribe({
       next: res => {
         this.runningJobType.set(null);
         this.toast.success(res?.message || `Đã chạy ${job.displayName} thành công!`);
         this.loadScheduledJobs();
+        this.loadJobHistory();
+        this.loadBatchReports();
         this.loadStatus(false);
       },
       error: err => {

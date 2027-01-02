@@ -225,6 +225,8 @@ export class AgentOperationsService {
       agentId: mainAgentId,
       roomId: r.id,
       roomNumber: r.roomNumber,
+      bookingType: form.bookingType || 'DAILY',
+      bookingSource: 'DIRECT_FRONT_DESK',
       customerName: form.fullName,
       customerPhone: form.phone,
       customerEmail: form.email || null,

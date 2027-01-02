@@ -120,8 +120,7 @@ export class AgentRbacService {
       { code: 'REVIEW_REPLY', name: 'Nút: Phản Hồi Đánh Giá Khách Hàng', httpMethod: 'PUT', endpoint: '/api/v1/stay-manager/reviews/{id}/reply', description: 'Trả lời công khai các bình luận đánh giá trên trang sàn', icon: 'fa-reply' }
     ],
     'HOST_AUTOMATION': [
-      { code: 'AUTO_JOB_VIEW', name: 'Xem Luồng Auto-Job & Lịch Sử Chạy Ngầm', httpMethod: 'GET', endpoint: '/api/v1/jobs/scheduled', description: 'Xem lịch quét tự động check-out quá giờ và trạng thái phòng', icon: 'fa-robot' },
-      { code: 'AUTO_JOB_RUN', name: 'Nút: Kích Hoạt Quét Ngay Auto-Job', httpMethod: 'POST', endpoint: '/api/v1/jobs/scheduled/{id}/run-now', description: 'Chạy quét đồng bộ ngay lập tức cho cơ sở hiện tại', icon: 'fa-play' }
+      { code: 'AUTO_JOB_VIEW', name: 'Xem Luồng Auto-Job & Lịch Sử Chạy Ngầm', httpMethod: 'GET', endpoint: '/api/v1/jobs/scheduled', description: 'Xem lịch quét tự động check-out quá giờ và trạng thái phòng (hệ thống tự chạy)', icon: 'fa-robot' }
     ],
     'HOST_BLOG': [
       { code: 'HOST_BLOG_VIEW', name: 'Xem danh sách bài báo PR của cơ sở', httpMethod: 'GET', endpoint: '/api/v1/blog/agent/posts/my', description: 'Xem trạng thái kiểm duyệt & lượt đọc bài báo của cơ sở', icon: 'fa-newspaper' },
@@ -290,7 +289,7 @@ export class AgentRbacService {
           'CUSTOMER_VIEW', 'CUSTOMER_CREATE', 'CUSTOMER_EDIT', 'CUSTOMER_POLICE',
           'PRICING_VIEW', 'PRICING_RULE_UPDATE', 'BOOKING_VIEW', 'BOOKING_CREATE', 'BOOKING_EDIT', 'BOOKING_CHECKIN', 'BOOKING_CHECKOUT',
           'FINANCE_VIEW', 'FINANCE_RECEIPT_CREATE', 'FINANCE_PAYOUT_REQUEST',
-          'REVIEW_VIEW', 'REVIEW_REPLY', 'AUTO_JOB_VIEW', 'AUTO_JOB_RUN', 'HOST_BLOG_VIEW', 'HOST_BLOG_CREATE', 'HOST_BLOG_PAY', 'HOST_BLOG_DELETE'
+          'REVIEW_VIEW', 'REVIEW_REPLY', 'AUTO_JOB_VIEW', 'HOST_BLOG_VIEW', 'HOST_BLOG_CREATE', 'HOST_BLOG_PAY', 'HOST_BLOG_DELETE'
         ]
       },
       {

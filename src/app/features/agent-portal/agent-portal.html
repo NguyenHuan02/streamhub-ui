@@ -102,6 +102,7 @@
       >
         <span class="agent-nav-icon"><i class="fas fa-newspaper"></i></span>
         <span class="nav-label-text">Bài Báo &amp; Tin Tức PR</span>
+        <span *ngIf="rejectedHostBlogsCount() > 0" class="nav-alert-badge ms-auto">{{ rejectedHostBlogsCount() > 99 ? '99+' : rejectedHostBlogsCount() }}</span>
       </button>
 
       <!-- NHÓM 3: LỄ TÂN & VẬN HÀNH -->
@@ -120,6 +121,7 @@
       >
         <span class="agent-nav-icon"><i class="fas fa-receipt"></i></span>
         <span class="nav-label-text">Đơn Đặt Phòng &amp; Hóa Đơn</span>
+        <span *ngIf="pendingHostBookingsCount() > 0" class="nav-alert-badge ms-auto">{{ pendingHostBookingsCount() > 99 ? '99+' : pendingHostBookingsCount() }}</span>
       </button>
 
       <button 
@@ -131,6 +133,7 @@
       >
         <span class="agent-nav-icon"><i class="fas fa-concierge-bell"></i></span>
         <span class="nav-label-text">{{ 'nav.agent_services' | translate }}</span>
+        <span *ngIf="pendingServiceOrdersCount() > 0" class="nav-alert-badge ms-auto">{{ pendingServiceOrdersCount() > 99 ? '99+' : pendingServiceOrdersCount() }}</span>
       </button>
 
       <button 
@@ -142,7 +145,7 @@
       >
         <span class="agent-nav-icon"><i class="fas fa-broom"></i></span>
         <span class="nav-label-text">{{ 'nav.agent_housekeeping' | translate }}</span>
-        <span *ngIf="pendingHousekeepingCount() > 0" class="badge rounded-pill ms-auto micro-text nav-badge-pill agent-nav-badge-alert">{{ pendingHousekeepingCount() }}</span>
+        <span *ngIf="pendingHousekeepingCount() > 0" class="nav-alert-badge ms-auto">{{ pendingHousekeepingCount() > 99 ? '99+' : pendingHousekeepingCount() }}</span>
       </button>
 
       <button 
@@ -154,7 +157,7 @@
       >
         <span class="agent-nav-icon"><i class="fas fa-file-contract"></i></span>
         <span class="nav-label-text">{{ 'nav.agent_leases' | translate }}</span>
-        <span *ngIf="expiringLeasesCount() > 0" class="badge rounded-pill ms-auto micro-text nav-badge-pill agent-nav-badge-alert">{{ expiringLeasesCount() }}</span>
+        <span *ngIf="expiringLeasesCount() > 0" class="nav-alert-badge ms-auto">{{ expiringLeasesCount() > 99 ? '99+' : expiringLeasesCount() }}</span>
       </button>
 
       <button 
@@ -184,6 +187,7 @@
       >
         <span class="agent-nav-icon"><i class="fas fa-wallet"></i></span>
         <span class="nav-label-text">Sổ Quỹ &amp; Công Nợ Sàn</span>
+        <span *ngIf="pendingHostFinanceAlertsCount() > 0" class="nav-alert-badge ms-auto">{{ pendingHostFinanceAlertsCount() > 99 ? '99+' : pendingHostFinanceAlertsCount() }}</span>
       </button>
 
       <button 
@@ -195,6 +199,7 @@
       >
         <span class="agent-nav-icon"><i class="fas fa-star-half-stroke"></i></span>
         <span class="nav-label-text">Đánh Giá Khách Hàng</span>
+        <span *ngIf="unrepliedHostReviewsCount() > 0" class="nav-alert-badge ms-auto">{{ unrepliedHostReviewsCount() > 99 ? '99+' : unrepliedHostReviewsCount() }}</span>
       </button>
 
       <!-- NHÓM 5: NHÂN SỰ & TỰ ĐỘNG HÓA -->
@@ -626,7 +631,8 @@
     <ng-container *ngIf="activeNavTab() === 'HOST_REVIEWS'">
       <app-host-reviews
         [propertyId]="activeAutomationPropertyId()"
-        [propertyName]="getCurrentAgentPropertyName()">
+        [propertyName]="getCurrentAgentPropertyName()"
+        (unrepliedCountChange)="unrepliedHostReviewsCount.set($event)">
       </app-host-reviews>
     </ng-container>
 

@@ -1,13 +1,45 @@
-import { Component, Input, Output, EventEmitter, signal, computed } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../../environments/environment';
+import { ToastService } from '../../../core/services/toast.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 import { AuditLogRecord } from '../../../shared/models/dashboard.models';
 import { TablePaginationComponent } from '../../../shared/components/table-pagination.component';
+import {
+  DateRangeFilterComponent,
+  DateRangeFilterState,
+  createEmptyDateRange,
+  resolveDateRangeBounds
+} from '../../../shared/components/date-range-filter.component';
+
+export interface AuditLogFilterParams {
+  actionType?: string;
+  targetResource?: string;
+  status?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  keyword?: string;
+}
+
+export interface AuditArchivedReportItem {
+  relativePath: string;
+  finderPath: string;
+  jobType: string;
+  year: string;
+  month: string;
+  day: string;
+  folderPath: string;
+  fileName: string;
+  sizeBytes: number;
+  modifiedAt: string;
+}
 
 @Component({
   selector: 'app-admin-audit-log',
   standalone: true,
-  imports: [CommonModule, FormsModule, TablePaginationComponent],
+  imports: [CommonModule, FormsModule, TablePaginationComponent, DateRangeFilterComponent],
   styleUrl: '../admin-portal.css',
   template: `
     <!-- Top Security & Audit Metric Cards (Minimalist Slate / Indigo Theme) -->
@@ -104,6 +136,17 @@ import { TablePaginationComponent } from '../../../shared/components/table-pagin
           <button 
             type="button"
             class="seg-pill-btn" 
+            [class.active]="statusFilter() === 'WARNING'"
+            (click)="setStatusFilter('WARNING')"
+          >
+            <i class="fas fa-triangle-exclamation"></i>
+            <span>Cảnh báo (WARNING)</span>
+            <span class="seg-count-badge">{{ warningCount() }}</span>
+          </button>
+
+          <button 
+            type="button"
+            class="seg-pill-btn" 
             [class.active]="statusFilter() === 'BLOCKED'"
             (click)="setStatusFilter('BLOCKED')"
           >
@@ -114,9 +157,25 @@ import { TablePaginationComponent } from '../../../shared/components/table-pagin
         </div>
 
         <!-- Global Action Buttons -->
-        <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-outline-secondary btn-sm rounded-pill px-3 micro-text fw-semibold btn-export" (click)="onExportCsv.emit()">
-            <i class="fas fa-file-excel me-1"></i> Xuất File Audit Log (CSV)
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-primary btn-sm rounded-pill px-3 micro-text fw-semibold"
+            [disabled]="filteredLogs().length === 0"
+            (click)="exportFilteredReportCsv()"
+            title="Xuất đúng danh sách Audit Log đang khớp bộ lọc hiện tại ra file CSV/Excel (UTF-8)"
+          >
+            <i class="fas fa-file-export me-1"></i> Xuất Report ({{ filteredLogs().length }})
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm rounded-pill px-3 micro-text fw-semibold btn-export"
+            [disabled]="isArchivingReport()"
+            (click)="archiveFilteredReport()"
+            title="Lưu báo cáo Audit Log đang lọc vào thư mục hệ thống finder/reports/SYSTEM_AUDIT_LOG/<YYYY>/<MM>/<DD>/"
+          >
+            <i class="fas me-1" [ngClass]="isArchivingReport() ? 'fa-spinner fa-spin' : 'fa-folder-plus'"></i>
+            Lưu Kho Report
           </button>
         </div>
       </div>
@@ -146,41 +205,64 @@ import { TablePaginationComponent } from '../../../shared/components/table-pagin
           </div>
         </div>
 
-        <div class="col-12 col-md-7 col-lg-6 d-flex flex-wrap align-items-center justify-content-md-end gap-2">
+        <div class="col-12 col-md-7 col-lg-8 d-flex flex-wrap align-items-center justify-content-md-end gap-2">
+          <!-- Action Type Filter -->
+          <select 
+            class="form-select form-select-sm audit-filter-select micro-text" 
+            style="width: auto; min-width: 170px;" 
+            [ngModel]="actionFilter()" 
+            (ngModelChange)="onActionFilterChange($event)"
+          >
+            <option value="ALL">Tất cả hành động ({{ availableActions().length }})</option>
+            <option *ngFor="let a of availableActions()" [value]="a">{{ a }}</option>
+          </select>
+
           <!-- Resource Filter -->
           <select 
             class="form-select form-select-sm audit-filter-select micro-text" 
-            style="width: auto; min-width: 160px;" 
+            style="width: auto; min-width: 165px;" 
             [ngModel]="resourceFilter()" 
             (ngModelChange)="onResourceFilterChange($event)"
           >
-            <option value="ALL">Tất cả tài nguyên</option>
+            <option value="ALL">Tất cả tài nguyên ({{ availableResources().length }})</option>
             <option *ngFor="let r of availableResources()" [value]="r">{{ r }}</option>
           </select>
 
           <!-- Status Filter -->
           <select 
             class="form-select form-select-sm audit-filter-select micro-text" 
-            style="width: auto; min-width: 170px;" 
+            style="width: auto; min-width: 165px;" 
             [ngModel]="statusFilter()" 
             (ngModelChange)="onStatusFilterChange($event)"
           >
             <option value="ALL">Tất cả trạng thái</option>
             <option value="SUCCESS">Thành công (SUCCESS)</option>
+            <option value="WARNING">Cảnh báo (WARNING)</option>
             <option value="BLOCKED">Bị chặn / Vi phạm (BLOCKED)</option>
           </select>
 
           <!-- Reset Filter Button -->
           <button 
-            *ngIf="searchQuery() || resourceFilter() !== 'ALL' || statusFilter() !== 'ALL'"
+            *ngIf="hasActiveFilters()"
             type="button" 
             class="btn btn-outline-secondary btn-sm rounded-pill micro-text btn-reset-filter" 
             (click)="resetFilters()"
             title="Xóa tất cả bộ lọc"
           >
-            <i class="fas fa-rotate-left me-1"></i> Reset
+            <i class="fas fa-rotate-left me-1"></i> Xóa lọc
           </button>
         </div>
+      </div>
+
+      <!-- Date / Month Range Filter Row -->
+      <div class="mt-3 pt-3 border-top audit-toolbar-divider">
+        <app-date-range-filter
+          label="Ngày ghi nhận Audit"
+          [value]="dateRange()"
+          [resultCount]="filteredLogs().length"
+          countLabel="sự kiện"
+          (valueChange)="onDateRangeChange($event)">
+        </app-date-range-filter>
       </div>
 
     </div>
@@ -958,12 +1040,23 @@ import { TablePaginationComponent } from '../../../shared/components/table-pagin
     }
   `]
 })
-export class AdminAuditLogComponent {
+export class AdminAuditLogComponent implements OnInit {
+  private readonly http = inject(HttpClient);
+  private readonly toast = inject(ToastService);
+  private readonly langService = inject(LanguageService);
+
   private _logsList = signal<AuditLogRecord[]>([]);
+  private knownActions = signal<string[]>([]);
+  private knownResources = signal<string[]>([]);
+
+  archivedReports = signal<AuditArchivedReportItem[]>([]);
+  isArchivingReport = signal<boolean>(false);
+  downloadingReportPath = signal<string | null>(null);
 
   @Input() set auditLogs(v: AuditLogRecord[]) {
     if (v && Array.isArray(v)) {
       this._logsList.set(v);
+      this.rememberFacets(v);
     }
   }
   get auditLogs(): AuditLogRecord[] {
@@ -973,15 +1066,19 @@ export class AdminAuditLogComponent {
   @Input() set filteredAuditLogs(v: AuditLogRecord[]) {
     if (v && Array.isArray(v) && this._logsList().length === 0) {
       this._logsList.set(v);
+      this.rememberFacets(v);
     }
   }
 
   @Output() onExportCsv = new EventEmitter<void>();
+  @Output() filterChange = new EventEmitter<AuditLogFilterParams>();
 
   // Filter & Search Signals
   searchQuery = signal<string>('');
+  actionFilter = signal<string>('ALL');
   resourceFilter = signal<string>('ALL');
   statusFilter = signal<string>('ALL');
+  dateRange = signal<DateRangeFilterState>(createEmptyDateRange());
 
   // Pagination Signals
   pageIndex = signal<number>(0);
@@ -994,9 +1091,27 @@ export class AdminAuditLogComponent {
   // Math helper
   mathMin = Math.min;
 
+  ngOnInit(): void {
+    this.loadArchivedReports();
+  }
+
+  private rememberFacets(rows: AuditLogRecord[]): void {
+    const actSet = new Set(this.knownActions());
+    const resSet = new Set(this.knownResources());
+    let actChanged = false;
+    let resChanged = false;
+    for (const r of rows) {
+      if (r.action && !actSet.has(r.action)) { actSet.add(r.action); actChanged = true; }
+      if (r.resource && !resSet.has(r.resource)) { resSet.add(r.resource); resChanged = true; }
+    }
+    if (actChanged) this.knownActions.set(Array.from(actSet).sort());
+    if (resChanged) this.knownResources.set(Array.from(resSet).sort());
+  }
+
   // Counts & Metrics
   totalLogsCount = computed(() => this._logsList().length);
   successCount = computed(() => this._logsList().filter(l => l.status === 'SUCCESS').length);
+  warningCount = computed(() => this._logsList().filter(l => l.status === 'WARNING').length);
   blockedCount = computed(() => this._logsList().filter(l => l.status === 'BLOCKED' || l.status === 'FAILED').length);
   successRate = computed(() => {
     const total = this.totalLogsCount();
@@ -1011,27 +1126,65 @@ export class AdminAuditLogComponent {
     return set.size;
   });
 
+  availableActions = computed(() => {
+    const set = new Set<string>(this.knownActions());
+    this._logsList().forEach(l => {
+      if (l.action) set.add(l.action);
+    });
+    return Array.from(set).sort();
+  });
+
   availableResources = computed(() => {
-    const set = new Set<string>();
+    const set = new Set<string>(this.knownResources());
     this._logsList().forEach(l => {
       if (l.resource) set.add(l.resource);
     });
-    return Array.from(set);
+    return Array.from(set).sort();
   });
+
+  hasActiveFilters(): boolean {
+    const bounds = resolveDateRangeBounds(this.dateRange());
+    return this.searchQuery().trim() !== ''
+      || this.actionFilter() !== 'ALL'
+      || this.resourceFilter() !== 'ALL'
+      || this.statusFilter() !== 'ALL'
+      || !!bounds.dateFrom
+      || !!bounds.dateTo;
+  }
 
   // Filtered Logs
   filteredLogs = computed(() => {
     let list = this._logsList();
     const q = this.searchQuery().trim().toLowerCase();
+    const act = this.actionFilter();
     const res = this.resourceFilter();
     const st = this.statusFilter();
+    const bounds = resolveDateRangeBounds(this.dateRange());
+
+    if (act !== 'ALL') {
+      list = list.filter(l => (l.action || '').toUpperCase() === act.toUpperCase());
+    }
 
     if (st !== 'ALL') {
-      list = list.filter(l => l.status === st);
+      list = list.filter(l => {
+        if (st === 'BLOCKED') return l.status === 'BLOCKED' || l.status === 'FAILED';
+        return l.status === st;
+      });
     }
 
     if (res !== 'ALL') {
       list = list.filter(l => l.resource === res);
+    }
+
+    if (bounds.dateFrom || bounds.dateTo) {
+      const fromMs = bounds.dateFrom ? new Date(`${bounds.dateFrom}T00:00:00`).getTime() : -Infinity;
+      const toMs = bounds.dateTo ? new Date(`${bounds.dateTo}T23:59:59.999`).getTime() : Infinity;
+      list = list.filter(l => {
+        const raw = l.createdAt || l.timestamp;
+        if (!raw) return false;
+        const ts = new Date(raw).getTime();
+        return !isNaN(ts) && ts >= fromMs && ts <= toMs;
+      });
     }
 
     if (q) {
@@ -1047,13 +1200,34 @@ export class AdminAuditLogComponent {
     }
 
     return [...list].sort((a, b) => {
-      const ta = a.timestamp ? new Date(a.timestamp).getTime() : 0;
-      const tb = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+      const ta = (a.createdAt || a.timestamp) ? new Date(a.createdAt || a.timestamp).getTime() : 0;
+      const tb = (b.createdAt || b.timestamp) ? new Date(b.createdAt || b.timestamp).getTime() : 0;
       if (!isNaN(tb) && !isNaN(ta) && tb !== ta) return tb - ta;
       const na = Number(String(a.id || '').replace(/\D+/g, '')) || 0;
       const nb = Number(String(b.id || '').replace(/\D+/g, '')) || 0;
       return nb - na;
     });
+  });
+
+  filteredArchivedReports = computed(() => {
+    let list = this.archivedReports();
+    const bounds = resolveDateRangeBounds(this.dateRange());
+    if (bounds.dateFrom || bounds.dateTo) {
+      list = list.filter(r => {
+        const ymd = r.year && r.month && r.day ? `${r.year}-${r.month}-${r.day}` : '';
+        if (!ymd) return true;
+        if (bounds.dateFrom && ymd < bounds.dateFrom) return false;
+        if (bounds.dateTo && ymd > bounds.dateTo) return false;
+        return true;
+      });
+    }
+    const kw = this.searchQuery().trim().toLowerCase();
+    if (kw) {
+      list = list.filter(r =>
+        `${r.fileName || ''} ${r.folderPath || ''}`.toLowerCase().includes(kw)
+      );
+    }
+    return list;
   });
 
   // Paginated Logs
@@ -1084,10 +1258,26 @@ export class AdminAuditLogComponent {
     return pages;
   });
 
+  private buildFilterParams(): AuditLogFilterParams {
+    const bounds = resolveDateRangeBounds(this.dateRange());
+    return {
+      actionType: this.actionFilter() !== 'ALL' ? this.actionFilter() : undefined,
+      targetResource: this.resourceFilter() !== 'ALL' ? this.resourceFilter() : undefined,
+      status: this.statusFilter() !== 'ALL' ? this.statusFilter() : undefined,
+      dateFrom: bounds.dateFrom || undefined,
+      dateTo: bounds.dateTo || undefined
+    };
+  }
+
+  private emitFilterChange(): void {
+    this.filterChange.emit(this.buildFilterParams());
+  }
+
   // Filter Handlers
   setStatusFilter(st: string): void {
     this.statusFilter.set(st);
     this.pageIndex.set(0);
+    this.emitFilterChange();
   }
 
   onSearchChange(val: string): void {
@@ -1095,14 +1285,28 @@ export class AdminAuditLogComponent {
     this.pageIndex.set(0);
   }
 
+  onActionFilterChange(val: string): void {
+    this.actionFilter.set(val);
+    this.pageIndex.set(0);
+    this.emitFilterChange();
+  }
+
   onResourceFilterChange(val: string): void {
     this.resourceFilter.set(val);
     this.pageIndex.set(0);
+    this.emitFilterChange();
   }
 
   onStatusFilterChange(val: string): void {
     this.statusFilter.set(val);
     this.pageIndex.set(0);
+    this.emitFilterChange();
+  }
+
+  onDateRangeChange(next: DateRangeFilterState): void {
+    this.dateRange.set(next);
+    this.pageIndex.set(0);
+    this.emitFilterChange();
   }
 
   onPageSizeChange(val: number): void {
@@ -1118,9 +1322,158 @@ export class AdminAuditLogComponent {
 
   resetFilters(): void {
     this.searchQuery.set('');
+    this.actionFilter.set('ALL');
     this.resourceFilter.set('ALL');
     this.statusFilter.set('ALL');
+    this.dateRange.set(createEmptyDateRange());
     this.pageIndex.set(0);
+    this.emitFilterChange();
+  }
+
+  exportFilteredReportCsv(): void {
+    const rows = this.filteredLogs();
+    if (rows.length === 0) {
+      this.toast.warning('Không có bản ghi Nhật ký Kiểm toán nào khớp bộ lọc để xuất report.');
+      return;
+    }
+
+    const lang = this.langService.currentLang();
+    const isEn = lang === 'en';
+    const isJa = lang === 'ja';
+    const bounds = resolveDateRangeBounds(this.dateRange());
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const datePart = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const timePart = `${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+    const fileName = `audit_log_${datePart}_${timePart}.csv`;
+
+    const esc = (v: unknown): string => {
+      const s = v === null || v === undefined ? '' : String(v);
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const rowLine = (cols: unknown[]) => cols.map(esc).join(',');
+
+    const okCnt = rows.filter(r => r.status === 'SUCCESS').length;
+    const warnCnt = rows.filter(r => r.status === 'WARNING').length;
+    const blockedCnt = rows.filter(r => r.status === 'BLOCKED' || r.status === 'FAILED').length;
+    const allTimeText = isEn ? 'All time' : isJa ? '全期間' : 'Toàn thời gian';
+    const rangeText = (bounds.dateFrom || bounds.dateTo) ? `${bounds.dateFrom || '...'} -> ${bounds.dateTo || '...'}` : allTimeText;
+
+    const lines: string[] = [
+      rowLine([isEn ? 'SYSTEM AUDIT LOG REPORT' : isJa ? 'システム監査ログレポート' : 'BÁO CÁO NHẬT KÝ KIỂM TOÁN HỆ THỐNG']),
+      rowLine(isEn
+        ? ['Exported At', now.toLocaleString('en-US'), 'Filters', `${this.actionFilter()} | ${this.statusFilter()} | ${rangeText}`]
+        : isJa
+          ? ['出力日時', now.toLocaleString('ja-JP'), 'フィルター', `${this.actionFilter()} | ${this.statusFilter()} | ${rangeText}`]
+          : ['Thời điểm xuất', now.toLocaleString('vi-VN'), 'Bộ lọc', `${this.actionFilter()} | ${this.statusFilter()} | ${rangeText}`]),
+      rowLine(isEn
+        ? ['Total Records', rows.length, 'Success / Warning / Blocked', `${okCnt} / ${warnCnt} / ${blockedCnt}`]
+        : isJa
+          ? ['総件数', rows.length, '成功 / 警告 / ブロック', `${okCnt} / ${warnCnt} / ${blockedCnt}`]
+          : ['Tổng bản ghi', rows.length, 'Thành công / Cảnh báo / Bị chặn', `${okCnt} / ${warnCnt} / ${blockedCnt}`]),
+      '',
+      rowLine(isEn
+        ? ['No.', 'Audit ID', 'Timestamp', 'Actor', 'Role', 'Action', 'Resource', 'IP Address', 'Status', 'Details']
+        : isJa
+          ? ['No.', '監査ID', '日時', '実行者', '権限', '操作', 'リソース', 'IPアドレス', 'ステータス', '詳細']
+          : ['STT', 'Mã Audit', 'Thời Gian', 'Người Thực Hiện', 'Vai Trò', 'Hành Động', 'Tài Nguyên', 'IP', 'Trạng Thái', 'Chi Tiết'])
+    ];
+
+    rows.forEach((l, idx) => {
+      lines.push(rowLine([
+        idx + 1,
+        l.id ? `AUD-${l.id}` : '',
+        l.timestamp || '',
+        l.operator || '',
+        l.role || '',
+        l.action || '',
+        l.resource || '',
+        l.ipAddress || '',
+        l.status || '',
+        l.details || ''
+      ]));
+    });
+
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    this.toast.success(`Đã xuất báo cáo ${rows.length} bản ghi Audit Log (${fileName}).`);
+  }
+
+  loadArchivedReports(): void {
+    this.http.get<AuditArchivedReportItem[]>(`${environment.apiUrl}/users/audit-logs/reports`).subscribe({
+      next: list => this.archivedReports.set(Array.isArray(list) ? list : []),
+      error: () => {}
+    });
+  }
+
+  archiveFilteredReport(): void {
+    const params = this.buildFilterParams();
+    this.isArchivingReport.set(true);
+    this.http.post<any>(`${environment.apiUrl}/users/audit-logs/reports/archive`, {
+      actionType: params.actionType || '',
+      targetResource: params.targetResource || '',
+      status: params.status || '',
+      dateFrom: params.dateFrom || '',
+      dateTo: params.dateTo || '',
+      keyword: this.searchQuery().trim(),
+      lang: this.langService.currentLang()
+    }).subscribe({
+      next: res => {
+        this.isArchivingReport.set(false);
+        this.toast.success(res?.message || 'Đã lưu báo cáo Audit Log vào kho hệ thống.');
+        this.loadArchivedReports();
+      },
+      error: err => {
+        this.isArchivingReport.set(false);
+        this.toast.error(err?.error?.message || 'Không thể lưu báo cáo Audit Log vào hệ thống.');
+      }
+    });
+  }
+
+  downloadArchivedReport(reportPath: string): void {
+    if (!reportPath) return;
+    this.downloadingReportPath.set(reportPath);
+    this.http.get(`${environment.apiUrl}/users/audit-logs/reports/download?path=${encodeURIComponent(reportPath)}`, {
+      responseType: 'blob'
+    }).subscribe({
+      next: blob => {
+        this.downloadingReportPath.set(null);
+        const fileName = reportPath.split('/').pop() || 'audit-log-report.csv';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        this.toast.success(`Đã tải file report: ${fileName}`);
+      },
+      error: err => {
+        this.downloadingReportPath.set(null);
+        this.toast.error(err?.error?.message || 'Không thể tải file report Audit Log này.');
+      }
+    });
+  }
+
+  formatFileSize(bytes?: number): string {
+    const b = Number(bytes) || 0;
+    if (b < 1024) return `${b} B`;
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+    return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  formatDateTime(iso?: string): string {
+    if (!iso) return '—';
+    try { return new Date(iso).toLocaleString('vi-VN'); } catch { return iso; }
   }
 
   trackById(index: number, item: AuditLogRecord): any {

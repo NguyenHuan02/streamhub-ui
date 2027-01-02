@@ -150,6 +150,40 @@ export class AgentPortalComponent implements OnInit {
       if (t.includes('OVERSTAY') || t.startsWith('AUTO_') || t.includes('NOSHOW') || t.includes('UNPAID') || t.includes('BOOKING')) {
         this.state.loadData();
       }
+      if (t.includes('REVIEW')) {
+        this.loadHostReviewsBadge();
+      }
+      if (t.includes('BLOG')) {
+        this.loadHostBlogBadge();
+      }
+      if (t.includes('SETTLEMENT') || t.includes('PAYOUT') || t.includes('FINANCE') || t.includes('DEBT') || t.includes('SUBSCRIPTION')) {
+        this.hostLedgerService.loadHostFinance(String(this.state.getCurrentMainAgentId()));
+      }
+    });
+
+    // Seed initial seen booking max ID once bookings load, and keep seen updated while on HOST_BOOKINGS
+    effect(() => {
+      const list = this.bookings();
+      if (list.length === 0) return;
+      const key = this.getHostBookingsSeenKey();
+      const stored = Number(localStorage.getItem(key) || 0);
+      if (stored === 0) {
+        const maxId = list.reduce((m, b: any) => Math.max(m, Number(b?.id || 0)), 0);
+        if (maxId > 0) {
+          localStorage.setItem(key, String(maxId));
+          this.hostBookingsSeenMaxId.set(maxId);
+        }
+      } else if (this.activeNavTab() === 'HOST_BOOKINGS') {
+        this.markHostBookingsSeen();
+      }
+    });
+
+    // Refresh unreplied host reviews badge whenever selected property changes
+    effect(() => {
+      const propId = this.activeAutomationPropertyId();
+      if (propId) {
+        this.loadHostReviewsBadge();
+      }
     });
   }
 
@@ -190,10 +224,16 @@ export class AgentPortalComponent implements OnInit {
     return MODULE_BUSINESS_CATALOG[this.activeNavTab()]?.title || 'Tổng Quan & Thống Kê';
   }
   setTab(tab: string): void {
+    const prevTab = this.activeNavTab();
     if (tab !== 'HOST_LEDGER') {
       this.ledgerInitialTab.set(null);
     }
     this.activeNavTab.set(tab);
+    if (tab === 'HOST_BOOKINGS') {
+      this.markHostBookingsSeen();
+    }
+    if (prevTab === 'HOST_REVIEWS' && tab !== 'HOST_REVIEWS') this.loadHostReviewsBadge();
+    if (prevTab === 'HOST_BLOG' && tab !== 'HOST_BLOG') this.loadHostBlogBadge();
     const slug = this.tabToSlug(tab);
     const propId = this.state.selectedPropertyId();
     const propStr = propId === 'ALL' ? 'all' : 'p' + propId;
@@ -349,6 +389,97 @@ export class AgentPortalComponent implements OnInit {
     const days = l.daysRemaining ?? (l.endDate ? Math.max(0, Math.ceil((new Date(l.endDate).getTime() - Date.now()) / 86400000)) : 999);
     return days <= 30;
   }).length);
+  // ========================================================
+  // LIVE SIDEBAR RED NOTIFICATION BADGE COUNTERS (AGENT)
+  // ========================================================
+  hostBookingsSeenMaxId = signal<number>(0);
+  unrepliedHostReviewsCount = signal<number>(0);
+  rejectedHostBlogsCount = signal<number>(0);
+
+  private getHostBookingsSeenKey(): string {
+    const hostId = this.state.getCurrentMainAgentId() || 'default';
+    return `smartstay_host_bookings_seen_max_id_${hostId}`;
+  }
+
+  markHostBookingsSeen(): void {
+    const list = this.bookings();
+    const key = this.getHostBookingsSeenKey();
+    const prev = Math.max(this.hostBookingsSeenMaxId(), Number(localStorage.getItem(key) || 0));
+    const maxId = list.reduce((m, b: any) => Math.max(m, Number(b?.id || 0)), prev);
+    if (maxId > 0) {
+      localStorage.setItem(key, String(maxId));
+      this.hostBookingsSeenMaxId.set(maxId);
+    }
+  }
+
+  pendingHostBookingsCount = computed(() => {
+    const list = this.bookings();
+    const activePropId = this.selectedProperty()?.id;
+    const scoped = activePropId
+      ? list.filter((b: any) => !b.propertyId || Number(b.propertyId) === Number(activePropId))
+      : list;
+    const seenMax = Math.max(this.hostBookingsSeenMaxId(), Number(localStorage.getItem(this.getHostBookingsSeenKey()) || 0));
+    return scoped.filter((b: any) => {
+      const st = String(b.status || '').toUpperCase();
+      if (st === 'PENDING' || st === 'CANCEL_REQUESTED') return true;
+      const id = Number(b.id || 0);
+      if (seenMax > 0 && id > seenMax) return true;
+      return false;
+    }).length;
+  });
+
+  pendingServiceOrdersCount = computed(() => {
+    const list = this.serviceOrders();
+    const activePropId = this.selectedProperty()?.id;
+    const scoped = activePropId
+      ? list.filter((o: any) => !o.propertyId || Number(o.propertyId) === Number(activePropId))
+      : list;
+    return scoped.filter((o: any) => {
+      const st = String(o.status || '').toUpperCase();
+      return st !== 'COMPLETED' && st !== 'DELIVERED' && st !== 'SERVED' && st !== 'DONE' && st !== 'CANCELLED';
+    }).length;
+  });
+
+  pendingHostFinanceAlertsCount = computed(() => {
+    const dash: any = this.hostLedgerService.hostDashboard();
+    if (!dash) return 0;
+    const unpaidCash = Number(dash.amountDue || 0) > 0 ? 1 : 0;
+    const lockAlert = (dash.debtLockStatus === 'WARNING_2D' || dash.debtLockStatus === 'LOCKED') ? 1 : 0;
+    const subInvCount = Array.isArray(dash.subscriptionInvoices)
+      ? dash.subscriptionInvoices.filter((inv: any) => {
+          const st = String(inv.status || '').toUpperCase();
+          return st === 'UNPAID' || st === 'PAST_DUE' || st === 'OVERDUE' || st === 'RENEWAL_DUE';
+        }).length
+      : 0;
+    const subStatus = String(dash.activeSubscription?.status || '').toUpperCase();
+    const subStatusAlert = (subStatus === 'PAST_DUE' || subStatus === 'RENEWAL_DUE' || subStatus === 'SUSPENDED') ? 1 : 0;
+    return Math.max(unpaidCash, lockAlert) + Math.max(subInvCount, subStatusAlert);
+  });
+
+  loadHostReviewsBadge(): void {
+    const propId = this.activeAutomationPropertyId();
+    if (!propId) return;
+    this.http.get<any[]>(`${environment.apiUrl}/stay-manager/reviews/property/${propId}`).subscribe({
+      next: rows => {
+        if (!Array.isArray(rows)) return;
+        const cnt = rows.filter(r => !r.hostReply || !String(r.hostReply).trim()).length;
+        this.unrepliedHostReviewsCount.set(cnt);
+      },
+      error: () => {}
+    });
+  }
+
+  loadHostBlogBadge(): void {
+    this.http.get<any[]>(`${environment.apiUrl}/blog/agent/posts/my`).subscribe({
+      next: rows => {
+        if (!Array.isArray(rows)) return;
+        const cnt = rows.filter(p => String(p.status || '').toUpperCase() === 'REJECTED').length;
+        this.rejectedHostBlogsCount.set(cnt);
+      },
+      error: () => {}
+    });
+  }
+
   pendingHousekeepingCount = computed(() => {
     const openTasks = this.housekeepingTasks().filter(t => {
       const s = String(t.status || '').toUpperCase();
@@ -557,6 +688,8 @@ export class AgentPortalComponent implements OnInit {
     this.state.loadData();
     this.loadRbacFromDb();
     this.hostLedgerService.loadHostFinance(String(this.state.getCurrentMainAgentId()));
+    this.loadHostReviewsBadge();
+    this.loadHostBlogBadge();
     this.route.queryParamMap.subscribe(params => {
       const account = params.get('account');
       const property = params.get('property');
@@ -603,6 +736,8 @@ export class AgentPortalComponent implements OnInit {
     this.state.loadData();
     this.loadRbacFromDb();
     this.hostLedgerService.loadHostFinance(String(this.state.getCurrentMainAgentId()));
+    this.loadHostReviewsBadge();
+    this.loadHostBlogBadge();
     this.toastService.info('Đang cập nhật dữ liệu thời gian thực...');
   }
 

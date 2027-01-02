@@ -105,6 +105,22 @@ export class SupportService {
   private readonly baseUrl = `${environment.apiUrl}/support`;
 
   readonly realtimeConnected = signal<boolean>(false);
+  readonly adminUnreadCount = signal<number>(0);
+
+  refreshAdminUnreadCount(): void {
+    this.http.get<SupportTicketItem[]>(`${this.baseUrl}/tickets`).subscribe({
+      next: rows => {
+        if (!Array.isArray(rows)) return;
+        const unreadTickets = rows.filter(t => Number(t.unreadByAdmin || 0) > 0).length;
+        this.adminUnreadCount.set(unreadTickets);
+      },
+      error: () => {}
+    });
+  }
+
+  decrementAdminUnreadCount(): void {
+    this.adminUnreadCount.update(v => Math.max(0, v - 1));
+  }
 
   getHealth(): Observable<any> {
     return this.http.get(`${this.baseUrl}/health`);

@@ -665,6 +665,7 @@ export class AdminReviewsComponent implements OnInit {
           hostReply: r.hostReply
         }));
         this.reviewsList.set(mapped);
+        this.emitPendingCount();
       },
       error: () => {}
     });
@@ -680,6 +681,15 @@ export class AdminReviewsComponent implements OnInit {
   }
 
   @Output() onExportCsv = new EventEmitter<void>();
+  @Output() pendingCountChange = new EventEmitter<number>();
+
+  private emitPendingCount(): void {
+    const cnt = this.reviewsList().filter(r => {
+      const st = String(r.status || '').toUpperCase();
+      return st === 'PENDING' || st === 'REPORTED' || st === 'FLAGGED';
+    }).length;
+    this.pendingCountChange.emit(cnt);
+  }
 
   searchQuery = signal<string>('');
   ratingFilter = signal<string>('ALL');
@@ -799,6 +809,7 @@ export class AdminReviewsComponent implements OnInit {
     this.http.put<any>(`${environment.apiUrl}/stay-manager/reviews/${r.id}/status`, { status }).subscribe({
       next: () => {
         this.reviewsList.update(list => list.map(item => item.id === r.id ? { ...item, status } : item));
+        this.emitPendingCount();
         this.toast.success(`Đã cập nhật trạng thái đánh giá #${r.id} sang ${this.getStatusLabel(status)}.`);
       },
       error: err => this.toast.error(err?.error?.message || 'Không thể cập nhật trạng thái đánh giá.')
@@ -822,6 +833,7 @@ export class AdminReviewsComponent implements OnInit {
     this.http.delete(`${environment.apiUrl}/stay-manager/reviews/${r.id}`).subscribe({
       next: () => {
         this.reviewsList.update(list => list.filter(item => item.id !== r.id));
+        this.emitPendingCount();
         this.toast.success(`Đã xóa đánh giá #${r.id}.`);
       },
       error: err => this.toast.error(err?.error?.message || 'Không thể xóa đánh giá.')

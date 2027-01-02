@@ -64,6 +64,7 @@
         >
           <span class="admin-nav-icon nav-ico-emerald"><i class="fas fa-city"></i></span>
           <span class="nav-label-text">Khách Sạn &amp; Chỗ Nghỉ</span>
+          <span *ngIf="pendingHotelsCount() > 0" class="nav-alert-badge ms-auto">{{ pendingHotelsCount() > 99 ? '99+' : pendingHotelsCount() }}</span>
         </button>
 
         <button 
@@ -75,6 +76,7 @@
         >
           <span class="admin-nav-icon nav-ico-indigo"><i class="fas fa-receipt"></i></span>
           <span class="nav-label-text">Đơn Đặt &amp; Hoàn Hủy</span>
+          <span *ngIf="pendingAdminBookingsCount() > 0" class="nav-alert-badge ms-auto">{{ pendingAdminBookingsCount() > 99 ? '99+' : pendingAdminBookingsCount() }}</span>
         </button>
 
         <button 
@@ -86,7 +88,7 @@
         >
           <span class="admin-nav-icon nav-ico-rose"><i class="fas fa-inbox"></i></span>
           <span class="nav-label-text">{{ 'nav.admin_requests' | translate }}</span>
-          <span *ngIf="pendingRequestsCount() > 0" class="badge bg-secondary text-white rounded-pill ms-auto micro-text nav-badge-pill">{{ 'common.new' | translate }}</span>
+          <span *ngIf="pendingRequestsCount() > 0" class="nav-alert-badge ms-auto">{{ pendingRequestsCount() > 99 ? '99+' : pendingRequestsCount() }}</span>
         </button>
 
         <div *ngIf="canAccessAdminTab('ADMIN_FINANCE')" class="nav-section-label mt-2">
@@ -102,7 +104,7 @@
         >
           <span class="admin-nav-icon nav-ico-teal"><i class="fas fa-file-invoice-dollar"></i></span>
           <span class="nav-label-text">Quyết Toán &amp; Payout</span>
-          <span *ngIf="pendingSettlementCount() > 0" class="badge bg-danger text-white rounded-pill ms-auto micro-text nav-badge-pill">{{ pendingSettlementCount() }}</span>
+          <span *ngIf="pendingSettlementCount() > 0" class="nav-alert-badge ms-auto">{{ pendingSettlementCount() > 99 ? '99+' : pendingSettlementCount() }}</span>
         </button>
 
         <div *ngIf="canAccessAdminTab('ADMIN_PROMOTIONS') || canAccessAdminTab('ADMIN_REVIEWS') || canAccessAdminTab('ADMIN_SUPPORT') || canAccessAdminTab('ADMIN_CONTENT') || canAccessAdminTab('ADMIN_BLOG') || canAccessAdminTab('ADMIN_LOCATIONS')" class="nav-section-label mt-2">
@@ -118,6 +120,7 @@
         >
           <span class="admin-nav-icon nav-ico-orange"><i class="fas fa-tags"></i></span>
           <span class="nav-label-text">Khuyến Mãi &amp; Campaign</span>
+          <span *ngIf="pendingVipOrdersCount() > 0" class="nav-alert-badge ms-auto">{{ pendingVipOrdersCount() > 99 ? '99+' : pendingVipOrdersCount() }}</span>
         </button>
 
         <button 
@@ -129,6 +132,7 @@
         >
           <span class="admin-nav-icon nav-ico-yellow"><i class="fas fa-star-half-stroke"></i></span>
           <span class="nav-label-text">Đánh Giá &amp; Kiểm Duyệt</span>
+          <span *ngIf="pendingReviewsCount() > 0" class="nav-alert-badge ms-auto">{{ pendingReviewsCount() > 99 ? '99+' : pendingReviewsCount() }}</span>
         </button>
 
         <button 
@@ -140,6 +144,7 @@
         >
           <span class="admin-nav-icon nav-ico-indigo"><i class="fas fa-headset"></i></span>
           <span class="nav-label-text">CSKH &amp; Khiếu nại</span>
+          <span *ngIf="openSupportTicketsCount() > 0" class="nav-alert-badge ms-auto">{{ openSupportTicketsCount() > 99 ? '99+' : openSupportTicketsCount() }}</span>
         </button>
 
         <button 
@@ -162,6 +167,7 @@
         >
           <span class="admin-nav-icon nav-ico-indigo"><i class="fas fa-newspaper"></i></span>
           <span class="nav-label-text">Tin Tức &amp; Blog Sàn</span>
+          <span *ngIf="pendingBlogPostsCount() > 0" class="nav-alert-badge ms-auto">{{ pendingBlogPostsCount() > 99 ? '99+' : pendingBlogPostsCount() }}</span>
         </button>
 
         <button 
@@ -511,7 +517,10 @@
     <!-- TAB ADMIN: QUẢN LÝ ĐÁNH GIÁ & KIỂM DUYỆT (REVIEWS)       -->
     <!-- ======================================================== -->
     <ng-container *ngIf="activeNavTab() === 'ADMIN_REVIEWS'">
-      <app-admin-reviews [canEdit]="canEditAdminTab('ADMIN_REVIEWS')"></app-admin-reviews>
+      <app-admin-reviews
+        [canEdit]="canEditAdminTab('ADMIN_REVIEWS')"
+        (pendingCountChange)="onAdminReviewsPendingChange($event)">
+      </app-admin-reviews>
     </ng-container>
 
     <!-- ======================================================== -->
@@ -579,6 +588,7 @@
     <ng-container *ngIf="activeNavTab() === 'ADMIN_AUDIT_LOG'">
       <app-admin-audit-log
         [auditLogs]="auditLogs()"
+        (filterChange)="loadAuditLogs($event)"
         (onExportCsv)="exportAuditLogsCSV()">
       </app-admin-audit-log>
     </ng-container>

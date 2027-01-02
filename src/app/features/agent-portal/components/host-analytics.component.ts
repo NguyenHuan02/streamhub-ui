@@ -2,8 +2,12 @@ import { Component, Input, Output, EventEmitter, WritableSignal, signal, compute
 import { CommonModule } from '@angular/common';
 import { TablePaginationComponent, slicePage } from '../../../shared/components/table-pagination.component';
 import { AgentStateService } from '../services/agent-state.service';
+import { HostLedgerService } from '../services/host-ledger.service';
+import { LanguageService } from '../../../core/i18n/language.service';
 
 export type AnalyticsRange = 'TODAY' | '7D' | '30D' | 'QUARTER' | 'ALL';
+type FrontDeskTab = 'PENDING_CHECKIN' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLED';
+type RightPerfTab = 'SERVICES' | 'TRANSACTIONS';
 
 interface DailyBucket {
   key: string;
@@ -36,6 +40,21 @@ interface RealServicePerformance {
   revenue: number;
 }
 
+interface FrontDeskBookingRow {
+  id: number;
+  code: string;
+  guestName: string;
+  guestPhone: string;
+  roomNumber: string;
+  checkInDate: string;
+  checkOutDate: string;
+  nights: number;
+  channel: 'OTA' | 'DIRECT';
+  status: string;
+  totalAmount: number;
+  paidOnline: boolean;
+}
+
 @Component({
   selector: 'app-host-analytics',
   standalone: true,
@@ -43,19 +62,24 @@ interface RealServicePerformance {
   styleUrl: '../agent-portal.css',
   styles: [`
     :host {
-      --ha-surface: #0f172a;
-      --ha-card: #131d33;
-      --ha-subtle: #11192c;
-      --ha-hover: #1a2642;
-      --ha-border: rgba(148, 163, 184, 0.16);
+      --ha-bg: #0b1120;
+      --ha-card: #111827;
+      --ha-subtle: #0f172a;
+      --ha-hover: #1e293b;
+      --ha-border: rgba(148, 163, 184, 0.15);
       --ha-border-strong: rgba(148, 163, 184, 0.28);
       --ha-text: #f8fafc;
       --ha-secondary: #cbd5e1;
       --ha-muted: #94a3b8;
       --ha-accent: #6366f1;
-      --ha-accent-hover: #4f46e5;
       --ha-accent-soft: rgba(99, 102, 241, 0.14);
       --ha-accent-border: rgba(129, 140, 248, 0.34);
+      --ha-ok: #10b981;
+      --ha-ok-soft: rgba(16, 185, 129, 0.12);
+      --ha-warn: #f59e0b;
+      --ha-warn-soft: rgba(245, 158, 11, 0.13);
+      --ha-danger: #ef4444;
+      --ha-danger-soft: rgba(239, 68, 68, 0.12);
       --ha-bar-secondary: #475569;
       display: block;
       font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
@@ -63,7 +87,7 @@ interface RealServicePerformance {
 
     :host-context(.light-mode),
     :host-context(body.theme-light) {
-      --ha-surface: #f8fafc;
+      --ha-bg: #f8fafc;
       --ha-card: #ffffff;
       --ha-subtle: #f8fafc;
       --ha-hover: #f1f5f9;
@@ -73,13 +97,22 @@ interface RealServicePerformance {
       --ha-secondary: #334155;
       --ha-muted: #64748b;
       --ha-accent: #4f46e5;
-      --ha-accent-hover: #4338ca;
       --ha-accent-soft: #eef2ff;
       --ha-accent-border: #c7d2fe;
+      --ha-ok: #059669;
+      --ha-ok-soft: #ecfdf5;
+      --ha-warn: #d97706;
+      --ha-warn-soft: #fffbeb;
+      --ha-danger: #dc2626;
+      --ha-danger-soft: #fef2f2;
       --ha-bar-secondary: #cbd5e1;
     }
 
-    /* Top Control Bar */
+    .ha-num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 1. HEADER TOOLBAR */
     .ha-toolbar {
       background: var(--ha-card);
       border: 1px solid var(--ha-border);
@@ -90,7 +123,14 @@ interface RealServicePerformance {
       align-items: center;
       justify-content: space-between;
       gap: 14px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
+    }
+
+    .ha-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
 
     .ha-page-title {
@@ -102,17 +142,21 @@ interface RealServicePerformance {
     }
 
     .ha-page-sub {
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       color: var(--ha-muted);
-      margin-top: 2px;
+      margin-top: 3px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
 
     .ha-range-group {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
-      padding: 4px;
-      border-radius: 11px;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
       background: var(--ha-subtle);
       border: 1px solid var(--ha-border);
     }
@@ -121,53 +165,89 @@ interface RealServicePerformance {
       border: 1px solid transparent;
       background: transparent;
       color: var(--ha-muted);
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 8px;
+      padding: 5px 11px;
+      border-radius: 7px;
       cursor: pointer;
       transition: all 0.15s ease;
       white-space: nowrap;
     }
 
-    .ha-range-btn:hover {
-      color: var(--ha-text);
-    }
-
+    .ha-range-btn:hover { color: var(--ha-text); }
     .ha-range-btn.active {
       background: var(--ha-accent);
       color: #ffffff;
       border-color: var(--ha-accent);
     }
 
-    .ha-action-btn {
+    .ha-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      height: 34px;
-      padding: 0 13px;
+      height: 33px;
+      padding: 0 12px;
       border-radius: 9px;
       border: 1px solid var(--ha-border-strong);
       background: var(--ha-card);
       color: var(--ha-secondary);
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
+      white-space: nowrap;
     }
 
-    .ha-action-btn:hover {
+    .ha-btn:hover {
       border-color: var(--ha-accent);
       color: var(--ha-accent);
       background: var(--ha-accent-soft);
     }
 
-    /* Executive KPI Cards */
+    .ha-btn-primary {
+      background: var(--ha-accent);
+      border-color: var(--ha-accent);
+      color: #ffffff;
+    }
+    .ha-btn-primary:hover {
+      opacity: 0.92;
+      background: var(--ha-accent);
+      color: #ffffff;
+    }
+
+    /* ALERT STRIP */
+    .ha-alert-bar {
+      background: var(--ha-danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.32);
+      border-radius: 13px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ha-alert-bar.is-warn {
+      background: var(--ha-warn-soft);
+      border-color: rgba(245, 158, 11, 0.34);
+    }
+
+    .ha-alert-text {
+      font-size: 0.8rem;
+      color: var(--ha-text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* 2. EXECUTIVE KPI GRID */
     .ha-kpi-card {
       background: var(--ha-card);
       border: 1px solid var(--ha-border);
       border-radius: 15px;
-      padding: 18px 20px;
+      padding: 17px 18px;
       height: 100%;
       display: flex;
       flex-direction: column;
@@ -186,37 +266,45 @@ interface RealServicePerformance {
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .ha-kpi-lbl {
-      font-size: 0.72rem;
-      font-weight: 600;
-      letter-spacing: 0.03em;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       color: var(--ha-muted);
     }
 
     .ha-kpi-ico {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 9px;
       background: var(--ha-accent-soft);
       color: var(--ha-accent);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       flex-shrink: 0;
     }
 
+    .ha-kpi-ico.is-ok { background: var(--ha-ok-soft); color: var(--ha-ok); }
+    .ha-kpi-ico.is-warn { background: var(--ha-warn-soft); color: var(--ha-warn); }
+
     .ha-kpi-val {
-      font-size: 1.52rem;
+      font-size: 1.48rem;
       font-weight: 700;
       letter-spacing: -0.025em;
       color: var(--ha-text);
-      font-variant-numeric: tabular-nums;
-      line-height: 1.2;
+      line-height: 1.18;
+    }
+
+    .ha-kpi-sub {
+      font-size: 0.73rem;
+      color: var(--ha-muted);
+      margin-top: 5px;
     }
 
     .ha-kpi-foot {
@@ -226,8 +314,9 @@ interface RealServicePerformance {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 0.74rem;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.73rem;
       color: var(--ha-muted);
     }
 
@@ -236,31 +325,40 @@ interface RealServicePerformance {
       font-weight: 600;
     }
 
+    /* PILLS & DOTS */
     .ha-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       padding: 2px 8px;
       border-radius: 999px;
-      font-size: 0.7rem;
+      font-size: 0.69rem;
       font-weight: 600;
       background: var(--ha-subtle);
       border: 1px solid var(--ha-border);
       color: var(--ha-secondary);
+      white-space: nowrap;
     }
 
-    .ha-pill-accent {
-      background: var(--ha-accent-soft);
-      border-color: var(--ha-accent-border);
-      color: var(--ha-accent);
+    .ha-pill-accent { background: var(--ha-accent-soft); border-color: var(--ha-accent-border); color: var(--ha-accent); }
+    .ha-pill-ok { background: var(--ha-ok-soft); border-color: rgba(16, 185, 129, 0.28); color: var(--ha-ok); }
+    .ha-pill-warn { background: var(--ha-warn-soft); border-color: rgba(245, 158, 11, 0.3); color: var(--ha-warn); }
+    .ha-pill-danger { background: var(--ha-danger-soft); border-color: rgba(239, 68, 68, 0.3); color: var(--ha-danger); }
+
+    .ha-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
     }
 
-    /* Section Card */
+    /* SECTION CARDS */
     .ha-card {
       background: var(--ha-card);
       border: 1px solid var(--ha-border);
       border-radius: 16px;
-      padding: 20px;
+      padding: 18px 20px;
       height: 100%;
     }
 
@@ -270,7 +368,7 @@ interface RealServicePerformance {
       align-items: flex-start;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .ha-card-title {
@@ -282,17 +380,171 @@ interface RealServicePerformance {
     }
 
     .ha-card-sub {
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--ha-muted);
       margin-top: 2px;
     }
 
-    /* Chart */
+    .ha-link-btn {
+      border: none;
+      background: transparent;
+      color: var(--ha-accent);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ha-link-btn:hover { text-decoration: underline; }
+
+    /* FRONT DESK TABS */
+    .ha-fd-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .ha-fd-tab {
+      border: 1px solid var(--ha-border);
+      background: var(--ha-subtle);
+      color: var(--ha-secondary);
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .ha-fd-tab:hover { border-color: var(--ha-border-strong); color: var(--ha-text); }
+    .ha-fd-tab.active {
+      background: var(--ha-accent-soft);
+      border-color: var(--ha-accent-border);
+      color: var(--ha-accent);
+    }
+
+    .ha-fd-count {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--ha-card);
+      color: var(--ha-text);
+      border: 1px solid var(--ha-border);
+    }
+
+    .ha-fd-tab.active .ha-fd-count {
+      background: var(--ha-accent);
+      border-color: var(--ha-accent);
+      color: #ffffff;
+    }
+
+    /* ROOM STATUS 5-TILE MATRIX */
+    .ha-room-matrix {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 767px) {
+      .ha-room-matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .ha-rm-tile {
+      background: var(--ha-subtle);
+      border: 1px solid var(--ha-border);
+      border-radius: 11px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .ha-rm-tile:hover { border-color: var(--ha-accent); }
+
+    .ha-rm-val {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--ha-text);
+      line-height: 1.15;
+    }
+
+    .ha-rm-lbl {
+      font-size: 0.67rem;
+      color: var(--ha-muted);
+      margin-top: 3px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ACTION CHECKLIST ROWS */
+    .ha-ops-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .ha-ops-row {
+      background: var(--ha-subtle);
+      border: 1px solid var(--ha-border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .ha-ops-row:hover {
+      border-color: var(--ha-accent);
+      background: var(--ha-hover);
+    }
+
+    .ha-ops-ico {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--ha-card);
+      border: 1px solid var(--ha-border);
+      color: var(--ha-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+
+    .ha-ops-name {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ha-text);
+      line-height: 1.25;
+    }
+
+    .ha-ops-hint {
+      font-size: 0.7rem;
+      color: var(--ha-muted);
+    }
+
+    /* CHART */
     .ha-legend {
       display: flex;
       align-items: center;
       gap: 14px;
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       color: var(--ha-muted);
     }
 
@@ -305,11 +557,11 @@ interface RealServicePerformance {
     }
 
     .ha-chart-grid {
-      height: 215px;
+      height: 205px;
       display: flex;
       align-items: flex-end;
       gap: 10px;
-      padding: 12px 4px 4px;
+      padding: 10px 4px 4px;
       border-bottom: 1px solid var(--ha-border);
     }
 
@@ -327,8 +579,7 @@ interface RealServicePerformance {
       font-size: 0.67rem;
       font-weight: 600;
       color: var(--ha-muted);
-      font-variant-numeric: tabular-nums;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -337,7 +588,7 @@ interface RealServicePerformance {
 
     .ha-bar-track {
       width: 100%;
-      max-width: 44px;
+      max-width: 42px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -347,7 +598,7 @@ interface RealServicePerformance {
 
     .ha-bar-fill {
       width: 100%;
-      border-radius: 8px 8px 4px 4px;
+      border-radius: 7px 7px 3px 3px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -358,86 +609,47 @@ interface RealServicePerformance {
       cursor: pointer;
     }
 
-    .ha-bar-fill:hover {
-      border-color: var(--ha-accent);
-    }
-
-    .ha-bar-seg-service {
-      background: var(--ha-bar-secondary);
-      width: 100%;
-    }
-
-    .ha-bar-seg-room {
-      background: var(--ha-accent);
-      width: 100%;
-    }
+    .ha-bar-fill:hover { border-color: var(--ha-accent); }
+    .ha-bar-seg-service { background: var(--ha-bar-secondary); width: 100%; }
+    .ha-bar-seg-room { background: var(--ha-accent); width: 100%; }
 
     .ha-bar-labels {
       display: flex;
       gap: 10px;
-      padding: 8px 4px 0;
+      padding: 7px 4px 0;
     }
 
-    .ha-bar-lbl-col {
-      flex: 1;
-      text-align: center;
-      min-width: 0;
-    }
-
-    .ha-bar-day {
-      font-size: 0.73rem;
-      font-weight: 600;
-      color: var(--ha-secondary);
-    }
-
-    .ha-bar-date {
-      font-size: 0.66rem;
-      color: var(--ha-muted);
-    }
+    .ha-bar-lbl-col { flex: 1; text-align: center; min-width: 0; }
+    .ha-bar-day { font-size: 0.72rem; font-weight: 600; color: var(--ha-secondary); }
+    .ha-bar-date { font-size: 0.65rem; color: var(--ha-muted); }
 
     .ha-chart-foot {
-      margin-top: 14px;
-      padding-top: 12px;
+      margin-top: 12px;
+      padding-top: 10px;
       border-top: 1px solid var(--ha-border);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       color: var(--ha-muted);
     }
 
-    .ha-chart-foot strong {
-      color: var(--ha-text);
-      font-weight: 600;
-    }
+    .ha-chart-foot strong { color: var(--ha-text); font-weight: 600; }
 
-    /* Progress Bars */
-    .ha-prog-row {
-      margin-bottom: 13px;
-    }
-
+    /* PROGRESS & MINI BOXES */
+    .ha-prog-row { margin-bottom: 12px; }
     .ha-prog-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 0.77rem;
-      margin-bottom: 5px;
+      font-size: 0.75rem;
+      margin-bottom: 4px;
     }
-
-    .ha-prog-lbl {
-      color: var(--ha-secondary);
-      font-weight: 500;
-    }
-
-    .ha-prog-val {
-      color: var(--ha-text);
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-
+    .ha-prog-lbl { color: var(--ha-secondary); font-weight: 500; }
+    .ha-prog-val { color: var(--ha-text); font-weight: 600; }
     .ha-prog-track {
       height: 6px;
       border-radius: 999px;
@@ -445,160 +657,28 @@ interface RealServicePerformance {
       border: 1px solid var(--ha-border);
       overflow: hidden;
     }
-
     .ha-prog-fill {
       height: 100%;
       border-radius: 999px;
       background: var(--ha-accent);
       transition: width 0.3s ease;
     }
-
-    .ha-prog-fill.fill-muted {
-      background: var(--ha-bar-secondary);
-    }
+    .ha-prog-fill.fill-muted { background: var(--ha-bar-secondary); }
+    .ha-prog-fill.fill-ok { background: var(--ha-ok); }
 
     .ha-mini-box {
-      padding: 12px;
-      border-radius: 12px;
+      padding: 11px 12px;
+      border-radius: 11px;
       background: var(--ha-subtle);
       border: 1px solid var(--ha-border);
+      height: 100%;
     }
+    .ha-mini-lbl { font-size: 0.69rem; color: var(--ha-muted); font-weight: 600; }
+    .ha-mini-val { font-size: 0.94rem; font-weight: 700; color: var(--ha-text); margin-top: 3px; }
+    .ha-mini-sub { font-size: 0.68rem; color: var(--ha-muted); margin-top: 2px; }
 
-    .ha-mini-lbl {
-      font-size: 0.71rem;
-      color: var(--ha-muted);
-      font-weight: 500;
-    }
-
-    .ha-mini-val {
-      font-size: 0.96rem;
-      font-weight: 700;
-      color: var(--ha-text);
-      font-variant-numeric: tabular-nums;
-      margin-top: 3px;
-    }
-
-    .ha-mini-sub {
-      font-size: 0.69rem;
-      color: var(--ha-muted);
-      margin-top: 2px;
-    }
-
-    /* Operational Quick Strip */
-    .ha-op-card {
-      background: var(--ha-card);
-      border: 1px solid var(--ha-border);
-      border-radius: 13px;
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      cursor: pointer;
-      transition: border-color 0.16s ease, background 0.16s ease;
-    }
-
-    .ha-op-card:hover {
-      border-color: var(--ha-accent);
-      background: var(--ha-hover);
-    }
-
-    .ha-op-ico {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: var(--ha-subtle);
-      border: 1px solid var(--ha-border);
-      color: var(--ha-accent);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.85rem;
-      flex-shrink: 0;
-    }
-
-    .ha-op-title {
-      font-size: 0.74rem;
-      color: var(--ha-muted);
-      font-weight: 500;
-    }
-
-    .ha-op-val {
-      font-size: 1.05rem;
-      font-weight: 700;
-      color: var(--ha-text);
-      line-height: 1.2;
-      margin-top: 2px;
-    }
-
-    .ha-op-arrow {
-      font-size: 0.72rem;
-      color: var(--ha-muted);
-    }
-
-    /* Clean Tables */
-    .ha-table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    .ha-table thead th {
-      padding: 9px 10px;
-      font-size: 0.69rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--ha-muted);
-      border-bottom: 1px solid var(--ha-border);
-      white-space: nowrap;
-    }
-
-    .ha-table tbody td {
-      padding: 11px 10px;
-      font-size: 0.81rem;
-      color: var(--ha-secondary);
-      border-bottom: 1px solid var(--ha-border);
-      vertical-align: middle;
-    }
-
-    .ha-table tbody tr:last-child td {
-      border-bottom: none;
-    }
-
-    .ha-table tbody tr:hover td {
-      background: var(--ha-hover);
-    }
-
-    .ha-rank {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.72rem;
-      font-weight: 700;
-      background: var(--ha-subtle);
-      border: 1px solid var(--ha-border);
-      color: var(--ha-muted);
-    }
-
-    .ha-rank.top {
-      background: var(--ha-accent);
-      border-color: var(--ha-accent);
-      color: #ffffff;
-    }
-
-    .ha-empty {
-      text-align: center;
-      padding: 28px 14px;
-      font-size: 0.8rem;
-      color: var(--ha-muted);
-    }
-
-    /* Room Inventory Segmented Bar */
     .ha-seg-bar {
-      height: 10px;
+      height: 8px;
       border-radius: 999px;
       overflow: hidden;
       display: flex;
@@ -606,19 +686,81 @@ interface RealServicePerformance {
       background: var(--ha-subtle);
       border: 1px solid var(--ha-border);
     }
+    .ha-seg-part { height: 100%; transition: width 0.3s ease; }
 
-    .ha-seg-part {
-      height: 100%;
-      transition: width 0.3s ease;
+    /* COMPACT TABLES */
+    .ha-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .ha-table thead th {
+      padding: 8px 10px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ha-muted);
+      border-bottom: 1px solid var(--ha-border);
+      white-space: nowrap;
+    }
+    .ha-table tbody td {
+      padding: 10px 10px;
+      font-size: 0.79rem;
+      color: var(--ha-secondary);
+      border-bottom: 1px solid var(--ha-border);
+      vertical-align: middle;
+    }
+    .ha-table tbody tr:last-child td { border-bottom: none; }
+    .ha-table tbody tr:hover td { background: var(--ha-hover); }
+
+    .ha-rank {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--ha-subtle);
+      border: 1px solid var(--ha-border);
+      color: var(--ha-muted);
+    }
+    .ha-rank.top { background: var(--ha-accent); border-color: var(--ha-accent); color: #ffffff; }
+
+    .ha-empty {
+      text-align: center;
+      padding: 28px 14px;
+      font-size: 0.78rem;
+      color: var(--ha-muted);
     }
   `],
   template: `
-    <!-- 1. TOP TOOLBAR -->
+    <!-- 1. EXECUTIVE HEADER & FILTER TOOLBAR -->
     <div class="ha-toolbar">
       <div>
-        <h5 class="ha-page-title">Tổng quan &amp; Thống kê vận hành</h5>
+        <div class="ha-title-row">
+          <h5 class="ha-page-title">{{ state.getCurrentAgentPropertyName() }}</h5>
+          <span *ngIf="activePlan() as plan"
+                class="ha-pill ha-pill-accent cursor-pointer"
+                (click)="navigate('HOST_LEDGER')"
+                title="Xem gói thuê bao & hạn mức phòng/nhân sự">
+            <i class="fas fa-crown" style="font-size: 0.65rem;"></i>
+            {{ plan.planName || plan.planCode }}
+            <span *ngIf="plan.maxRooms">· {{ totalRoomsCount() }}/{{ plan.maxRooms }} phòng</span>
+          </span>
+          <span *ngIf="hostFinance()?.walletCode"
+                class="ha-pill font-monospace cursor-pointer"
+                (click)="navigate('HOST_LEDGER')"
+                title="Mã Ví điện tử SmartStay nhận tiền từ sàn">
+            <i class="fas fa-wallet" style="font-size: 0.65rem;"></i>
+            {{ hostFinance()?.walletCode }}
+          </span>
+        </div>
         <div class="ha-page-sub">
-          {{ state.getCurrentAgentPropertyName() }} · Dữ liệu tổng hợp trực tiếp từ đơn đặt phòng, hóa đơn, dịch vụ và sổ quỹ
+          <span><i class="fas fa-calendar-day me-1"></i>{{ todayDisplay }}</span>
+          <span>·</span>
+          <span>Tổng hợp thời gian thực từ Lễ tân, Kho phòng, Sổ quỹ và Ví điện tử Host</span>
         </div>
       </div>
 
@@ -631,21 +773,40 @@ interface RealServicePerformance {
           <button type="button" class="ha-range-btn" [class.active]="activeRange() === 'ALL'" (click)="selectRange('ALL')">Tất cả</button>
         </div>
 
-        <button *ngIf="hasPermission('ANALYTICS_EXPORT')" type="button" class="ha-action-btn" (click)="exportCsvReport()">
-          <i class="fas fa-download"></i>
+        <button *ngIf="hasPermission('ANALYTICS_EXPORT')" type="button" class="ha-btn" (click)="exportCsvReport()">
+          <i class="fas fa-file-export"></i>
           <span>Xuất CSV</span>
         </button>
 
-        <button type="button" class="ha-action-btn" (click)="onRefresh.emit()">
+        <button type="button" class="ha-btn" (click)="refreshDashboard()">
           <i class="fas fa-arrows-rotate"></i>
           <span>Làm mới</span>
         </button>
       </div>
     </div>
 
+    <!-- OPTIONAL URGENT FINANCE ALERT STRIP (ONLY WHEN DEBT WARNING/LOCK EXISTS) -->
+    <div *ngIf="hostDebtStatus() === 'WARNING_2D' || hostDebtStatus() === 'LOCKED'"
+         class="ha-alert-bar"
+         [class.is-warn]="hostDebtStatus() === 'WARNING_2D'">
+      <div class="ha-alert-text">
+        <i class="fas fa-triangle-exclamation"
+           [style.color]="hostDebtStatus() === 'LOCKED' ? 'var(--ha-danger)' : 'var(--ha-warn)'"></i>
+        <span>
+          <strong *ngIf="hostDebtStatus() === 'LOCKED'">Tài khoản đang tạm khóa do công nợ phí sàn quá hạn:</strong>
+          <strong *ngIf="hostDebtStatus() === 'WARNING_2D'">Cảnh báo công nợ phí sàn cuối tháng (Hạn 2 ngày):</strong>
+          Hiện còn nợ <strong>{{ hostPlatformDebt() | number }}đ</strong> · Số dư Ví hiện tại: <strong>{{ hostWalletBalance() | number }}đ</strong>.
+        </span>
+      </div>
+      <button type="button" class="ha-btn ha-btn-primary" (click)="navigate('HOST_LEDGER')">
+        <span>Thanh toán công nợ</span>
+        <i class="fas fa-arrow-right"></i>
+      </button>
+    </div>
+
     <!-- 2. FOUR EXECUTIVE KPI CARDS -->
     <div class="row g-3 mb-3">
-      <!-- KPI 1: Revenue -->
+      <!-- KPI 1: Revenue & ADR -->
       <div class="col-12 col-sm-6 col-xl-3">
         <div class="ha-kpi-card" (click)="navigate('HOST_LEDGER')">
           <div>
@@ -653,132 +814,289 @@ interface RealServicePerformance {
               <span class="ha-kpi-lbl">Doanh thu vận hành</span>
               <span class="ha-kpi-ico"><i class="fas fa-coins"></i></span>
             </div>
-            <div class="ha-kpi-val">{{ periodTotalRevenue() | number }}đ</div>
+            <div class="ha-kpi-val ha-num">{{ periodTotalRevenue() | number }}đ</div>
+            <div class="ha-kpi-sub ha-num">
+              Phòng {{ periodRoomRevenue() | number }}đ · Dịch vụ {{ periodServiceRevenue() | number }}đ
+            </div>
           </div>
-          <div class="ha-kpi-foot">
-            <span>Phòng: <strong>{{ periodRoomRevenue() | number }}đ</strong></span>
-            <span class="ha-pill ha-pill-accent">{{ periodValidBookings().length }} đơn</span>
+          <div class="ha-kpi-foot ha-num">
+            <span>ADR: <strong>{{ averageBookingValue() | number:'1.0-0' }}đ</strong>/đơn</span>
+            <span class="ha-pill ha-pill-accent">{{ periodValidBookings().length }} đơn · {{ periodNightsSold() }} đêm</span>
           </div>
         </div>
       </div>
 
-      <!-- KPI 2: Occupancy -->
+      <!-- KPI 2: Occupancy & RevPAR -->
       <div class="col-12 col-sm-6 col-xl-3">
         <div class="ha-kpi-card" (click)="navigate('HOST_ROOMS')">
           <div>
             <div class="ha-kpi-head">
               <span class="ha-kpi-lbl">Công suất phòng hiện tại</span>
-              <span class="ha-kpi-ico"><i class="fas fa-bed"></i></span>
+              <span class="ha-kpi-ico is-ok"><i class="fas fa-bed"></i></span>
             </div>
-            <div class="ha-kpi-val">{{ liveOccupancyRate() }}%</div>
+            <div class="ha-kpi-val ha-num">{{ liveOccupancyRate() }}%</div>
+            <div class="ha-prog-track mt-2">
+              <div class="ha-prog-fill fill-ok" [style.width.%]="liveOccupancyRate()"></div>
+            </div>
           </div>
-          <div class="ha-kpi-foot">
-            <span>Đang ở: <strong>{{ occupiedRoomsCount() }}/{{ totalRoomsCount() }}</strong></span>
-            <span>Trống: <strong>{{ availableRoomsCount() }}</strong></span>
+          <div class="ha-kpi-foot ha-num">
+            <span>Ở: <strong>{{ occupiedRoomsCount() }}</strong> · Đặt: <strong>{{ bookedRoomsCount() }}</strong> · Trống: <strong>{{ availableRoomsCount() }}</strong></span>
+            <span class="ha-pill">RevPAR {{ revPar() | number:'1.0-0' }}đ</span>
           </div>
         </div>
       </div>
 
-      <!-- KPI 3: Bookings & Channel -->
+      <!-- KPI 3: Host Electronic Wallet & Platform Settlement -->
       <div class="col-12 col-sm-6 col-xl-3">
-        <div class="ha-kpi-card" (click)="navigate('HOST_BOOKINGS')">
+        <div class="ha-kpi-card" (click)="navigate('HOST_LEDGER')">
           <div>
             <div class="ha-kpi-head">
-              <span class="ha-kpi-lbl">Lượt đặt &amp; Lưu trú</span>
-              <span class="ha-kpi-ico"><i class="fas fa-calendar-check"></i></span>
+              <span class="ha-kpi-lbl">Số dư Ví điện tử Host</span>
+              <span class="ha-kpi-ico"><i class="fas fa-wallet"></i></span>
             </div>
-            <div class="ha-kpi-val">{{ periodValidBookings().length }} đơn</div>
+            <div class="ha-kpi-val ha-num">{{ hostWalletBalance() | number }}đ</div>
+            <div class="ha-kpi-sub ha-num">
+              Chờ sàn trả (18:00): <strong>{{ hostPendingPayout() | number }}đ</strong>
+            </div>
           </div>
-          <div class="ha-kpi-foot">
-            <span>OTA: <strong>{{ periodOtaCount() }}</strong> · Quầy: <strong>{{ periodDirectCount() }}</strong></span>
-            <span>{{ periodNightsSold() }} đêm</span>
+          <div class="ha-kpi-foot ha-num">
+            <span>Công nợ sàn: <strong [style.color]="hostPlatformDebt() > 0 ? 'var(--ha-danger)' : ''">{{ hostPlatformDebt() | number }}đ</strong></span>
+            <span class="ha-pill" [ngClass]="hostPlatformDebt() > 0 ? 'ha-pill-danger' : 'ha-pill-ok'">
+              {{ hostPlatformDebt() > 0 ? 'Cần đối soát' : 'Sạch nợ' }}
+            </span>
           </div>
         </div>
       </div>
 
-      <!-- KPI 4: Net Profit -->
+      <!-- KPI 4: Net Profit & Cashflow -->
       <div class="col-12 col-sm-6 col-xl-3">
         <div class="ha-kpi-card" (click)="navigate('HOST_LEDGER')">
           <div>
             <div class="ha-kpi-head">
               <span class="ha-kpi-lbl">Dòng tiền ròng sổ quỹ</span>
-              <span class="ha-kpi-ico"><i class="fas fa-wallet"></i></span>
+              <span class="ha-kpi-ico is-warn"><i class="fas fa-scale-balanced"></i></span>
             </div>
-            <div class="ha-kpi-val">{{ periodNetProfit() | number }}đ</div>
+            <div class="ha-kpi-val ha-num">{{ periodNetProfit() | number }}đ</div>
+            <div class="ha-kpi-sub ha-num">
+              Thu {{ periodTotalRevenue() | number }}đ · Chi {{ periodExpenses() | number }}đ
+            </div>
           </div>
-          <div class="ha-kpi-foot">
-            <span>Chi phí: <strong>{{ periodExpenses() | number }}đ</strong></span>
-            <span class="ha-pill">Biên {{ profitMarginPercent() }}%</span>
+          <div class="ha-kpi-foot ha-num">
+            <span>Ưu đãi đã trừ: <strong>{{ periodDiscountsTotal() | number }}đ</strong></span>
+            <span class="ha-pill" [ngClass]="profitMarginPercent() >= 50 ? 'ha-pill-ok' : 'ha-pill-accent'">
+              Biên {{ profitMarginPercent() }}%
+            </span>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 3. OPERATIONAL QUICK STRIP (4 LIVE STATUS METRICS) -->
+    <!-- 3. FRONT-DESK COMMAND CENTER & LIVE ROOM / OPS STATUS -->
     <div class="row g-3 mb-3">
-      <div class="col-6 col-xl-3">
-        <div class="ha-op-card" (click)="navigate('HOST_BOOKINGS')">
-          <div class="d-flex align-items-center gap-3 min-w-0">
-            <span class="ha-op-ico"><i class="fas fa-key"></i></span>
-            <div class="min-w-0">
-              <div class="ha-op-title text-truncate">Chờ nhận phòng</div>
-              <div class="ha-op-val">{{ pendingCheckInCount() }} đơn</div>
+      <!-- Left: Front-Desk Queue & Latest Bookings -->
+      <div class="col-12 col-xl-7">
+        <div class="ha-card d-flex flex-column justify-content-between">
+          <div>
+            <div class="ha-card-head">
+              <div>
+                <h6 class="ha-card-title">Bàn điều phối Lễ tân &amp; Đơn đặt phòng</h6>
+                <div class="ha-card-sub">Theo dõi nhanh khách sắp nhận phòng, đang lưu trú và các đơn cần xử lý</div>
+              </div>
+              <button type="button" class="ha-link-btn" (click)="navigate('HOST_BOOKINGS')">
+                <span>Quản lý tất cả đơn</span>
+                <i class="fas fa-arrow-right"></i>
+              </button>
+            </div>
+
+            <div class="ha-fd-tabs">
+              <button type="button" class="ha-fd-tab" [class.active]="frontDeskTab() === 'PENDING_CHECKIN'" (click)="frontDeskTab.set('PENDING_CHECKIN')">
+                <span class="ha-dot" style="background: var(--ha-warn);"></span>
+                <span>Chờ nhận phòng</span>
+                <span class="ha-fd-count ha-num">{{ pendingCheckInRows().length }}</span>
+              </button>
+              <button type="button" class="ha-fd-tab" [class.active]="frontDeskTab() === 'CHECKED_IN'" (click)="frontDeskTab.set('CHECKED_IN')">
+                <span class="ha-dot" style="background: var(--ha-ok);"></span>
+                <span>Đang lưu trú</span>
+                <span class="ha-fd-count ha-num">{{ checkedInRows().length }}</span>
+              </button>
+              <button type="button" class="ha-fd-tab" [class.active]="frontDeskTab() === 'CHECKED_OUT'" (click)="frontDeskTab.set('CHECKED_OUT')">
+                <span class="ha-dot" style="background: var(--ha-accent);"></span>
+                <span>Đã trả phòng</span>
+                <span class="ha-fd-count ha-num">{{ checkedOutRows().length }}</span>
+              </button>
+              <button type="button" class="ha-fd-tab" [class.active]="frontDeskTab() === 'CANCELLED'" (click)="frontDeskTab.set('CANCELLED')">
+                <span class="ha-dot" style="background: var(--ha-danger);"></span>
+                <span>Hủy / No-Show</span>
+                <span class="ha-fd-count ha-num">{{ cancelledRows().length }}</span>
+              </button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="ha-table">
+                <thead>
+                  <tr>
+                    <th>Mã đơn &amp; Khách</th>
+                    <th>Phòng</th>
+                    <th>Nhận → Trả</th>
+                    <th class="text-center">Kênh</th>
+                    <th class="text-end">Tổng tiền</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let b of activeFrontDeskRows()" class="cursor-pointer" (click)="navigate('HOST_BOOKINGS')">
+                    <td>
+                      <div class="d-flex align-items-center gap-2">
+                        <span class="font-monospace fw-bold" style="color: var(--ha-text); font-size: 0.77rem;">{{ b.code }}</span>
+                        <span class="fw-semibold text-truncate" style="color: var(--ha-text); max-width: 150px;">{{ b.guestName }}</span>
+                      </div>
+                      <div class="ha-card-sub ha-num" *ngIf="b.guestPhone">{{ b.guestPhone }}</div>
+                    </td>
+                    <td>
+                      <span class="ha-pill ha-num">P.{{ b.roomNumber || '—' }}</span>
+                    </td>
+                    <td class="ha-num" style="white-space: nowrap; font-size: 0.76rem;">
+                      {{ b.checkInDate }} → {{ b.checkOutDate }}
+                      <div class="ha-card-sub">{{ b.nights }} đêm</div>
+                    </td>
+                    <td class="text-center">
+                      <span class="ha-pill" [ngClass]="b.channel === 'OTA' ? 'ha-pill-accent' : ''">
+                        {{ b.channel === 'OTA' ? 'Sàn OTA' : 'Tại quầy' }}
+                      </span>
+                    </td>
+                    <td class="text-end ha-num">
+                      <div class="fw-bold" style="color: var(--ha-text);">{{ b.totalAmount | number }}đ</div>
+                      <div class="ha-card-sub" *ngIf="b.paidOnline" style="color: var(--ha-ok);">Đã TT online</div>
+                    </td>
+                  </tr>
+                  <tr *ngIf="activeFrontDeskRows().length === 0">
+                    <td colspan="5" class="ha-empty">
+                      Không có đơn đặt phòng nào trong mục này.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
-          <i class="fas fa-chevron-right ha-op-arrow"></i>
+
+          <div class="ha-chart-foot ha-num">
+            <span>Tổng toàn cơ sở: <strong>{{ state.bookings().length }}</strong> đơn (OTA: <strong>{{ periodOtaCount() }}</strong> · Quầy: <strong>{{ periodDirectCount() }}</strong> trong kỳ)</span>
+            <span *ngIf="cancelledRows().length > 0">Tỷ lệ hủy/No-Show: <strong>{{ cancelRatePercent() }}%</strong></span>
+          </div>
         </div>
       </div>
 
-      <div class="col-6 col-xl-3">
-        <div class="ha-op-card" (click)="navigate('HOST_HOUSEKEEPING')">
-          <div class="d-flex align-items-center gap-3 min-w-0">
-            <span class="ha-op-ico"><i class="fas fa-broom"></i></span>
-            <div class="min-w-0">
-              <div class="ha-op-title text-truncate">Buồng phòng / Bảo trì</div>
-              <div class="ha-op-val">{{ pendingHousekeepingAndMaintCount() }} việc</div>
+      <!-- Right: Realtime Room Inventory Matrix & Operational Checklist -->
+      <div class="col-12 col-xl-5">
+        <div class="ha-card d-flex flex-column justify-content-between">
+          <div>
+            <div class="ha-card-head">
+              <div>
+                <h6 class="ha-card-title">Kho phòng trực tiếp &amp; Việc cần xử lý</h6>
+                <div class="ha-card-sub">Tình trạng {{ totalRoomsCount() }} phòng và các đầu việc vận hành trong ngày</div>
+              </div>
+              <button type="button" class="ha-link-btn" (click)="navigate('HOST_ROOMS')">
+                <span>Sơ đồ phòng</span>
+                <i class="fas fa-arrow-right"></i>
+              </button>
             </div>
-          </div>
-          <i class="fas fa-chevron-right ha-op-arrow"></i>
-        </div>
-      </div>
 
-      <div class="col-6 col-xl-3">
-        <div class="ha-op-card" (click)="navigate('HOST_MARKETPLACE')">
-          <div class="d-flex align-items-center gap-3 min-w-0">
-            <span class="ha-op-ico"><i class="fas fa-globe"></i></span>
-            <div class="min-w-0">
-              <div class="ha-op-title text-truncate">Tin đăng sàn OTA</div>
-              <div class="ha-op-val">{{ activeListingsCount() }}/{{ state.marketplaceListings().length }} live</div>
+            <!-- 5 Room Status Tiles -->
+            <div class="ha-room-matrix">
+              <div class="ha-rm-tile" (click)="navigate('HOST_ROOMS')">
+                <div class="ha-rm-val ha-num" style="color: var(--ha-ok);">{{ availableRoomsCount() }}</div>
+                <div class="ha-rm-lbl">Phòng trống</div>
+              </div>
+              <div class="ha-rm-tile" (click)="navigate('HOST_ROOMS')">
+                <div class="ha-rm-val ha-num" style="color: var(--ha-accent);">{{ occupiedRoomsCount() }}</div>
+                <div class="ha-rm-lbl">Đang có khách</div>
+              </div>
+              <div class="ha-rm-tile" (click)="navigate('HOST_ROOMS')">
+                <div class="ha-rm-val ha-num">{{ bookedRoomsCount() }}</div>
+                <div class="ha-rm-lbl">Đã đặt trước</div>
+              </div>
+              <div class="ha-rm-tile" (click)="navigate('HOST_HOUSEKEEPING')">
+                <div class="ha-rm-val ha-num" [style.color]="onlyCleaningRoomsCount() > 0 ? 'var(--ha-warn)' : ''">{{ onlyCleaningRoomsCount() }}</div>
+                <div class="ha-rm-lbl">Đang dọn</div>
+              </div>
+              <div class="ha-rm-tile" (click)="navigate('HOST_HOUSEKEEPING')">
+                <div class="ha-rm-val ha-num" [style.color]="maintenanceRoomsCount() > 0 ? 'var(--ha-danger)' : ''">{{ maintenanceRoomsCount() }}</div>
+                <div class="ha-rm-lbl">Bảo trì</div>
+              </div>
             </div>
-          </div>
-          <i class="fas fa-chevron-right ha-op-arrow"></i>
-        </div>
-      </div>
 
-      <div class="col-6 col-xl-3">
-        <div class="ha-op-card" (click)="navigate('HOST_CUSTOMERS')">
-          <div class="d-flex align-items-center gap-3 min-w-0">
-            <span class="ha-op-ico"><i class="fas fa-users"></i></span>
-            <div class="min-w-0">
-              <div class="ha-op-title text-truncate">Khách lưu trú &amp; Nhân sự</div>
-              <div class="ha-op-val">{{ state.guestProfiles().length }} khách · {{ state.agentStaffList().length }} NV</div>
+            <!-- Segmented Bar -->
+            <div class="ha-seg-bar">
+              <div class="ha-seg-part" [style.width.%]="roomStatusPct('OCCUPIED')" style="background: var(--ha-accent);" title="Đang ở"></div>
+              <div class="ha-seg-part" [style.width.%]="roomStatusPct('BOOKED')" style="background: #818cf8; opacity: 0.72;" title="Đã đặt trước"></div>
+              <div class="ha-seg-part" [style.width.%]="roomStatusPct('CLEANING')" style="background: var(--ha-warn);" title="Đang dọn / Bảo trì"></div>
+              <div class="ha-seg-part" [style.width.%]="roomStatusPct('AVAILABLE')" style="background: var(--ha-ok); opacity: 0.45;" title="Sẵn sàng đón khách"></div>
+            </div>
+
+            <!-- Actionable Operations Checklist -->
+            <div class="ha-ops-list">
+              <div class="ha-ops-row" (click)="navigate('HOST_HOUSEKEEPING')">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                  <span class="ha-ops-ico"><i class="fas fa-broom"></i></span>
+                  <div class="min-w-0">
+                    <div class="ha-ops-name">Buồng phòng &amp; Bảo trì kỹ thuật</div>
+                    <div class="ha-ops-hint">{{ pendingHousekeepingCount() }} phòng chờ dọn · {{ openMaintenanceCount() }} phiếu sửa chữa</div>
+                  </div>
+                </div>
+                <span class="ha-pill ha-num" [ngClass]="pendingHousekeepingAndMaintCount() > 0 ? 'ha-pill-warn' : 'ha-pill-ok'">
+                  {{ pendingHousekeepingAndMaintCount() }} việc
+                </span>
+              </div>
+
+              <div class="ha-ops-row" (click)="navigate('HOST_MARKETPLACE')">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                  <span class="ha-ops-ico"><i class="fas fa-globe"></i></span>
+                  <div class="min-w-0">
+                    <div class="ha-ops-name">Tin đăng trên sàn SmartStay OTA</div>
+                    <div class="ha-ops-hint">{{ totalListingViews() | number }} lượt xem · {{ activeVouchersCount() }} voucher đang chạy</div>
+                  </div>
+                </div>
+                <span class="ha-pill ha-pill-accent ha-num">
+                  {{ activeListingsCount() }}/{{ state.marketplaceListings().length }} live
+                </span>
+              </div>
+
+              <div class="ha-ops-row" (click)="navigate('HOST_LEASES')">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                  <span class="ha-ops-ico"><i class="fas fa-file-signature"></i></span>
+                  <div class="min-w-0">
+                    <div class="ha-ops-name">Hợp đồng thuê dài hạn &amp; Cư dân</div>
+                    <div class="ha-ops-hint">{{ state.guestProfiles().length }} hồ sơ khách CRM · {{ state.agentStaffList().length }} nhân sự</div>
+                  </div>
+                </div>
+                <span class="ha-pill ha-num">{{ activeLeasesCount() }} HĐ hiệu lực</span>
+              </div>
+
+              <div class="ha-ops-row" (click)="navigate('HOST_LEDGER')">
+                <div class="d-flex align-items-center gap-3 min-w-0">
+                  <span class="ha-ops-ico"><i class="fas fa-money-bill-transfer"></i></span>
+                  <div class="min-w-0">
+                    <div class="ha-ops-name">Lịch sàn giải ngân về Ví Host</div>
+                    <div class="ha-ops-hint">Tự động 18:00 hàng ngày · {{ hostPendingPayoutCount() }} đơn chờ chi trả</div>
+                  </div>
+                </div>
+                <span class="ha-pill ha-pill-ok ha-num">{{ hostPendingPayout() | number }}đ</span>
+              </div>
             </div>
           </div>
-          <i class="fas fa-chevron-right ha-op-arrow"></i>
         </div>
       </div>
     </div>
 
-    <!-- 4. CHART & REVENUE COMPOSITION -->
+    <!-- 4. REVENUE TREND CHART & REVENUE / CHANNEL BREAKDOWN -->
     <div class="row g-3 mb-3">
-      <!-- Left: Revenue Chart -->
+      <!-- Left: Revenue Bar Chart -->
       <div class="col-12 col-xl-8">
         <div class="ha-card d-flex flex-column justify-content-between">
           <div>
             <div class="ha-card-head">
               <div>
                 <h6 class="ha-card-title">Biến động doanh thu theo thời gian</h6>
-                <div class="ha-card-sub">Tổng hợp tiền phòng và dịch vụ phát sinh theo từng mốc thời gian thực</div>
+                <div class="ha-card-sub">Phân tách tiền phòng lưu trú và doanh thu dịch vụ / Minibar</div>
               </div>
               <div class="ha-legend">
                 <span><span class="ha-legend-dot" style="background: var(--ha-accent);"></span>Tiền phòng</span>
@@ -788,7 +1106,7 @@ interface RealServicePerformance {
 
             <div class="ha-chart-grid">
               <div class="ha-bar-col" *ngFor="let bucket of dailyBuckets()">
-                <div class="ha-bar-top-val">
+                <div class="ha-bar-top-val ha-num">
                   {{ bucket.totalRevenue > 0 ? formatShortMoney(bucket.totalRevenue) : '—' }}
                 </div>
                 <div class="ha-bar-track">
@@ -816,9 +1134,9 @@ interface RealServicePerformance {
             </div>
           </div>
 
-          <div class="ha-chart-foot">
+          <div class="ha-chart-foot ha-num">
             <div *ngIf="peakBucket() as peak">
-              Cao điểm nhất: <strong>{{ peak.label }} ({{ peak.subLabel }})</strong> — <strong>{{ peak.totalRevenue | number }}đ</strong> ({{ peak.bookingsCount }} đơn)
+              Cao điểm: <strong>{{ peak.label }} ({{ peak.subLabel }})</strong> — <strong>{{ peak.totalRevenue | number }}đ</strong> ({{ peak.bookingsCount }} đơn)
             </div>
             <div *ngIf="!peakBucket()">
               Chưa phát sinh doanh thu trong khoảng thời gian đã chọn.
@@ -837,13 +1155,12 @@ interface RealServicePerformance {
             <div class="ha-card-head">
               <div>
                 <h6 class="ha-card-title">Cơ cấu nguồn thu &amp; Kênh bán</h6>
-                <div class="ha-card-sub">Phân bổ tỷ trọng doanh thu và nguồn đặt phòng</div>
+                <div class="ha-card-sub">Phân bổ tỷ trọng doanh thu và hiệu quả kênh đặt phòng</div>
               </div>
             </div>
 
-            <!-- Room Revenue Share -->
             <div class="ha-prog-row">
-              <div class="ha-prog-head">
+              <div class="ha-prog-head ha-num">
                 <span class="ha-prog-lbl">Tiền phòng lưu trú</span>
                 <span class="ha-prog-val">{{ periodRoomRevenue() | number }}đ ({{ roomRevenueShare() }}%)</span>
               </div>
@@ -852,9 +1169,8 @@ interface RealServicePerformance {
               </div>
             </div>
 
-            <!-- Service / Minibar Revenue Share -->
             <div class="ha-prog-row">
-              <div class="ha-prog-head">
+              <div class="ha-prog-head ha-num">
                 <span class="ha-prog-lbl">Dịch vụ &amp; Minibar F&amp;B</span>
                 <span class="ha-prog-val">{{ periodServiceRevenue() | number }}đ ({{ serviceRevenueShare() }}%)</span>
               </div>
@@ -863,80 +1179,79 @@ interface RealServicePerformance {
               </div>
             </div>
 
-            <!-- OTA vs Direct Channel Share -->
             <div class="ha-prog-row">
-              <div class="ha-prog-head">
-                <span class="ha-prog-lbl">Tỷ trọng đặt qua Sàn OTA</span>
+              <div class="ha-prog-head ha-num">
+                <span class="ha-prog-lbl">Đặt phòng qua Sàn OTA</span>
                 <span class="ha-prog-val">{{ periodOtaCount() }}/{{ periodValidBookings().length }} đơn ({{ otaChannelShare() }}%)</span>
               </div>
               <div class="ha-prog-track">
-                <div class="ha-prog-fill" [style.width.%]="otaChannelShare()"></div>
+                <div class="ha-prog-fill fill-ok" [style.width.%]="otaChannelShare()"></div>
               </div>
             </div>
 
-            <!-- 2 Real Mini Stat Boxes -->
             <div class="row g-2 mt-2">
               <div class="col-6">
-                <div class="ha-mini-box">
+                <div class="ha-mini-box ha-num">
+                  <div class="ha-mini-lbl">Đặt trực tiếp tại quầy</div>
+                  <div class="ha-mini-val">{{ periodDirectCount() }} đơn</div>
+                  <div class="ha-mini-sub">{{ 100 - otaChannelShare() }}% tổng lượt đặt</div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="ha-mini-box ha-num">
                   <div class="ha-mini-lbl">Ưu đãi Voucher / VIP</div>
                   <div class="ha-mini-val">-{{ periodDiscountsTotal() | number }}đ</div>
                   <div class="ha-mini-sub">{{ periodDiscountedBookingsCount() }} đơn áp dụng</div>
                 </div>
               </div>
               <div class="col-6">
-                <div class="ha-mini-box">
-                  <div class="ha-mini-lbl">Giá trị đơn TB (ADR)</div>
-                  <div class="ha-mini-val">{{ averageBookingValue() | number:'1.0-0' }}đ</div>
-                  <div class="ha-mini-sub">{{ totalListingViews() | number }} lượt xem OTA</div>
+                <div class="ha-mini-box ha-num">
+                  <div class="ha-mini-lbl">Đã rút về ngân hàng</div>
+                  <div class="ha-mini-val">{{ hostWithdrawnTotal() | number }}đ</div>
+                  <div class="ha-mini-sub">{{ hostFinance()?.bankName || 'Chưa liên kết NH' }}</div>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <!-- Room Inventory Status Strip -->
-          <div class="mt-3 pt-3" style="border-top: 1px solid var(--ha-border);">
-            <div class="d-flex align-items-center justify-content-between mb-2" style="font-size: 0.74rem;">
-              <span style="color: var(--ha-muted); font-weight: 600;">Trạng thái kho phòng ({{ totalRoomsCount() }})</span>
-              <span style="color: var(--ha-secondary); font-weight: 600;">{{ occupiedRoomsCount() }} ở · {{ bookedRoomsCount() }} đặt · {{ availableRoomsCount() }} trống</span>
-            </div>
-            <div class="ha-seg-bar">
-              <div class="ha-seg-part" [style.width.%]="roomStatusPct('OCCUPIED')" style="background: var(--ha-accent);" title="Đang ở"></div>
-              <div class="ha-seg-part" [style.width.%]="roomStatusPct('BOOKED')" style="background: #818cf8; opacity: 0.7;" title="Đã đặt trước"></div>
-              <div class="ha-seg-part" [style.width.%]="roomStatusPct('CLEANING')" style="background: var(--ha-bar-secondary);" title="Đang dọn / Bảo trì"></div>
+              <div class="col-6">
+                <div class="ha-mini-box ha-num">
+                  <div class="ha-mini-lbl">Hoa hồng &amp; VAT sàn</div>
+                  <div class="ha-mini-val">{{ state.platformCommissionRate() }}% · {{ state.platformVatRate() }}%</div>
+                  <div class="ha-mini-sub">Cấu hình áp dụng hiện tại</div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- 5. TOP PERFORMING ROOMS & TOP SERVICES TABLES -->
+    <!-- 5. DETAILED PERFORMANCE TABLES (TOP ROOMS + SERVICES / RECENT CASHFLOW) -->
     <div class="row g-3">
       <!-- Left: Top Performing Rooms -->
       <div class="col-12 col-xl-7">
-        <div class="modern-card border border-secondary border-opacity-25 shadow-lg rounded-4 p-4 h-100">
-          <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="ha-card">
+          <div class="ha-card-head">
             <div>
-              <h5 class="card-title-text mb-0">Hiệu Suất Khai Thác Theo Phòng</h5>
-              <div class="text-secondary micro-text">Xếp hạng doanh thu và số đêm đã bán thực tế của từng phòng</div>
+              <h6 class="ha-card-title">Hiệu suất khai thác theo phòng</h6>
+              <div class="ha-card-sub">Xếp hạng doanh thu, số đêm đã bán và tỷ lệ lấp đầy thực tế</div>
             </div>
-            <span class="ha-pill">{{ realTopRooms().length }} phòng</span>
+            <span class="ha-pill ha-num">{{ realTopRooms().length }} phòng</span>
           </div>
 
           <div class="table-responsive">
-            <table class="table table-modern align-middle">
+            <table class="ha-table">
               <thead>
                 <tr>
-                  <th style="width: 48px;" class="text-center">#</th>
+                  <th style="width: 44px;" class="text-center">#</th>
                   <th>Phòng</th>
-                  <th>Hạng Phòng</th>
+                  <th>Hạng phòng</th>
                   <th class="text-center">Đơn / Đêm</th>
-                  <th class="text-center">Trạng Thái</th>
-                  <th class="text-end">Doanh Thu</th>
+                  <th class="text-center">Trạng thái</th>
+                  <th class="text-end">Doanh thu</th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngIf="paginatedTopRooms().length === 0">
-                  <td colspan="6" class="text-center py-5 text-secondary micro-text">Chưa có dữ liệu phòng trong cơ sở này.</td>
+                  <td colspan="6" class="ha-empty">Chưa có dữ liệu phòng trong cơ sở này.</td>
                 </tr>
                 <tr *ngFor="let room of paginatedTopRooms(); let i = index">
                   <td class="text-center">
@@ -946,18 +1261,19 @@ interface RealServicePerformance {
                   </td>
                   <td>
                     <div class="fw-bold" style="color: var(--ha-text);">Phòng {{ room.roomNumber }}</div>
-                    <div class="text-secondary micro-text">Tầng {{ room.floor || 1 }}</div>
+                    <div class="ha-card-sub">Tầng {{ room.floor || 1 }} · Công suất {{ room.occupancyPercent }}%</div>
                   </td>
                   <td><span class="ha-pill">{{ room.roomType }}</span></td>
-                  <td class="text-center font-monospace">
+                  <td class="text-center ha-num">
                     <strong style="color: var(--ha-text);">{{ room.bookingsCount }}</strong> đơn · {{ room.nightsSold }} đêm
                   </td>
                   <td class="text-center">
-                    <span class="ha-pill" [class.ha-pill-accent]="room.status === 'OCCUPIED'">
+                    <span class="ha-pill"
+                          [ngClass]="room.status === 'OCCUPIED' ? 'ha-pill-accent' : (room.status === 'AVAILABLE' ? 'ha-pill-ok' : 'ha-pill-warn')">
                       {{ formatRoomStatus(room.status) }}
                     </span>
                   </td>
-                  <td class="text-end font-monospace fw-bold" style="color: var(--ha-text);">
+                  <td class="text-end ha-num fw-bold" style="color: var(--ha-text);">
                     {{ room.revenue | number }}đ
                   </td>
                 </tr>
@@ -977,39 +1293,45 @@ interface RealServicePerformance {
         </div>
       </div>
 
-      <!-- Right: Top Selling Services & Minibar -->
+      <!-- Right: Switchable Top Services & Recent Cashflow -->
       <div class="col-12 col-xl-5">
-        <div class="modern-card border border-secondary border-opacity-25 shadow-lg rounded-4 p-4 h-100">
-          <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="ha-card">
+          <div class="ha-card-head">
             <div>
-              <h5 class="card-title-text mb-0">Dịch Vụ &amp; Minibar Bán Chạy</h5>
-              <div class="text-secondary micro-text">Thống kê thực tế từ các đơn dịch vụ đã ghi nhận</div>
+              <h6 class="ha-card-title">
+                {{ rightPerfTab() === 'SERVICES' ? 'Dịch vụ & Minibar bán chạy' : 'Giao dịch sổ quỹ gần nhất' }}
+              </h6>
+              <div class="ha-card-sub">
+                {{ rightPerfTab() === 'SERVICES' ? 'Thống kê thực tế từ các đơn gọi dịch vụ' : 'Thu / chi mới nhất phát sinh tại cơ sở' }}
+              </div>
             </div>
-            <span class="ha-pill">{{ state.services().length }} danh mục</span>
+            <div class="ha-range-group">
+              <button type="button" class="ha-range-btn" [class.active]="rightPerfTab() === 'SERVICES'" (click)="rightPerfTab.set('SERVICES')">Dịch vụ</button>
+              <button type="button" class="ha-range-btn" [class.active]="rightPerfTab() === 'TRANSACTIONS'" (click)="rightPerfTab.set('TRANSACTIONS')">Sổ quỹ</button>
+            </div>
           </div>
 
-          <div class="table-responsive">
-            <table class="table table-modern align-middle">
+          <!-- Sub-view A: Top Services -->
+          <div *ngIf="rightPerfTab() === 'SERVICES'" class="table-responsive">
+            <table class="ha-table">
               <thead>
                 <tr>
-                  <th>Sản Phẩm / Dịch Vụ</th>
-                  <th class="text-center">Số Lượng</th>
-                  <th class="text-end">Doanh Thu</th>
+                  <th>Sản phẩm / Dịch vụ</th>
+                  <th class="text-center">SL</th>
+                  <th class="text-end">Doanh thu</th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngIf="paginatedTopMinibar().length === 0">
-                  <td colspan="3" class="text-center py-5 text-secondary micro-text">
-                    Chưa có đơn dịch vụ / Minibar phát sinh trong kỳ này.
-                  </td>
+                  <td colspan="3" class="ha-empty">Chưa có đơn dịch vụ / Minibar trong kỳ này.</td>
                 </tr>
                 <tr *ngFor="let item of paginatedTopMinibar()">
                   <td>
                     <div class="fw-bold" style="color: var(--ha-text);">{{ item.name }}</div>
-                    <div class="text-secondary micro-text">{{ item.category }} · {{ item.ordersCount }} lượt gọi</div>
+                    <div class="ha-card-sub">{{ item.category }} · {{ item.ordersCount }} lượt gọi</div>
                   </td>
-                  <td class="text-center font-monospace fw-bold" style="color: var(--ha-text);">x{{ item.quantity }}</td>
-                  <td class="text-end font-monospace fw-bold" style="color: var(--ha-text);">{{ item.revenue | number }}đ</td>
+                  <td class="text-center ha-num fw-bold" style="color: var(--ha-text);">x{{ item.quantity }}</td>
+                  <td class="text-end ha-num fw-bold" style="color: var(--ha-text);">{{ item.revenue | number }}đ</td>
                 </tr>
               </tbody>
             </table>
@@ -1024,6 +1346,40 @@ interface RealServicePerformance {
               (pageSizeChange)="topMinibarPageSize.set($event)">
             </app-table-pagination>
           </div>
+
+          <!-- Sub-view B: Recent Cashflow Transactions -->
+          <div *ngIf="rightPerfTab() === 'TRANSACTIONS'" class="table-responsive">
+            <table class="ha-table">
+              <thead>
+                <tr>
+                  <th>Nội dung &amp; Ngày</th>
+                  <th class="text-center">Loại</th>
+                  <th class="text-end">Số tiền</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngIf="recentTransactions().length === 0">
+                  <td colspan="3" class="ha-empty">Chưa có giao dịch sổ quỹ trong kỳ này.</td>
+                </tr>
+                <tr *ngFor="let tx of recentTransactions()" class="cursor-pointer" (click)="navigate('HOST_LEDGER')">
+                  <td>
+                    <div class="fw-semibold text-truncate" style="color: var(--ha-text); max-width: 210px;" [title]="tx.description || ''">
+                      {{ tx.description || tx.category || 'Giao dịch sổ quỹ' }}
+                    </div>
+                    <div class="ha-card-sub ha-num">{{ formatShortDate(tx.date) }} · {{ tx.paymentMethod || 'CASH' }}</div>
+                  </td>
+                  <td class="text-center">
+                    <span class="ha-pill" [ngClass]="tx.type === 'INCOME' ? 'ha-pill-ok' : 'ha-pill-danger'">
+                      {{ tx.type === 'INCOME' ? 'Thu' : 'Chi' }}
+                    </span>
+                  </td>
+                  <td class="text-end ha-num fw-bold" [style.color]="tx.type === 'INCOME' ? 'var(--ha-ok)' : 'var(--ha-danger)'">
+                    {{ tx.type === 'INCOME' ? '+' : '-' }}{{ (tx.amount || 0) | number }}đ
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </div>
@@ -1031,6 +1387,8 @@ interface RealServicePerformance {
 })
 export class HostAnalyticsComponent {
   readonly state = inject(AgentStateService);
+  readonly ledgerService = inject(HostLedgerService);
+  private readonly langService = inject(LanguageService);
 
   @Input() hasPermission: (actionCode: string) => boolean = () => true;
   @Input() agentAnalyticsTimeRange!: WritableSignal<AnalyticsRange>;
@@ -1056,7 +1414,16 @@ export class HostAnalyticsComponent {
   @Output() onRefresh = new EventEmitter<void>();
   @Output() onNavigateTab = new EventEmitter<string>();
 
+  readonly todayDisplay = new Date().toLocaleDateString('vi-VN', {
+    weekday: 'long',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric'
+  });
+
   localRange = signal<AnalyticsRange>('30D');
+  frontDeskTab = signal<FrontDeskTab>('PENDING_CHECKIN');
+  rightPerfTab = signal<RightPerfTab>('SERVICES');
   topRoomsPageIndex = signal<number>(0);
   topRoomsPageSize = signal<number>(5);
   topMinibarPageIndex = signal<number>(0);
@@ -1066,11 +1433,25 @@ export class HostAnalyticsComponent {
     return this.agentAnalyticsTimeRange ? this.agentAnalyticsTimeRange() : this.localRange();
   });
 
+  hostFinance = computed(() => this.ledgerService.hostDashboard());
+  activePlan = computed(() => this.hostFinance()?.activeSubscription || null);
+  hostWalletBalance = computed(() => Number(this.hostFinance()?.availablePayoutBalance || 0));
+  hostPendingPayout = computed(() => Number(this.hostFinance()?.payoutPolicy?.pendingPayoutTotal ?? this.hostFinance()?.pendingBalance ?? 0));
+  hostPendingPayoutCount = computed(() => Number(this.hostFinance()?.payoutPolicy?.pendingPayoutCount ?? 0));
+  hostPlatformDebt = computed(() => Number(this.hostFinance()?.amountDue || 0));
+  hostWithdrawnTotal = computed(() => Number(this.hostFinance()?.totalWithdrawnAmount || 0));
+  hostDebtStatus = computed(() => String(this.hostFinance()?.debtLockStatus || 'CLEAR').toUpperCase());
+
   selectRange(r: AnalyticsRange): void {
     this.localRange.set(r);
     this.topRoomsPageIndex.set(0);
     this.topMinibarPageIndex.set(0);
     this.onSetTimeRange.emit(r);
+  }
+
+  refreshDashboard(): void {
+    this.ledgerService.loadHostFinance(String(this.state.getCurrentMainAgentId()));
+    this.onRefresh.emit();
   }
 
   navigate(tab: string): void {
@@ -1111,7 +1492,9 @@ export class HostAnalyticsComponent {
   occupiedRoomsCount = computed(() => this.scopedRooms().filter(r => r.status === 'OCCUPIED').length);
   bookedRoomsCount = computed(() => this.scopedRooms().filter(r => r.status === 'BOOKED').length);
   availableRoomsCount = computed(() => this.scopedRooms().filter(r => r.status === 'AVAILABLE').length);
-  cleaningRoomsCount = computed(() => this.scopedRooms().filter(r => r.status === 'CLEANING' || r.status === 'MAINTENANCE').length);
+  onlyCleaningRoomsCount = computed(() => this.scopedRooms().filter(r => r.status === 'CLEANING').length);
+  maintenanceRoomsCount = computed(() => this.scopedRooms().filter(r => r.status === 'MAINTENANCE').length);
+  cleaningRoomsCount = computed(() => this.onlyCleaningRoomsCount() + this.maintenanceRoomsCount());
 
   liveOccupancyRate = computed(() => {
     const total = this.totalRoomsCount();
@@ -1119,22 +1502,95 @@ export class HostAnalyticsComponent {
     return Math.round((this.occupiedRoomsCount() / total) * 100);
   });
 
-  roomStatusPct(status: 'OCCUPIED' | 'BOOKED' | 'CLEANING'): number {
+  revPar = computed(() => {
+    const total = this.totalRoomsCount();
+    if (total === 0) return 0;
+    const days = this.activeRange() === 'TODAY' ? 1 : this.activeRange() === '7D' ? 7 : this.activeRange() === 'QUARTER' ? 90 : 30;
+    return this.periodRoomRevenue() / (total * days);
+  });
+
+  roomStatusPct(status: 'OCCUPIED' | 'BOOKED' | 'CLEANING' | 'AVAILABLE'): number {
     const total = this.totalRoomsCount();
     if (total === 0) return 0;
     const count = status === 'OCCUPIED'
       ? this.occupiedRoomsCount()
       : status === 'BOOKED'
         ? this.bookedRoomsCount()
-        : this.cleaningRoomsCount();
+        : status === 'AVAILABLE'
+          ? this.availableRoomsCount()
+          : this.cleaningRoomsCount();
     return Math.round((count / total) * 100);
   }
+
+  // Front-Desk Booking Rows
+  private mapBookingRow(b: any): FrontDeskBookingRow {
+    const st = String(b.status || '').toUpperCase();
+    const isOta = this.isOtaBooking(b);
+    const depositPaid = Number(b.depositPaid || 0);
+    return {
+      id: Number(b.id || 0),
+      code: `BK-${b.id}`,
+      guestName: b.customerName || b.guestName || 'Khách lưu trú',
+      guestPhone: b.customerPhone || b.guestPhone || '',
+      roomNumber: b.roomNumber || '',
+      checkInDate: this.formatShortDate(b.checkInDate),
+      checkOutDate: this.formatShortDate(b.checkOutDate),
+      nights: Number(b.nightsCount || 1),
+      channel: isOta ? 'OTA' : 'DIRECT',
+      status: st,
+      totalAmount: Number(b.totalAmount || 0),
+      paidOnline: isOta && depositPaid > 0
+    };
+  }
+
+  private sortBookingsDesc(list: any[]): FrontDeskBookingRow[] {
+    return [...list]
+      .sort((a, b) => Number(b.id || 0) - Number(a.id || 0))
+      .map(b => this.mapBookingRow(b));
+  }
+
+  pendingCheckInRows = computed(() =>
+    this.sortBookingsDesc((this.state.bookings() || []).filter(b => {
+      const st = String(b.status || '').toUpperCase();
+      return st === 'CONFIRMED' || st === 'BOOKED' || st === 'PENDING';
+    }))
+  );
+
+  checkedInRows = computed(() =>
+    this.sortBookingsDesc((this.state.bookings() || []).filter(b => String(b.status || '').toUpperCase() === 'CHECKED_IN'))
+  );
+
+  checkedOutRows = computed(() =>
+    this.sortBookingsDesc((this.state.bookings() || []).filter(b => String(b.status || '').toUpperCase() === 'CHECKED_OUT'))
+  );
+
+  cancelledRows = computed(() =>
+    this.sortBookingsDesc((this.state.bookings() || []).filter(b => {
+      const st = String(b.status || '').toUpperCase();
+      return st === 'CANCELLED' || st === 'NO_SHOW';
+    }))
+  );
+
+  activeFrontDeskRows = computed(() => {
+    switch (this.frontDeskTab()) {
+      case 'CHECKED_IN': return this.checkedInRows().slice(0, 6);
+      case 'CHECKED_OUT': return this.checkedOutRows().slice(0, 6);
+      case 'CANCELLED': return this.cancelledRows().slice(0, 6);
+      default: return this.pendingCheckInRows().slice(0, 6);
+    }
+  });
+
+  cancelRatePercent = computed(() => {
+    const total = (this.state.bookings() || []).length;
+    if (total === 0) return 0;
+    return Math.round((this.cancelledRows().length / total) * 100);
+  });
 
   // Period filtered collections
   periodValidBookings = computed(() => {
     return (this.state.bookings() || []).filter(b => {
       const st = String(b.status || '').toUpperCase();
-      if (st === 'CANCELLED') return false;
+      if (st === 'CANCELLED' || st === 'NO_SHOW') return false;
       return this.isInRange(b.createdAt || b.checkInDate);
     });
   });
@@ -1143,11 +1599,17 @@ export class HostAnalyticsComponent {
     return (this.state.transactions() || []).filter(t => this.isInRange(t.date));
   });
 
+  recentTransactions = computed(() => {
+    return [...this.periodTransactions()]
+      .sort((a, b) => new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime())
+      .slice(0, 6);
+  });
+
   periodServiceOrders = computed(() => {
     return (this.state.serviceOrders() || []).filter(o => this.isInRange(o.orderedAt));
   });
 
-  // Financial KPIs (Real ledger OR fallback to real bookings + service orders)
+  // Financial KPIs
   periodRoomRevenue = computed(() => {
     const ledgerRoom = this.periodTransactions()
       .filter(t => t.type === 'INCOME' && t.category === 'ROOM_RENT')
@@ -1200,7 +1662,7 @@ export class HostAnalyticsComponent {
 
   isOtaBooking(b: any): boolean {
     if (!b) return false;
-    if (b.bookingSource === 'ONLINE_MARKETPLACE') return true;
+    if (b.bookingSource === 'ONLINE_MARKETPLACE' || b.bookingSource === 'ONLINE_OTA') return true;
     const notes = String(b.notes || '').toLowerCase();
     return notes.includes('storefront') || notes.includes('sàn ota') || notes.includes('đặt hạng phòng');
   }
@@ -1237,29 +1699,32 @@ export class HostAnalyticsComponent {
     return this.periodRoomRevenue() / count;
   });
 
-  // Live operational counts
-  pendingCheckInCount = computed(() => {
-    return (this.state.bookings() || []).filter(b => {
-      const st = String(b.status || '').toUpperCase();
-      return st === 'CONFIRMED' || st === 'BOOKED' || st === 'PENDING';
-    }).length;
-  });
+  // Live operational metrics
+  openMaintenanceCount = computed(() =>
+    (this.state.maintenanceTickets() || []).filter(m => m.status !== 'RESOLVED').length
+  );
 
-  pendingHousekeepingAndMaintCount = computed(() => {
-    const hk = this.pendingHousekeepingCount();
-    const maint = (this.state.maintenanceTickets() || []).filter(m => m.status !== 'RESOLVED').length;
-    return hk + maint;
-  });
+  pendingHousekeepingAndMaintCount = computed(() =>
+    this.pendingHousekeepingCount() + this.openMaintenanceCount()
+  );
 
-  activeListingsCount = computed(() => {
-    return (this.state.marketplaceListings() || []).filter(l => (l as any).isPublished !== false && (l as any).status !== 'INACTIVE').length;
-  });
+  activeListingsCount = computed(() =>
+    (this.state.marketplaceListings() || []).filter(l => (l as any).isPublished !== false && (l as any).status !== 'INACTIVE').length
+  );
 
-  totalListingViews = computed(() => {
-    return (this.state.marketplaceListings() || []).reduce((s, l: any) => s + (Number(l.viewsCount || l.views) || 0), 0);
-  });
+  activeVouchersCount = computed(() =>
+    (this.state.vouchers() || []).filter(v => String((v as any).status || 'ACTIVE').toUpperCase() === 'ACTIVE').length
+  );
 
-  // Real Chart Buckets (7 daily bars for TODAY/7D/30D/ALL recent 7d, or 10 grouped buckets for 30D/QUARTER)
+  activeLeasesCount = computed(() =>
+    (this.state.leases() || []).filter(l => String(l.status || '').toUpperCase() === 'ACTIVE').length
+  );
+
+  totalListingViews = computed(() =>
+    (this.state.marketplaceListings() || []).reduce((s, l: any) => s + (Number(l.viewsCount || l.views) || 0), 0)
+  );
+
+  // Chart buckets
   dailyBuckets = computed<DailyBucket[]>(() => {
     const range = this.activeRange();
     const dayCount = range === 'TODAY' ? 7 : range === '7D' ? 7 : range === '30D' ? 10 : 7;
@@ -1331,11 +1796,10 @@ export class HostAnalyticsComponent {
   averageBucketRevenue = computed(() => {
     const list = this.dailyBuckets();
     if (list.length === 0) return 0;
-    const sum = list.reduce((s, b) => s + b.totalRevenue, 0);
-    return sum / list.length;
+    return list.reduce((s, b) => s + b.totalRevenue, 0) / list.length;
   });
 
-  // Real Top Performing Rooms (Computed from actual Rooms + Bookings)
+  // Top Performing Rooms
   realTopRooms = computed<RealRoomPerformance[]>(() => {
     const rooms = this.scopedRooms();
     const roomTypes = this.state.roomTypes();
@@ -1376,7 +1840,7 @@ export class HostAnalyticsComponent {
       .sort((a, b) => b.revenue - a.revenue || b.nightsSold - a.nightsSold);
   });
 
-  // Real Top Services & Minibar (Computed from actual ServiceOrders)
+  // Top Services & Minibar
   realTopServices = computed<RealServicePerformance[]>(() => {
     const orders = this.periodServiceOrders();
     const map = new Map<string, RealServicePerformance>();
@@ -1413,6 +1877,13 @@ export class HostAnalyticsComponent {
     return `${val}đ`;
   }
 
+  formatShortDate(raw?: string | null): string {
+    if (!raw) return '—';
+    const d = new Date(raw);
+    if (isNaN(d.getTime())) return String(raw).slice(0, 10);
+    return d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+  }
+
   formatRoomStatus(status: string): string {
     switch ((status || '').toUpperCase()) {
       case 'OCCUPIED': return 'Đang ở';
@@ -1434,32 +1905,41 @@ export class HostAnalyticsComponent {
   }
 
   exportCsvReport(): void {
+    const lang = this.langService.currentLang();
+    const isEn = lang === 'en';
+    const isJa = lang === 'ja';
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const fileName = `host_dashboard_${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.csv`;
+
     const rows: string[][] = [
-      ['Báo cáo Thống kê Agent Portal', this.state.selectedProperty()?.name || 'SmartStay'],
-      ['Khoảng thời gian', this.activeRange()],
-      ['Tổng doanh thu (VNĐ)', String(this.periodTotalRevenue())],
-      ['Tiền phòng (VNĐ)', String(this.periodRoomRevenue())],
-      ['Dịch vụ & Minibar (VNĐ)', String(this.periodServiceRevenue())],
-      ['Chi phí sổ quỹ (VNĐ)', String(this.periodExpenses())],
-      ['Dòng tiền ròng (VNĐ)', String(this.periodNetProfit())],
-      ['Số đơn đặt phòng', String(this.periodValidBookings().length)],
+      [isEn ? 'HOST OPERATIONS DASHBOARD REPORT' : isJa ? 'ホスト運営ダッシュボードレポート' : 'BÁO CÁO TỔNG QUAN VẬN HÀNH CƠ SỞ', this.state.getCurrentAgentPropertyName()],
+      [isEn ? 'Period' : isJa ? '期間' : 'Kỳ thống kê', this.activeRange(), isEn ? 'Exported At' : isJa ? '出力日時' : 'Thời điểm xuất', now.toLocaleString(isEn ? 'en-US' : isJa ? 'ja-JP' : 'vi-VN')],
+      [isEn ? 'Total Revenue (VND)' : isJa ? '総売上 (VND)' : 'Tổng doanh thu (VND)', String(this.periodTotalRevenue()), isEn ? 'Net Cashflow (VND)' : isJa ? '純キャッシュフロー (VND)' : 'Dòng tiền ròng (VND)', String(this.periodNetProfit())],
+      [isEn ? 'Host Wallet Balance (VND)' : isJa ? 'ホストウォレット残高 (VND)' : 'Số dư Ví Host (VND)', String(this.hostWalletBalance()), isEn ? 'Platform Debt (VND)' : isJa ? 'プラットフォーム未収金 (VND)' : 'Công nợ phí sàn (VND)', String(this.hostPlatformDebt())],
       [],
-      ['Phòng', 'Hạng phòng', 'Số đơn', 'Số đêm', 'Doanh thu (VNĐ)'],
+      isEn
+        ? ['Room', 'Room Type', 'Bookings', 'Nights Sold', 'Occupancy (%)', 'Status', 'Revenue (VND)']
+        : isJa
+          ? ['部屋番号', '部屋タイプ', '予約数', '販売泊数', '稼働率 (%)', 'ステータス', '売上 (VND)']
+          : ['Phòng', 'Hạng Phòng', 'Số Đơn', 'Số Đêm', 'Công Suất (%)', 'Trạng Thái', 'Doanh Thu (VND)'],
       ...this.realTopRooms().map(r => [
-        `Phòng ${r.roomNumber}`,
+        `P.${r.roomNumber}`,
         r.roomType,
         String(r.bookingsCount),
         String(r.nightsSold),
+        String(r.occupancyPercent),
+        this.formatRoomStatus(r.status),
         String(r.revenue)
       ])
     ];
 
-    const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `smartstay-host-analytics-${this.activeRange().toLowerCase()}.csv`;
+    link.download = fileName;
     link.click();
     URL.revokeObjectURL(url);
     this.onExportCsv.emit();

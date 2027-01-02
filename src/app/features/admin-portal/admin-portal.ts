@@ -37,6 +37,8 @@ import { AdminJobServiceComponent, JobServiceStatusDTO } from './components/admi
 import { AdminAiEngineComponent, AiEngineStatusDTO } from './components/admin-ai-engine.component';
 import { AdminSupportComponent } from './components/admin-support.component';
 import { AdminBlogComponent } from './components/admin-blog.component';
+import { AdminFinanceService } from './services/admin-finance.service';
+import { SupportService } from '../../core/services/support.service';
 import { ModuleInfoBadgeComponent, MODULE_BUSINESS_CATALOG } from '../../shared/components/module-info-badge/module-info-badge.component';
 import { environment } from '../../../environments/environment';
 
@@ -67,6 +69,9 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly notificationService = inject(NotificationService);
   private readonly location = inject(Location);
+  private readonly adminFinanceService = inject(AdminFinanceService);
+  private readonly supportService = inject(SupportService);
+  private lastAdminAlertTs = 0;
 
   constructor() {
     // Real-time SSE effect: when admin receives HOST_REQUEST event, reload requests instantly.
@@ -74,6 +79,32 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
     effect(() => {
       const incoming = this.notificationService.hostRequestReceived();
       if (incoming) {
+        this.loadRequestsOnly();
+      }
+    });
+
+    // Real-time SSE effect: refresh live sidebar alert badge counters whenever new events arrive.
+    effect(() => {
+      const alert = this.notificationService.realtimeAlert();
+      if (!alert || alert._ts <= this.lastAdminAlertTs || !this.isSuperAdmin()) return;
+      this.lastAdminAlertTs = alert._ts;
+      const t = (alert.type || '').toUpperCase();
+      if (t.includes('BOOKING')) {
+        this.http.get<any[]>(`${this.apiBaseUrl}/bookings`).subscribe({
+          next: d => { if (d) this.bookings.set(d); },
+          error: () => {}
+        });
+      } else if (t.includes('SUPPORT') || t.includes('TICKET') || t.includes('CSKH')) {
+        this.loadAdminSupportBadge();
+      } else if (t.includes('BLOG')) {
+        this.loadAdminBlogBadge();
+      } else if (t.includes('VIP')) {
+        this.loadAdminVipOrdersBadge();
+      } else if (t.includes('REVIEW')) {
+        this.loadAdminReviewsBadge();
+      } else if (t.includes('SETTLEMENT') || t.includes('PAYOUT') || t.includes('FINANCE') || t.includes('NOSHOW')) {
+        this.loadAdminFinanceBadge();
+      } else if (t.includes('HOST') || t.includes('UPGRADE') || t.includes('REQUEST')) {
         this.loadRequestsOnly();
       }
     });
@@ -2064,9 +2095,164 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
     }
   ]);
 
-  pendingSettlementCount = computed(() => this.settlements().filter(s => s.status === 'PENDING_APPROVAL').length);
+  // ========================================================
+  // LIVE SIDEBAR RED NOTIFICATION BADGE COUNTERS (ADMIN)
+  // ========================================================
+  private readonly ADMIN_BOOKINGS_SEEN_KEY = 'smartstay_admin_bookings_seen_max_id';
+  private readonly ADMIN_REVIEWS_SEEN_KEY = 'smartstay_admin_reviews_seen_max_id';
+  adminBookingsSeenMaxId = signal<number>(Number(localStorage.getItem('smartstay_admin_bookings_seen_max_id') || 0));
+  adminReviewsSeenMaxId = signal<number>(Number(localStorage.getItem('smartstay_admin_reviews_seen_max_id') || 0));
+  adminReviewsRawList = signal<any[]>([]);
+  openSupportTicketsCount = computed(() => this.supportService.adminUnreadCount());
+  pendingBlogPostsCount = signal<number>(0);
+  pendingVipOrdersCount = signal<number>(0);
+  pendingReviewsCount = signal<number>(0);
+
+  pendingAdminBookingsCount = computed(() => {
+    const list = this.bookings();
+    const seenMax = this.adminBookingsSeenMaxId();
+    return list.filter((b: any) => {
+      const st = String(b.status || '').toUpperCase();
+      if (st === 'PENDING' || st === 'CANCEL_REQUESTED') return true;
+      const id = Number(b.id || 0);
+      if (seenMax > 0 && id > seenMax) return true;
+      return false;
+    }).length;
+  });
+
+  pendingHotelsCount = computed(() =>
+    this.properties().filter((p: any) => {
+      const st = String(p.status || p.approvalStatus || '').toUpperCase();
+      return st === 'PENDING' || st === 'PENDING_APPROVAL';
+    }).length
+  );
+
+  pendingSettlementCount = computed(() => {
+    const settles = this.adminFinanceService.settlements();
+    const pendingSettles = settles.filter(s => {
+      const st = String(s.status || '').toUpperCase();
+      return st === 'PENDING' || st === 'AWAITING_SENIOR_APPROVAL' || st === 'ON_HOLD';
+    }).length;
+    const ns = this.adminFinanceService.noShowSplits()?.summary;
+    const pendingNoShow = Number(ns?.pendingCount || 0) + Number(ns?.overdueUncheckedInCount || 0);
+    const unpaidRecv = this.adminFinanceService.hostReceivables().filter(r => String(r.status || '').toUpperCase() !== 'SETTLED').length;
+    return pendingSettles + pendingNoShow + unpaidRecv;
+  });
+
   totalPaidPayoutAmount = computed(() => this.settlements().filter(s => s.status === 'PAID').reduce((acc, s) => acc + s.netPayoutAmount, 0));
   totalPendingPayoutAmount = computed(() => this.settlements().filter(s => s.status === 'PENDING_APPROVAL').reduce((acc, s) => acc + s.netPayoutAmount, 0));
+
+  private syncInitialAdminBookingsSeen(list: any[]): void {
+    const currentSeen = this.adminBookingsSeenMaxId();
+    if (currentSeen === 0 && list.length > 0) {
+      const maxId = list.reduce((m, b) => Math.max(m, Number(b?.id || 0)), 0);
+      if (maxId > 0) {
+        this.adminBookingsSeenMaxId.set(maxId);
+        localStorage.setItem(this.ADMIN_BOOKINGS_SEEN_KEY, String(maxId));
+      }
+    }
+  }
+
+  markAdminBookingsSeen(): void {
+    const list = this.bookings();
+    const maxId = list.reduce((m, b) => Math.max(m, Number(b?.id || 0)), this.adminBookingsSeenMaxId());
+    if (maxId > 0) {
+      this.adminBookingsSeenMaxId.set(maxId);
+      localStorage.setItem(this.ADMIN_BOOKINGS_SEEN_KEY, String(maxId));
+    }
+  }
+
+  loadAdminSidebarBadges(): void {
+    if (!this.isSuperAdmin()) return;
+    if (this.canAccessAdminTab('ADMIN_FINANCE')) this.loadAdminFinanceBadge();
+    if (this.canAccessAdminTab('ADMIN_SUPPORT')) this.loadAdminSupportBadge();
+    if (this.canAccessAdminTab('ADMIN_BLOG')) this.loadAdminBlogBadge();
+    if (this.canAccessAdminTab('ADMIN_PROMOTIONS')) this.loadAdminVipOrdersBadge();
+    if (this.canAccessAdminTab('ADMIN_REVIEWS')) this.loadAdminReviewsBadge();
+  }
+
+  private loadAdminFinanceBadge(): void {
+    this.adminFinanceService.loadSettlements();
+    this.adminFinanceService.loadNoShowSplits();
+    this.adminFinanceService.loadHostReceivables();
+  }
+
+  private loadAdminSupportBadge(): void {
+    this.supportService.refreshAdminUnreadCount();
+  }
+
+  private loadAdminBlogBadge(): void {
+    this.http.get<any[]>(`${environment.apiUrl}/blog/admin/posts`).subscribe({
+      next: rows => {
+        if (!Array.isArray(rows)) return;
+        const cnt = rows.filter(p => {
+          const st = String(p.status || '').toUpperCase();
+          return st === 'PENDING' || st === 'PENDING_REVIEW';
+        }).length;
+        this.pendingBlogPostsCount.set(cnt);
+      },
+      error: () => {}
+    });
+  }
+
+  private loadAdminVipOrdersBadge(): void {
+    this.http.get<any>(`${environment.apiUrl}/users/vip/admin/pass-orders`).subscribe({
+      next: res => {
+        const rows = Array.isArray(res) ? res : (Array.isArray(res?.content) ? res.content : (Array.isArray(res?.orders) ? res.orders : []));
+        const cnt = rows.filter((o: any) => String(o.status || '').toUpperCase() === 'WAITING_APPROVAL').length;
+        this.pendingVipOrdersCount.set(cnt);
+      },
+      error: () => {}
+    });
+  }
+
+  markAdminReviewsSeen(): void {
+    const rows = this.adminReviewsRawList();
+    const maxId = rows.reduce((m, r) => Math.max(m, Number(r?.id || 0)), this.adminReviewsSeenMaxId());
+    if (maxId > 0) {
+      this.adminReviewsSeenMaxId.set(maxId);
+      localStorage.setItem(this.ADMIN_REVIEWS_SEEN_KEY, String(maxId));
+    }
+    this.recomputeAdminReviewsBadge(rows);
+  }
+
+  onAdminReviewsPendingChange(moderationCount: number): void {
+    this.markAdminReviewsSeen();
+    this.pendingReviewsCount.set(moderationCount);
+  }
+
+  private recomputeAdminReviewsBadge(rows: any[]): void {
+    const seenMax = this.adminReviewsSeenMaxId();
+    const cnt = rows.filter(r => {
+      const st = String(r.status || '').toUpperCase();
+      if (st === 'PENDING' || st === 'REPORTED' || st === 'FLAGGED') return true;
+      const id = Number(r.id || 0);
+      return seenMax > 0 && id > seenMax;
+    }).length;
+    this.pendingReviewsCount.set(cnt);
+  }
+
+  private loadAdminReviewsBadge(): void {
+    this.http.get<any[]>(`${environment.apiUrl}/stay-manager/reviews/admin`).subscribe({
+      next: rows => {
+        if (!Array.isArray(rows)) return;
+        this.adminReviewsRawList.set(rows);
+        if (this.adminReviewsSeenMaxId() === 0 && rows.length > 0) {
+          const maxId = rows.reduce((m, r) => Math.max(m, Number(r?.id || 0)), 0);
+          if (maxId > 0) {
+            this.adminReviewsSeenMaxId.set(maxId);
+            localStorage.setItem(this.ADMIN_REVIEWS_SEEN_KEY, String(maxId));
+          }
+        }
+        if (this.activeNavTab() === 'ADMIN_REVIEWS') {
+          this.markAdminReviewsSeen();
+        } else {
+          this.recomputeAdminReviewsBadge(rows);
+        }
+      },
+      error: () => {}
+    });
+  }
 
   // ========================================================
   // AUDIT LOG SYSTEM SIGNALS (SYSTEM ADMIN & SECURITY)
@@ -3297,10 +3483,21 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
     this.http.get<any[]>(`${this.apiBaseUrl}/bookings`).subscribe({
       next: (d) => {
         this.bookingsLoadedFromApi.set(true);
-        if (d) this.bookings.set(d);
+        if (d) {
+          this.syncInitialAdminBookingsSeen(d);
+          this.bookings.set(d);
+          if (this.activeNavTab() === 'ADMIN_BOOKINGS') {
+            this.markAdminBookingsSeen();
+          }
+        }
       },
       error: () => {}
     });
+
+    // Load live sidebar notification badge counters for Admin Portal
+    if (this.isSuperAdmin()) {
+      this.loadAdminSidebarBadges();
+    }
 
     // 4. Vouchers (used by Admin Promotions)
     this.http.get<PromotionVoucher[]>(`${this.apiBaseUrl}/vouchers`).subscribe({
@@ -3348,27 +3545,7 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
 
     // 5. Real Platform Audit Logs & Platform Analytics Summary (PostgreSQL-backed)
     if (this.isSuperAdmin()) {
-      this.http.get<any[]>(`${environment.apiUrl}/users/audit-logs`).subscribe({
-        next: rows => {
-          if (Array.isArray(rows) && rows.length > 0) {
-            const mapped: AuditLogRecord[] = rows.map(r => ({
-              id: r.id,
-              timestamp: r.createdAt ? new Date(r.createdAt).toLocaleString('vi-VN') : '',
-              operator: r.actorUsername || 'system',
-              role: r.actorRole || 'ADMIN',
-              action: r.actionType || 'ACTION',
-              resource: r.targetResource || 'SYSTEM',
-              targetId: r.targetResource || `#${r.id}`,
-              scope: 'ALL',
-              ipAddress: r.ipAddress || '127.0.0.1',
-              status: r.severity === 'CRITICAL' ? 'BLOCKED' : (r.severity === 'WARNING' ? 'WARNING' : 'SUCCESS') as any,
-              details: r.details || ''
-            }));
-            this.auditLogs.set(mapped);
-          }
-        },
-        error: () => {}
-      });
+      this.loadAuditLogs();
 
       this.http.get<any>(`${this.apiBaseUrl}/reports/platform-summary`).subscribe({
         next: summary => {
@@ -3585,7 +3762,20 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const prevTab = this.activeNavTab();
     this.activeNavTab.set(tab);
+
+    if (tab === 'ADMIN_BOOKINGS') {
+      this.markAdminBookingsSeen();
+    }
+    if (tab === 'ADMIN_REVIEWS') {
+      this.markAdminReviewsSeen();
+    }
+    if (prevTab === 'ADMIN_SUPPORT' && tab !== 'ADMIN_SUPPORT') this.loadAdminSupportBadge();
+    if (prevTab === 'ADMIN_BLOG' && tab !== 'ADMIN_BLOG') this.loadAdminBlogBadge();
+    if (prevTab === 'ADMIN_PROMOTIONS' && tab !== 'ADMIN_PROMOTIONS') this.loadAdminVipOrdersBadge();
+    if (prevTab === 'ADMIN_REVIEWS' && tab !== 'ADMIN_REVIEWS') this.loadAdminReviewsBadge();
+    if (prevTab === 'ADMIN_FINANCE' && tab !== 'ADMIN_FINANCE') this.loadAdminFinanceBadge();
 
     // Update URL to reflect active tab instantly without component re-instantiation
     const slug = this.tabToSlug(tab);
@@ -6496,6 +6686,53 @@ export class AdminPortalComponent implements OnInit, OnDestroy {
     link.click();
     document.body.removeChild(link);
     this.toastService.success('📥 Đã xuất báo cáo quyết toán ra tệp CSV Excel thành công!');
+  }
+
+  loadAuditLogs(filters?: {
+    actionType?: string;
+    targetResource?: string;
+    status?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    keyword?: string;
+  }): void {
+    const params: string[] = [];
+    if (filters?.actionType && filters.actionType !== 'ALL') {
+      params.push(`actionType=${encodeURIComponent(filters.actionType)}`);
+    }
+    if (filters?.targetResource && filters.targetResource !== 'ALL') {
+      params.push(`targetResource=${encodeURIComponent(filters.targetResource)}`);
+    }
+    if (filters?.status && filters.status !== 'ALL') {
+      params.push(`status=${encodeURIComponent(filters.status)}`);
+    }
+    if (filters?.dateFrom) params.push(`dateFrom=${encodeURIComponent(filters.dateFrom)}`);
+    if (filters?.dateTo) params.push(`dateTo=${encodeURIComponent(filters.dateTo)}`);
+    if (filters?.keyword && filters.keyword.trim()) {
+      params.push(`keyword=${encodeURIComponent(filters.keyword.trim())}`);
+    }
+    const qs = params.length > 0 ? `?${params.join('&')}` : '';
+
+    this.http.get<any[]>(`${environment.apiUrl}/users/audit-logs${qs}`).subscribe({
+      next: rows => {
+        const mapped: AuditLogRecord[] = (Array.isArray(rows) ? rows : []).map(r => ({
+          id: r.id,
+          timestamp: r.createdAt ? new Date(r.createdAt).toLocaleString('vi-VN') : '',
+          createdAt: r.createdAt || undefined,
+          operator: r.actorUsername || 'system',
+          role: r.actorRole || 'ADMIN',
+          action: r.actionType || 'ACTION',
+          resource: r.targetResource || 'SYSTEM',
+          targetId: r.targetResource || `#${r.id}`,
+          scope: 'ALL',
+          ipAddress: r.ipAddress || '127.0.0.1',
+          status: r.severity === 'CRITICAL' ? 'BLOCKED' : (r.severity === 'WARNING' ? 'WARNING' : 'SUCCESS') as any,
+          details: r.details || ''
+        }));
+        this.auditLogs.set(mapped);
+      },
+      error: () => {}
+    });
   }
 
   exportAuditLogsCSV(): void {

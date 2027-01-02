@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges, computed, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -258,6 +258,7 @@ export interface HostPropertyReview {
 export class HostReviewsComponent implements OnChanges {
   @Input() propertyId: number | null = null;
   @Input() propertyName = '';
+  @Output() unrepliedCountChange = new EventEmitter<number>();
 
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
@@ -326,6 +327,7 @@ export class HostReviewsComponent implements OnChanges {
     this.http.get<HostPropertyReview[]>(`${environment.apiUrl}/stay-manager/reviews/property/${this.propertyId}`).subscribe({
       next: rows => {
         this.reviews.set(rows || []);
+        this.unrepliedCountChange.emit(this.unrepliedCount());
         this.isLoading.set(false);
       },
       error: () => this.isLoading.set(false)
@@ -360,6 +362,7 @@ export class HostReviewsComponent implements OnChanges {
         } : item));
         this.replyingId.set(null);
         this.replyDraft = '';
+        this.unrepliedCountChange.emit(this.unrepliedCount());
         this.toast.success('Đã gửi phản hồi công khai cho khách hàng!');
       },
       error: err => {

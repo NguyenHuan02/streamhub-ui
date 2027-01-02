@@ -1381,6 +1381,7 @@ export class AdminSupportComponent implements OnInit, OnDestroy {
 
     if (evt === 'ticket_created' && data?.id) {
       this.loadAnalytics();
+      this.supportService.refreshAdminUnreadCount();
       if (this.matchesCurrentQueue(data)) {
         this.tickets.update(list => list.some(i => i.id === data.id) ? list : [data, ...list]);
       }
@@ -1410,6 +1411,14 @@ export class AdminSupportComponent implements OnInit, OnDestroy {
         if (tk) this.selectedTicket.set({ ...tk, unreadByAdmin: 0 });
         this.messages.update(arr => arr.some(m => m.id === msg.id) ? arr : [...arr, msg]);
         this.scrollChatToBottom();
+        if ((msg.senderRole || '').toUpperCase() === 'CUSTOMER') {
+          this.supportService.getTicketDetail(tid).subscribe({
+            next: () => this.supportService.refreshAdminUnreadCount(),
+            error: () => {}
+          });
+        }
+      } else if ((msg.senderRole || '').toUpperCase() === 'CUSTOMER') {
+        this.supportService.refreshAdminUnreadCount();
       }
 
       if ((msg.senderRole || '').toUpperCase() === 'CUSTOMER') {
@@ -1513,7 +1522,13 @@ export class AdminSupportComponent implements OnInit, OnDestroy {
   }
 
   selectTicket(t: SupportTicketItem): void {
-    this.selectedTicket.set(t);
+    const hadUnread = Number(t.unreadByAdmin || 0) > 0;
+    const cleared = hadUnread ? { ...t, unreadByAdmin: 0 } : t;
+    this.selectedTicket.set(cleared);
+    if (hadUnread) {
+      this.tickets.update(list => list.map(i => i.id === t.id ? { ...i, unreadByAdmin: 0 } : i));
+      this.supportService.decrementAdminUnreadCount();
+    }
     this.aiDrafts.set([]);
     this.showAdminJumpBtn.set(false);
     this.loadTicketDetail(t.id, true);
@@ -1526,6 +1541,7 @@ export class AdminSupportComponent implements OnInit, OnDestroy {
         this.messages.set(res.messages || []);
         this.tickets.update(list => list.map(i => i.id === res.ticket.id ? res.ticket : i));
         this.loadAnalytics();
+        this.supportService.refreshAdminUnreadCount();
         this.scrollChatToBottom(forceScroll);
       },
       error: () => {}

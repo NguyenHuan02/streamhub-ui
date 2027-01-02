@@ -358,6 +358,7 @@ export interface SettlementRecord {
 export interface AuditLogRecord {
   id: number;
   timestamp: string;
+  createdAt?: string;
   operator: string;
   role: string;
   action: string;
@@ -365,7 +366,7 @@ export interface AuditLogRecord {
   targetId: string;
   scope: DataScope;
   ipAddress: string;
-  status: 'SUCCESS' | 'BLOCKED' | 'FAILED';
+  status: 'SUCCESS' | 'BLOCKED' | 'FAILED' | 'WARNING';
   details: string;
 }
 
