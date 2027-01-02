@@ -1,8 +1,10 @@
-import { Component, Input, Output, EventEmitter, OnInit, ElementRef, ViewChild } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { ActiveBillingReceipt, Property } from '../../../shared/models/dashboard.models';
 import { numberToVietnameseWords } from '../../../shared/utils/vietnamese-currency-words.util';
+import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-guest-invoice-modal',
@@ -16,16 +18,23 @@ import { numberToVietnameseWords } from '../../../shared/utils/vietnamese-curren
     <div class="invoice-toolbar d-flex align-items-center justify-content-between">
       <div class="d-flex align-items-center gap-2">
         <span class="toolbar-title-pill">
-          <i class="fas fa-file-invoice me-1 text-primary"></i> HÓA ĐƠN XUẤT CHO KHÁCH HÀNG
+          <i class="fas fa-receipt me-1"></i> Biên lai thanh toán
         </span>
         <span class="toolbar-status-pill">
-          <i class="fas fa-check-circle me-1"></i> ĐÃ THANH TOÁN
+          <span class="status-dot"></span> Đã thanh toán
+        </span>
+        <span class="toolbar-archive-pill" *ngIf="archivedFileName" [title]="archivedFinderPath || archivedFileName">
+          <i class="fas fa-folder-open me-1"></i> {{ archivedFileName }}
         </span>
       </div>
 
       <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn-invoice-archive" [disabled]="isArchiving" (click)="archiveToFinder(true)">
+          <i class="fas" [ngClass]="isArchiving ? 'fa-spinner fa-spin' : 'fa-save'" style="margin-right: 6px;"></i>
+          {{ isArchiving ? 'Đang lưu...' : 'Lưu kho Finder' }}
+        </button>
         <button type="button" class="btn-invoice-print" (click)="printInvoice()">
-          <i class="fas fa-print me-1.5"></i> In Hóa Đơn (A4)
+          <i class="fas fa-print me-1.5"></i> In Biên Lai (A4)
         </button>
         <button type="button" class="btn-invoice-close" (click)="closeModal()">
           <i class="fas fa-times me-1"></i> Đóng
@@ -36,254 +45,210 @@ import { numberToVietnameseWords } from '../../../shared/utils/vietnamese-curren
     <!-- MAIN SCROLL CONTAINER -->
     <div class="invoice-scroll-container">
       
-      <!-- 1. OFFICIAL PRINTABLE WHITE PAPER FOLIO -->
+      <!-- 1. OFFICIAL PRINTABLE A4 VIETNAMESE INVOICE (STANDARD E-INVOICE LAYOUT) -->
       <div class="official-invoice-paper" id="printableGuestInvoicePaper">
-        
-        <!-- BRAND HEADER -->
-        <div class="brand-header-flex">
-          <div class="d-flex align-items-center gap-3">
-            <div class="brand-emblem">
-              <i class="fas fa-hotel"></i>
+        <div class="invoice-legal-frame">
+
+          <!-- TOP SELLER & LEGAL SERIAL HEADER -->
+          <div class="inv-header">
+            <div class="inv-seller">
+              <div class="inv-seller-name">{{ (property?.name || 'CÔNG TY TNHH LƯU TRÚ SMARTSTAY HOSPITALITY') | uppercase }}</div>
+              <div class="inv-seller-line"><strong>Mã số thuế:</strong> <span class="inv-mono">0108992345-001</span></div>
+              <div class="inv-seller-line"><strong>Địa chỉ:</strong> {{ property?.address || '120 Bạch Đằng, Quận Hải Châu, TP. Đà Nẵng' }}</div>
+              <div class="inv-seller-line"><strong>Điện thoại:</strong> {{ property?.phone || '0912 345 678' }}</div>
             </div>
-            <div>
-              <h4 class="hotel-name mb-0">{{ property?.name || 'SMARTSTAY HOSPITALITY RESORT & HOTEL' }}</h4>
-              <div class="hotel-contact-line">
-                <i class="fas fa-map-marker-alt me-1 text-muted"></i> {{ property?.address || '120 Bạch Đằng, Quận Hải Châu, TP. Đà Nẵng' }}
-              </div>
-              <div class="hotel-contact-line">
-                <span><i class="fas fa-phone-alt me-1 text-muted"></i> Hotline: {{ property?.phone || '0912 345 678' }}</span>
-                <span class="mx-2">•</span>
-                <span>MST: <strong>0108992345-001</strong></span>
-              </div>
+
+            <div class="inv-serial-box">
+              <div class="inv-serial-row"><span>Số biên lai:</span> <strong class="inv-serial-no">BL-{{ invoiceNumber }}</strong></div>
+              <div class="inv-serial-row"><span>Mã đặt phòng:</span> <strong class="inv-mono">BK-{{ billing?.bookingId || '0000' }}</strong></div>
+              <div class="inv-serial-row"><span>Ngày lập:</span> <strong class="inv-mono">{{ currentDateStr }}</strong></div>
             </div>
           </div>
 
-          <div class="invoice-meta-box">
-            <div class="meta-row"><strong>Ký hiệu:</strong> STAY/26E</div>
-            <div class="meta-row"><strong>Số HĐ:</strong> <span class="font-mono text-danger fw-bold">{{ invoiceNumber }}</span></div>
-            <div class="meta-row"><strong>Ngày lập:</strong> {{ currentDateStr }}</div>
+          <!-- OFFICIAL TITLE -->
+          <div class="inv-title-section">
+            <div class="inv-title-main">BIÊN LAI THANH TOÁN DỊCH VỤ LƯU TRÚ</div>
+            <div class="inv-title-sub">(Guest Folio &amp; Official Payment Receipt)</div>
+            <div class="inv-title-date">{{ officialVietnameseDateStr }}</div>
+            <div class="inv-cqt-code">Mã đối soát: <span class="inv-mono">{{ verificationCode }}</span></div>
           </div>
-        </div>
 
-        <div class="divider-double my-3"></div>
-
-        <!-- INVOICE TITLE -->
-        <div class="text-center my-3">
-          <h3 class="invoice-main-title mb-1">HÓA ĐƠN BÁN HÀNG & DỊCH VỤ LƯU TRÚ</h3>
-          <div class="invoice-sub-title">HOTEL GUEST FOLIO & OFFICIAL RECEIPT</div>
-          <div class="invoice-date-line fst-italic">
-            Thời điểm xuất: {{ currentTimeStr }}
+          <!-- BUYER & STAY INFORMATION (CLEAN FULL-WIDTH ROWS) -->
+          <div class="inv-buyer-section">
+            <div class="inv-field-row">
+              <span class="inv-field-label">Họ tên khách hàng:</span>
+              <span class="inv-field-val inv-bold inv-upper">{{ billing?.customer?.fullName || 'Khách vãng lai' }}</span>
+            </div>
+            <div class="inv-field-row inv-field-split">
+              <div class="inv-field-half">
+                <span class="inv-field-label">CCCD / Hộ chiếu:</span>
+                <span class="inv-field-val inv-mono">{{ billing?.customer?.identityCard || '........................' }}</span>
+              </div>
+              <div class="inv-field-half">
+                <span class="inv-field-label">Số điện thoại:</span>
+                <span class="inv-field-val inv-mono">{{ billing?.customer?.phone || '........................' }}</span>
+              </div>
+            </div>
+            <div class="inv-field-row">
+              <span class="inv-field-label">Địa chỉ / Email:</span>
+              <span class="inv-field-val">{{ billing?.customer?.address || billing?.customer?.email || 'Việt Nam' }}</span>
+            </div>
+            <div class="inv-field-row inv-field-split">
+              <div class="inv-field-half">
+                <span class="inv-field-label">Phòng lưu trú:</span>
+                <span class="inv-field-val"><strong>Phòng {{ billing?.room?.roomNumber }}</strong> ({{ billing?.room?.roomType || 'Standard' }})</span>
+              </div>
+              <div class="inv-field-half">
+                <span class="inv-field-label">Thời gian ở:</span>
+                <span class="inv-field-val inv-mono">{{ billing?.stayDetails?.checkInDate }} – {{ billing?.stayDetails?.checkOutDate }} ({{ billing?.stayDetails?.nightsCount || 1 }} đêm)</span>
+              </div>
+            </div>
+            <div class="inv-field-row inv-field-split">
+              <div class="inv-field-half">
+                <span class="inv-field-label">Hình thức thanh toán:</span>
+                <span class="inv-field-val">{{ getPaymentMethodText(billing?.paymentMethod) }}</span>
+              </div>
+              <div class="inv-field-half">
+                <span class="inv-field-label">Trạng thái:</span>
+                <span class="inv-field-val inv-bold">Đã thanh toán ({{ currentDateStr }})</span>
+              </div>
+            </div>
           </div>
-        </div>
 
-        <!-- CUSTOMER & STAY INFO TABLE -->
-        <div class="guest-info-table-box mb-3">
-          <table class="table-guest-details">
-            <tr>
-              <td class="info-label-cell" style="width: 18%;">Khách hàng (Guest):</td>
-              <td class="info-value-cell" style="width: 32%;">
-                <strong class="text-uppercase">{{ billing?.customer?.fullName || 'Khách vãng lai' }}</strong>
-              </td>
-              <td class="info-label-cell" style="width: 18%;">Số phòng (Room No):</td>
-              <td class="info-value-cell" style="width: 32%;">
-                <strong class="text-primary font-mono fs-6">Phòng {{ billing?.room?.roomNumber }}</strong> 
-                <span class="text-muted ms-1">({{ billing?.room?.roomType || 'Standard' }})</span>
-              </td>
-            </tr>
-            <tr>
-              <td class="info-label-cell">CCCD / Passport:</td>
-              <td class="info-value-cell font-mono">{{ billing?.customer?.identityCard || 'Chưa cập nhật' }}</td>
-              <td class="info-label-cell">Ngày nhận (Check-in):</td>
-              <td class="info-value-cell font-mono">{{ billing?.stayDetails?.checkInDate }}</td>
-            </tr>
-            <tr>
-              <td class="info-label-cell">Số điện thoại:</td>
-              <td class="info-value-cell font-mono">{{ billing?.customer?.phone || 'Chưa cung cấp' }}</td>
-              <td class="info-label-cell">Ngày trả (Check-out):</td>
-              <td class="info-value-cell font-mono">{{ billing?.stayDetails?.checkOutDate }}</td>
-            </tr>
-            <tr>
-              <td class="info-label-cell">Địa chỉ / Email:</td>
-              <td class="info-value-cell">{{ billing?.customer?.address || billing?.customer?.email || 'Việt Nam' }}</td>
-              <td class="info-label-cell">Số đêm lưu trú:</td>
-              <td class="info-value-cell"><strong>{{ billing?.stayDetails?.nightsCount || 1 }} đêm</strong> (Nights)</td>
-            </tr>
-          </table>
-        </div>
-
-        <!-- ITEMIZED CHARGES TABLE -->
-        <div class="itemized-charges-box mb-3">
-          <table class="table-charges">
+          <!-- OFFICIAL ACCOUNTING TABLE (STANDARD 6 COLUMNS + UNIFIED TOTALS) -->
+          <table class="inv-table">
             <thead>
-              <tr>
-                <th class="text-center" style="width: 6%;">STT</th>
-                <th style="width: 44%;">Nội Dung / Diễn Giải Dịch Vụ (Description)</th>
-                <th class="text-center" style="width: 10%;">ĐVT</th>
-                <th class="text-center" style="width: 10%;">Số Lượng</th>
-                <th class="text-end" style="width: 15%;">Đơn Giá (VND)</th>
-                <th class="text-end" style="width: 15%;">Thành Tiền (VND)</th>
+              <tr class="inv-thead-main">
+                <th style="width: 6%;">STT</th>
+                <th style="width: 44%;">Tên hàng hóa, dịch vụ</th>
+                <th style="width: 10%;">Đơn vị tính</th>
+                <th style="width: 10%;">Số lượng</th>
+                <th style="width: 15%;">Đơn giá (VND)</th>
+                <th style="width: 15%;">Thành tiền (VND)</th>
+              </tr>
+              <tr class="inv-thead-nums">
+                <th>(1)</th>
+                <th>(2)</th>
+                <th>(3)</th>
+                <th>(4)</th>
+                <th>(5)</th>
+                <th>(6) = (4) × (5)</th>
               </tr>
             </thead>
             <tbody>
               <!-- Tiền phòng -->
               <tr>
-                <td class="text-center font-mono">1</td>
+                <td class="inv-tc inv-mono">1</td>
                 <td>
-                  <strong>Tiền thuê phòng nghỉ #{{ billing?.room?.roomNumber }}</strong>
-                  <div class="text-muted micro-text">Hạng phòng: {{ billing?.room?.roomType || 'Standard' }} ({{ billing?.stayDetails?.checkInDate }} - {{ billing?.stayDetails?.checkOutDate }})</div>
+                  <div>Tiền thuê phòng lưu trú #{{ billing?.room?.roomNumber }} ({{ billing?.room?.roomType || 'Standard' }})</div>
+                  <div class="inv-item-note">Từ ngày {{ billing?.stayDetails?.checkInDate }} đến ngày {{ billing?.stayDetails?.checkOutDate }}</div>
                 </td>
-                <td class="text-center">Đêm</td>
-                <td class="text-center font-mono">{{ billing?.stayDetails?.nightsCount || 1 }}</td>
-                <td class="text-end font-mono">{{ effectiveRoomUnitPrice | number }}</td>
-                <td class="text-end font-mono fw-bold">{{ billing?.stayDetails?.totalRoomCharge | number }}</td>
+                <td class="inv-tc">Đêm</td>
+                <td class="inv-tc inv-mono">{{ billing?.stayDetails?.nightsCount || 1 }}</td>
+                <td class="inv-tr inv-mono">{{ effectiveRoomUnitPrice | number }}</td>
+                <td class="inv-tr inv-mono">{{ billing?.stayDetails?.totalRoomCharge | number }}</td>
               </tr>
 
               <!-- Dịch vụ phụ nếu có -->
               <tr *ngFor="let s of billing?.servicesUsed; let idx = index">
-                <td class="text-center font-mono">{{ idx + 2 }}</td>
-                <td>
-                  <strong>{{ s.itemName }}</strong>
-                  <span class="badge bg-light text-secondary border ms-1" style="font-size: 0.65rem;">Minibar / F&B</span>
-                </td>
-                <td class="text-center">Phần</td>
-                <td class="text-center font-mono">{{ s.quantity }}</td>
-                <td class="text-end font-mono">{{ s.unitPrice | number }}</td>
-                <td class="text-end font-mono fw-bold">{{ s.totalPrice | number }}</td>
+                <td class="inv-tc inv-mono">{{ idx + 2 }}</td>
+                <td>{{ s.itemName }}</td>
+                <td class="inv-tc">Phần</td>
+                <td class="inv-tc inv-mono">{{ s.quantity }}</td>
+                <td class="inv-tr inv-mono">{{ s.unitPrice | number }}</td>
+                <td class="inv-tr inv-mono">{{ s.totalPrice | number }}</td>
               </tr>
 
               <!-- Voucher giảm giá nếu có -->
               <tr *ngIf="billing?.stayDetails?.discountAmount && (billing?.stayDetails?.discountAmount || 0) > 0">
-                <td class="text-center font-mono">•</td>
-                <td colspan="4" class="text-success fst-italic">
-                  <i class="fas fa-tag me-1"></i> Chiết khấu khuyến mãi (Voucher {{ billing?.stayDetails?.appliedVoucherCode || 'PROMO' }})
+                <td class="inv-tc"></td>
+                <td class="inv-italic">Chiết khấu khuyến mãi (Mã: {{ billing?.stayDetails?.appliedVoucherCode || 'PROMO' }})</td>
+                <td class="inv-tc"></td>
+                <td class="inv-tc"></td>
+                <td class="inv-tr"></td>
+                <td class="inv-tr inv-mono">-{{ billing?.stayDetails?.discountAmount | number }}</td>
+              </tr>
+
+              <!-- Dòng trống giữ chuẩn form hóa đơn khi ít mặt hàng -->
+              <tr *ngIf="!billing?.servicesUsed || billing?.servicesUsed?.length === 0" class="inv-filler-row">
+                <td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td>
+              </tr>
+
+              <!-- SUMMARY ROWS INSIDE TABLE FRAME -->
+              <tr class="inv-summary-row">
+                <td colspan="5" class="inv-tr">Cộng tiền hàng hóa, dịch vụ:</td>
+                <td class="inv-tr inv-mono inv-bold">{{ subTotalAmount | number }}</td>
+              </tr>
+              <tr class="inv-summary-row">
+                <td colspan="2" class="inv-tl">
+                  Thuế suất GTGT: <strong>{{ billing?.stayDetails?.vatRate || 8 }}%</strong>
+                  <span class="inv-vat-note">({{ billing?.stayDetails?.vatInclusive ? 'Đã bao gồm trong đơn giá' : 'Chưa bao gồm trong đơn giá' }})</span>
                 </td>
-                <td class="text-end font-mono text-success fw-bold">- {{ billing?.stayDetails?.discountAmount | number }}</td>
+                <td colspan="3" class="inv-tr">Tiền thuế GTGT:</td>
+                <td class="inv-tr inv-mono inv-bold">{{ billing?.stayDetails?.vatAmount | number }}</td>
+              </tr>
+              <tr *ngIf="(billing?.depositPaid || 0) > 0" class="inv-summary-row">
+                <td colspan="5" class="inv-tr">Đã thanh toán trước / Đặt cọc:</td>
+                <td class="inv-tr inv-mono">-{{ billing?.depositPaid | number }}</td>
+              </tr>
+              <tr class="inv-grand-row">
+                <td colspan="5" class="inv-tr inv-bold">Tổng cộng tiền thanh toán:</td>
+                <td class="inv-tr inv-mono inv-grand-num">{{ billing?.finalTotalDue | number }}</td>
+              </tr>
+              <tr class="inv-words-row">
+                <td colspan="6">
+                  Số tiền viết bằng chữ: <strong class="inv-italic">{{ amountInWords }}</strong>
+                </td>
               </tr>
             </tbody>
           </table>
-        </div>
 
-        <!-- FINANCIAL SUMMARY & VAT CALCULATION -->
-        <div class="finance-grid mb-3">
-          <div class="payment-notes-box">
-            <div class="note-title"><i class="fas fa-info-circle me-1 text-primary"></i> Thông tin thanh toán:</div>
-            <div class="note-content">
-              <div>• Hình thức: <strong>{{ getPaymentMethodText(billing?.paymentMethod) }}</strong></div>
-              <div>• Trạng thái: <strong class="text-success">Đã hoàn tất thanh toán</strong></div>
-              <div>• Kênh hóa đơn: Hóa đơn điện tử có mã xác thực hệ thống</div>
+          <!-- OFFICIAL SIGNATURES SECTION -->
+          <div class="inv-signatures">
+            <!-- KHÁCH HÀNG -->
+            <div class="inv-sig-col">
+              <div class="inv-sig-role">Khách hàng</div>
+              <div class="inv-sig-hint">(Ký, ghi rõ họ, tên)</div>
+
+              <div class="signature-interactive-slot" (click)="openSignatureModal('GUEST')">
+                <div *ngIf="!guestSignatureImage" class="sig-placeholder no-print">Nhấp để ký điện tử</div>
+                <div *ngIf="guestSignatureImage" class="sig-image-wrapper">
+                  <img [src]="guestSignatureImage" alt="Chữ ký khách hàng" class="sig-img">
+                  <button type="button" class="btn-sig-remove no-print" (click)="removeSignature('GUEST', $event)" title="Xóa chữ ký">×</button>
+                </div>
+              </div>
+
+              <div class="inv-sig-person">{{ billing?.customer?.fullName || '' }}</div>
+            </div>
+
+            <!-- THU NGÂN / ĐẠI DIỆN CƠ SỞ -->
+            <div class="inv-sig-col">
+              <div class="inv-sig-role">Thu ngân / Đại diện cơ sở</div>
+              <div class="inv-sig-hint">(Ký, ghi rõ họ, tên)</div>
+
+              <div class="signature-interactive-slot" (click)="openSignatureModal('CASHIER')">
+                <div *ngIf="!cashierSignatureImage" class="inv-esign-box">
+                  <div class="inv-esign-title">Xác nhận đã thu đủ</div>
+                  <div class="inv-esign-line">Cơ sở: <strong>{{ (property?.name || 'SMARTSTAY HOSPITALITY') | uppercase }}</strong></div>
+                  <div class="inv-esign-line">Thời điểm: {{ currentTimeStr }}</div>
+                </div>
+                <div *ngIf="cashierSignatureImage" class="sig-image-wrapper">
+                  <img [src]="cashierSignatureImage" alt="Chữ ký thu ngân" class="sig-img">
+                  <button type="button" class="btn-sig-remove no-print" (click)="removeSignature('CASHIER', $event)" title="Xóa chữ ký">×</button>
+                </div>
+              </div>
+
+              <div class="inv-sig-person">Bộ phận Lễ tân / Thu ngân</div>
             </div>
           </div>
 
-          <div>
-            <table class="table-totals">
-              <tr>
-                <td class="text-muted">Cộng tiền hàng / dịch vụ:</td>
-                <td class="text-end font-mono fw-bold">{{ subTotalAmount | number }} VND</td>
-              </tr>
-              <tr>
-                <td class="text-muted">
-                  Thuế GTGT (VAT {{ billing?.stayDetails?.vatRate || 10 }}%):
-                  <div class="micro-text" style="font-size: 0.7rem;">
-                    {{ billing?.stayDetails?.vatInclusive ? '(Đã gồm trong giá phòng)' : '(Cộng thêm vào hóa đơn)' }}
-                  </div>
-                </td>
-                <td class="text-end font-mono fw-bold">
-                  {{ billing?.stayDetails?.vatAmount | number }} VND
-                </td>
-              </tr>
-              <tr *ngIf="(billing?.depositPaid || 0) > 0">
-                <td class="text-muted">Tiền đặt cọc đã thanh toán:</td>
-                <td class="text-end font-mono text-primary fw-bold">- {{ billing?.depositPaid | number }} VND</td>
-              </tr>
-              <tr class="total-payable-row">
-                <td>
-                  <strong class="fs-6">TỔNG TIỀN THANH TOÁN:</strong>
-                  <div class="micro-text text-muted fst-italic">(TOTAL AMOUNT DUE / PAID)</div>
-                </td>
-                <td class="text-end font-mono text-danger fw-bolder fs-5">
-                  {{ billing?.finalTotalDue | number }} VND
-                </td>
-              </tr>
-            </table>
-          </div>
-        </div>
-
-        <!-- AMOUNT IN WORDS -->
-        <div class="amount-in-words-box mb-4">
-          <span class="words-label">Số tiền viết bằng chữ:</span>
-          <span class="words-value">{{ amountInWords }}</span>
-        </div>
-
-        <!-- SIGNATURES & STAMP SECTION (DIGITAL SIGNING ENABLED) -->
-        <div class="signatures-grid">
-          
-          <!-- KHÁCH HÀNG SIGNATURE -->
-          <div class="sig-col">
-            <div class="sig-title">KHÁCH HÀNG (Guest)</div>
-            <div class="sig-sub text-muted">(Ký xác nhận dịch vụ)</div>
-            
-            <div class="signature-interactive-slot" (click)="openSignatureModal('GUEST')">
-              <div *ngIf="!guestSignatureImage" class="sig-placeholder">
-                <i class="fas fa-signature text-primary me-1"></i>
-                <span>Bấm vào đây để ký online</span>
-              </div>
-              <div *ngIf="guestSignatureImage" class="sig-image-wrapper">
-                <img [src]="guestSignatureImage" alt="Chữ ký khách hàng" class="sig-img">
-                <div class="sig-timestamp">{{ guestSignatureTimestamp }}</div>
-                <button type="button" class="btn-sig-remove" (click)="removeSignature('GUEST', $event)" title="Xóa chữ ký">
-                  <i class="fas fa-times"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="sig-name">{{ billing?.customer?.fullName || '....................................' }}</div>
-          </div>
-
-          <!-- PAID STAMP (CENTER) -->
-          <div class="stamp-box-col">
-            <div class="paid-stamp">
-              <div class="stamp-inner">
-                <div class="stamp-top">SMARTSTAY</div>
-                <div class="stamp-mid">★ ĐÃ THANH TOÁN ★</div>
-                <div class="stamp-bot">PAID - {{ currentDateStr }}</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- LỄ TÂN / THU NGÂN SIGNATURE -->
-          <div class="sig-col">
-            <div class="sig-title">LỄ TÂN / THU NGÂN (Cashier)</div>
-            <div class="sig-sub text-muted">(Ký & đóng dấu thu tiền)</div>
-            
-            <div class="signature-interactive-slot" (click)="openSignatureModal('CASHIER')">
-              <div *ngIf="!cashierSignatureImage" class="sig-placeholder">
-                <i class="fas fa-pen-nib text-primary me-1"></i>
-                <span>Bấm vào đây để ký online</span>
-              </div>
-              <div *ngIf="cashierSignatureImage" class="sig-image-wrapper">
-                <img [src]="cashierSignatureImage" alt="Chữ ký thu ngân" class="sig-img">
-                <div class="sig-timestamp">{{ cashierSignatureTimestamp }}</div>
-                <button type="button" class="btn-sig-remove" (click)="removeSignature('CASHIER', $event)" title="Xóa chữ ký">
-                  <i class="fas fa-times"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="sig-name">Bộ Phận Lễ Tân Thu Ngân</div>
+          <!-- OFFICIAL LEGAL FOOTNOTE -->
+          <div class="inv-legal-footer">
+            <div>(Biên lai có giá trị xác nhận thanh toán lưu trú — Quý khách cần xuất Hóa đơn GTGT doanh nghiệp vui lòng liên hệ quầy lễ tân)</div>
+            <div class="inv-legal-provider">Phát hành bởi Hệ thống SmartStay PMS · Thời điểm xuất: {{ currentTimeStr }}</div>
           </div>
 
         </div>
-
-        <!-- FOOTER APPRECIATION -->
-        <div class="invoice-footer-thanks text-center mt-4 pt-3 border-top">
-          <p class="mb-0 fw-bold text-secondary">
-            Cảm ơn Quý khách đã lựa chọn {{ property?.name || 'SmartStay' }}. Kính chúc Quý khách một chuyến đi vui vẻ & thượng lộ bình an!
-          </p>
-          <small class="text-muted" style="font-size: 0.72rem;">
-            Quý khách có thể quét mã tra cứu hóa đơn điện tử hoặc liên hệ hotline CSKH để được hỗ trợ xuất Hóa Đơn Đỏ VAT Công Ty.
-          </small>
-        </div>
-
       </div>
     </div>
 
@@ -453,13 +418,59 @@ import { numberToVietnameseWords } from '../../../shared/utils/vietnamese-curren
     }
 
     .toolbar-status-pill {
-      background: rgba(16, 185, 129, 0.15);
+      background: rgba(16, 185, 129, 0.12);
       color: #34d399;
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      padding: 5px 10px;
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      padding: 4px 10px;
       border-radius: 20px;
       font-size: 0.72rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #10b981;
+      display: inline-block;
+    }
+
+    .toolbar-archive-pill {
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.7rem;
+      font-family: monospace;
+      max-width: 260px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-invoice-archive {
+      background: #0f766e;
+      color: #ffffff;
+      border: 1px solid #0f766e;
+      font-size: 0.76rem;
       font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      transition: all 0.15s ease;
+    }
+    .btn-invoice-archive:hover:not(:disabled) {
+      background: #0d9488;
+      border-color: #0d9488;
+    }
+    .btn-invoice-archive:disabled {
+      opacity: 0.65;
+      cursor: wait;
     }
 
     .btn-invoice-print {
@@ -516,272 +527,292 @@ import { numberToVietnameseWords } from '../../../shared/utils/vietnamese-curren
     }
 
     /* ======================================================== */
-    /* 2. OFFICIAL A4 WHITE PAPER FOLIO (100% SOLID WHITE)      */
+    /* 2. OFFICIAL VIETNAMESE A4 VAT INVOICE (REAL PRINT FORM)  */
     /* ======================================================== */
     .official-invoice-paper {
       width: 100%;
-      max-width: 800px;
+      max-width: 794px;
       background: #ffffff !important;
-      background-color: #ffffff !important;
-      color: #0f172a !important;
-      border-radius: 6px;
-      border: 1px solid #e2e8f0;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-      padding: 36px 40px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #111827 !important;
+      border-radius: 0;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
+      padding: 28px 32px;
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-size: 13.5px;
       line-height: 1.45;
       margin: 0 auto;
       box-sizing: border-box;
       height: fit-content;
     }
 
-    .brand-header-flex {
+    .invoice-legal-frame {
+      border: 1.5px solid #1e293b !important;
+      padding: 22px 26px 18px;
+      background: #ffffff !important;
+    }
+
+    .inv-mono {
+      font-family: "Courier New", Courier, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .inv-bold { font-weight: 700; }
+    .inv-upper { text-transform: uppercase; }
+    .inv-italic { font-style: italic; }
+    .inv-tc { text-align: center; }
+    .inv-tr { text-align: right; }
+    .inv-tl { text-align: left; }
+
+    /* Header */
+    .inv-header {
       display: flex;
-      align-items: center;
       justify-content: space-between;
+      align-items: flex-start;
       gap: 20px;
-      background: #ffffff !important;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #1e293b !important;
     }
-
-    .brand-emblem {
-      width: 46px;
-      height: 46px;
-      border-radius: 10px;
-      background: #0f172a !important;
-      color: #ffffff !important;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.35rem;
-      flex-shrink: 0;
-    }
-
-    .hotel-name {
-      font-size: 1.2rem;
-      font-weight: 800;
+    .inv-seller-name {
+      font-size: 15px;
+      font-weight: 700;
       color: #0f172a !important;
-      letter-spacing: -0.01em;
+      letter-spacing: 0.02em;
+      margin-bottom: 3px;
     }
-
-    .hotel-contact-line {
-      font-size: 0.8rem;
-      color: #475569 !important;
-      margin-top: 2px;
+    .inv-seller-line {
+      font-size: 12.5px;
+      color: #1f2937 !important;
+      line-height: 1.45;
     }
-
-    .invoice-meta-box {
-      font-size: 0.82rem;
-      color: #334155 !important;
-      background: #ffffff !important;
-      border: 1px solid #cbd5e1 !important;
-      padding: 8px 12px;
-      border-radius: 6px;
-      display: inline-block;
-      text-align: left;
+    .inv-serial-box {
+      min-width: 175px;
+      font-size: 12.5px;
+      color: #111827 !important;
       flex-shrink: 0;
     }
-    .meta-row {
-      margin-bottom: 2px;
+    .inv-serial-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      line-height: 1.5;
     }
-    .meta-row:last-child {
-      margin-bottom: 0;
+    .inv-serial-no {
+      color: #991b1b !important;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 13.5px;
     }
 
-    .divider-double {
-      border-top: 3px double #0f172a !important;
+    /* Title */
+    .inv-title-section {
+      text-align: center;
+      padding: 14px 0 12px;
+      border-bottom: 1px solid #cbd5e1 !important;
     }
-
-    .invoice-main-title {
-      font-size: 1.4rem;
-      font-weight: 900;
+    .inv-title-main {
+      font-size: 20px;
+      font-weight: 700;
       color: #0f172a !important;
       letter-spacing: 0.04em;
     }
-    .invoice-sub-title {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #64748b !important;
-      letter-spacing: 0.08em;
+    .inv-title-sub {
+      font-size: 12.5px;
+      font-style: italic;
+      color: #374151 !important;
+      margin-top: 2px;
     }
-    .invoice-date-line {
-      font-size: 0.78rem;
-      color: #64748b !important;
-      margin-top: 3px;
+    .inv-title-date {
+      font-size: 13px;
+      font-style: italic;
+      color: #111827 !important;
+      margin-top: 4px;
     }
-
-    /* Guest info table */
-    .guest-info-table-box {
-      background: #ffffff !important;
-    }
-    .table-guest-details {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-      border: 1px solid #cbd5e1 !important;
-      background: #ffffff !important;
-    }
-    .table-guest-details td {
-      padding: 7px 12px;
-      border: 1px solid #cbd5e1 !important;
-      color: #0f172a !important;
-      background: #ffffff !important;
-    }
-    .table-guest-details td.info-label-cell {
-      background: #f8fafc !important;
-      color: #64748b !important;
-      font-weight: 600;
+    .inv-cqt-code {
+      font-size: 11.5px;
+      color: #4b5563 !important;
+      margin-top: 2px;
     }
 
-    /* Charges table */
-    .itemized-charges-box {
-      background: #ffffff !important;
+    /* Buyer info */
+    .inv-buyer-section {
+      padding: 10px 0 12px;
+      font-size: 13px;
+      color: #111827 !important;
     }
-    .table-charges {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.84rem;
-      border: 1px solid #0f172a !important;
-      background: #ffffff !important;
+    .inv-field-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      padding: 2.5px 0;
     }
-    .table-charges th {
-      background: #0f172a !important;
-      color: #ffffff !important;
-      font-weight: 700;
-      padding: 9px 12px;
-      border: 1px solid #0f172a !important;
-      font-size: 0.8rem;
-    }
-    .table-charges td {
-      padding: 9px 12px;
-      border: 1px solid #cbd5e1 !important;
-      vertical-align: middle;
-      color: #0f172a !important;
-      background: #ffffff !important;
-    }
-
-    /* Finance 2-Column Grid */
-    .finance-grid {
+    .inv-field-split {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 20px;
-      align-items: start;
-      background: #ffffff !important;
-    }
-
-    .payment-notes-box {
-      background: #f8fafc !important;
-      border: 1px solid #e2e8f0 !important;
-      border-radius: 6px;
-      padding: 12px 14px;
-      font-size: 0.82rem;
-      color: #334155 !important;
-    }
-    .note-title {
-      font-weight: 700;
-      color: #0f172a !important;
-      margin-bottom: 4px;
-    }
-
-    /* Totals table */
-    .table-totals {
-      width: 100%;
-      font-size: 0.88rem;
-      background: #ffffff !important;
-    }
-    .table-totals td {
-      padding: 5px 6px;
-      color: #0f172a !important;
-      background: #ffffff !important;
-    }
-    .total-payable-row {
-      border-top: 2px solid #0f172a !important;
-      border-bottom: 2px solid #0f172a !important;
-    }
-    .total-payable-row td {
-      padding: 10px 6px;
-    }
-
-    /* Amount in words */
-    .amount-in-words-box {
-      background: #f8fafc !important;
-      border: 1px solid #e2e8f0 !important;
-      border-left: 4px solid #0f172a !important;
-      border-radius: 6px;
-      padding: 10px 14px;
-      font-size: 0.88rem;
-      color: #0f172a !important;
-    }
-    .words-label {
-      color: #475569 !important;
-      font-weight: 600;
-      margin-right: 6px;
-    }
-    .words-value {
-      color: #0f172a !important;
-      font-weight: 800;
-      font-style: italic;
-    }
-
-    /* Signatures 3-Column Grid */
-    .signatures-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
       gap: 16px;
-      align-items: center;
-      text-align: center;
-      margin-top: 24px;
-      background: #ffffff !important;
     }
-    .sig-col {
+    .inv-field-half {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .inv-field-label {
+      color: #374151 !important;
+      white-space: nowrap;
+    }
+    .inv-field-val {
+      color: #111827 !important;
+      flex: 1;
+      border-bottom: 1px dotted #cbd5e1;
+      padding-bottom: 1px;
+    }
+
+    /* Official 6-column table */
+    .inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.8px;
+      color: #111827 !important;
+      margin-top: 4px;
+    }
+    .inv-table th,
+    .inv-table td {
+      border: 1px solid #1e293b !important;
+      padding: 6px 8px;
+      color: #111827 !important;
+      background: #ffffff !important;
+      vertical-align: middle;
+    }
+    .inv-thead-main th {
+      background: #f8fafc !important;
+      font-weight: 700;
+      text-align: center;
+      font-size: 12.5px;
+      padding: 7px 6px;
+    }
+    .inv-thead-nums th {
+      background: #f8fafc !important;
+      font-weight: 400;
+      font-style: italic;
+      text-align: center;
+      font-size: 11.5px;
+      padding: 3px 6px;
+      color: #374151 !important;
+    }
+    .inv-item-note {
+      font-size: 11.5px;
+      color: #4b5563 !important;
+      font-style: italic;
+      margin-top: 2px;
+    }
+    .inv-filler-row td {
+      height: 26px;
+    }
+    .inv-summary-row td {
+      padding: 5px 8px;
+    }
+    .inv-vat-note {
+      font-size: 11.5px;
+      color: #4b5563 !important;
+      font-style: italic;
+      margin-left: 4px;
+    }
+    .inv-grand-row td {
+      background: #f8fafc !important;
+      padding: 7px 8px;
+      font-size: 13.5px;
+    }
+    .inv-grand-num {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: #0f172a !important;
+    }
+    .inv-words-row td {
+      padding: 7px 8px;
+      font-size: 13px;
+    }
+
+    /* Official Signatures */
+    .inv-signatures {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 20px;
+      text-align: center;
+    }
+    .inv-sig-col {
       display: flex;
       flex-direction: column;
       align-items: center;
-      background: #ffffff !important;
     }
-    .sig-title {
-      font-size: 0.86rem;
-      font-weight: 800;
-      color: #0f172a !important;
-    }
-    .sig-sub {
-      font-size: 0.74rem;
-      color: #64748b !important;
-    }
-    .sig-name {
-      font-size: 0.84rem;
+    .inv-sig-role {
+      font-size: 13.5px;
       font-weight: 700;
       color: #0f172a !important;
-      margin-top: 6px;
+    }
+    .inv-sig-hint {
+      font-size: 11.5px;
+      font-style: italic;
+      color: #4b5563 !important;
+      margin-bottom: 6px;
+    }
+    .inv-sig-person {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a !important;
+      margin-top: 4px;
+      min-height: 18px;
     }
 
     .signature-interactive-slot {
       width: 100%;
-      height: 85px;
-      margin: 8px 0;
-      border: 1.5px dashed #94a3b8 !important;
-      border-radius: 8px;
+      max-width: 245px;
+      min-height: 70px;
+      margin: 4px 0;
+      border: 1px dashed transparent !important;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #f8fafc !important;
+      background: transparent !important;
       cursor: pointer;
       position: relative;
-      transition: all 0.2s ease;
+      transition: border-color 0.15s ease;
     }
     .signature-interactive-slot:hover {
-      border-color: #2563eb !important;
-      background: #eff6ff !important;
+      border-color: #94a3b8 !important;
+      background: #f8fafc !important;
     }
 
     .sig-placeholder {
-      font-size: 0.75rem;
-      color: #64748b !important;
-      font-weight: 600;
+      font-size: 11.5px;
+      color: #94a3b8 !important;
+      font-style: italic;
+      border: 1px dashed #cbd5e1;
+      padding: 6px 14px;
+    }
+
+    /* Authentic Vietnamese E-Invoice Digital Signature Box (like MISA / VNPT / Viettel S-Invoice) */
+    .inv-esign-box {
+      width: 100%;
+      border: 1px solid #16a34a !important;
+      background: #f0fdf4 !important;
+      padding: 7px 10px;
+      text-align: left;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.35;
+    }
+    .inv-esign-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #15803d !important;
+      margin-bottom: 2px;
+    }
+    .inv-esign-line {
+      font-size: 10.5px;
+      color: #14532d !important;
     }
 
     .sig-image-wrapper {
       width: 100%;
-      height: 100%;
+      height: 68px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -789,70 +820,42 @@ import { numberToVietnameseWords } from '../../../shared/utils/vietnamese-curren
       position: relative;
     }
     .sig-img {
-      max-height: 55px;
-      max-width: 90%;
+      max-height: 58px;
+      max-width: 92%;
       object-fit: contain;
-    }
-    .sig-timestamp {
-      font-size: 0.62rem;
-      color: #64748b !important;
-      font-family: monospace;
     }
     .btn-sig-remove {
       position: absolute;
-      top: 2px;
-      right: 2px;
+      top: 0;
+      right: 0;
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: #ef4444;
+      background: #475569;
       color: #ffffff;
       border: none;
-      font-size: 0.6rem;
+      font-size: 12px;
+      line-height: 1;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
 
-    /* Paid Stamp in Center */
-    .stamp-box-col {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100px;
-      background: #ffffff !important;
-    }
-    .paid-stamp {
-      transform: rotate(-8deg);
-      pointer-events: none;
-    }
-    .stamp-inner {
-      border: 3px solid #dc2626;
-      border-radius: 8px;
-      padding: 6px 14px;
-      color: #dc2626;
+    .inv-legal-footer {
+      margin-top: 22px;
+      padding-top: 8px;
+      border-top: 1px solid #cbd5e1 !important;
       text-align: center;
-      font-weight: 900;
-      letter-spacing: 0.05em;
-      opacity: 0.95;
-      background: rgba(254, 242, 242, 0.6);
+      font-size: 11.5px;
+      font-style: italic;
+      color: #4b5563 !important;
     }
-    .stamp-top {
-      font-size: 0.65rem;
-      letter-spacing: 0.15em;
-    }
-    .stamp-mid {
-      font-size: 0.95rem;
-      line-height: 1.1;
-      margin: 2px 0;
-    }
-    .stamp-bot {
-      font-size: 0.62rem;
-    }
-
-    .invoice-footer-thanks {
-      background: #ffffff !important;
+    .inv-legal-provider {
+      font-size: 10.5px;
+      font-style: normal;
+      color: #6b7280 !important;
+      margin-top: 2px;
     }
 
     /* ======================================================== */
@@ -1324,6 +1327,12 @@ export class GuestInvoiceModalComponent implements OnInit {
 
   @Output() onClose = new EventEmitter<void>();
 
+  private http = inject(HttpClient);
+  isArchiving = false;
+  archivedFileName: string | null = null;
+  archivedFinderPath: string | null = null;
+  private hasArchivedCurrentState = false;
+
   // Digital Signature State
   guestSignatureImage: string | null = null;
   guestSignatureTimestamp: string | null = null;
@@ -1354,11 +1363,22 @@ export class GuestInvoiceModalComponent implements OnInit {
   }
 
   get invoiceNumber(): string {
-    const today = new Date();
-    const year = today.getFullYear();
-    const roomNum = this.billing?.room?.roomNumber || '101';
-    const rand = Math.floor(1000 + Math.random() * 9000);
-    return `HD-${year}-${roomNum}-${rand}`;
+    const bookingId = this.billing?.bookingId || 1001;
+    return String(bookingId).padStart(8, '0');
+  }
+
+  get officialVietnameseDateStr(): string {
+    const d = new Date();
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `Ngày ${day} tháng ${month} năm ${year}`;
+  }
+
+  get verificationCode(): string {
+    const id = this.billing?.bookingId || 1001;
+    const room = (this.billing?.room?.roomNumber || '101').replace(/\W/g, '');
+    return `00SS${new Date().getFullYear()}${String(id).padStart(6, '0')}${room}`.toUpperCase();
   }
 
   get currentDateStr(): string {
@@ -1553,6 +1573,7 @@ export class GuestInvoiceModalComponent implements OnInit {
       this.cashierSignatureImage = dataUrl;
       this.cashierSignatureTimestamp = timestamp;
     }
+    this.hasArchivedCurrentState = false;
     this.closeSignatureModal();
   }
 
@@ -1567,6 +1588,117 @@ export class GuestInvoiceModalComponent implements OnInit {
     }
   }
 
+  private buildPrintableHtmlDocument(invoiceOuterHtml: string): string {
+    return `
+      <!DOCTYPE html>
+      <html lang="vi">
+      <head>
+        <title>Biên Lai Thanh Toán - ${this.property?.name || 'SmartStay'}</title>
+        <meta charset="utf-8">
+        <style>
+          @page {
+            size: A4 portrait;
+            margin: 10mm 12mm;
+          }
+          * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+          }
+          body {
+            font-family: "Times New Roman", Times, Georgia, serif;
+            color: #111827 !important;
+            background: #ffffff !important;
+            font-size: 13px;
+            line-height: 1.45;
+            width: 100%;
+            padding: 16px;
+          }
+          .official-invoice-paper { width: 100% !important; max-width: 780px !important; margin: 0 auto !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+          .invoice-legal-frame { border: 1.5px solid #1e293b !important; padding: 18px 22px 16px; }
+          .inv-mono { font-family: "Courier New", Courier, monospace; }
+          .inv-bold { font-weight: 700; }
+          .inv-upper { text-transform: uppercase; }
+          .inv-italic { font-style: italic; }
+          .inv-tc { text-align: center; }
+          .inv-tr { text-align: right; }
+          .inv-tl { text-align: left; }
+          .inv-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 10px; border-bottom: 1px solid #1e293b; }
+          .inv-seller-name { font-size: 14.5px; font-weight: 700; margin-bottom: 3px; }
+          .inv-seller-line { font-size: 12px; }
+          .inv-serial-box { min-width: 175px; font-size: 12px; }
+          .inv-serial-row { display: flex; justify-content: space-between; gap: 8px; }
+          .inv-serial-no { color: #991b1b !important; font-family: "Courier New", Courier, monospace; font-size: 13px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .inv-title-section { text-align: center; padding: 12px 0 10px; border-bottom: 1px solid #cbd5e1; }
+          .inv-title-main { font-size: 19px; font-weight: 700; letter-spacing: 0.04em; }
+          .inv-title-sub { font-size: 12px; font-style: italic; color: #374151; }
+          .inv-title-date { font-size: 12.5px; font-style: italic; margin-top: 3px; }
+          .inv-cqt-code { font-size: 11px; color: #4b5563; }
+          .inv-buyer-section { padding: 8px 0 10px; font-size: 12.5px; }
+          .inv-field-row { display: flex; align-items: baseline; gap: 6px; padding: 2px 0; }
+          .inv-field-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+          .inv-field-half { display: flex; align-items: baseline; gap: 6px; }
+          .inv-field-label { color: #374151; white-space: nowrap; }
+          .inv-field-val { flex: 1; border-bottom: 1px dotted #cbd5e1; }
+          .inv-table { width: 100%; border-collapse: collapse; font-size: 12.2px; }
+          .inv-table th, .inv-table td { border: 1px solid #1e293b !important; padding: 5px 7px; vertical-align: middle; }
+          .inv-thead-main th { background: #f8fafc !important; font-weight: 700; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .inv-thead-nums th { background: #f8fafc !important; font-style: italic; font-weight: 400; text-align: center; font-size: 11px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .inv-item-note, .inv-vat-note { font-size: 11px; font-style: italic; color: #4b5563; }
+          .inv-filler-row td { height: 22px; }
+          .inv-grand-row td { background: #f8fafc !important; font-size: 13px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .inv-grand-num { font-weight: 700; font-size: 14px; }
+          .inv-signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 18px; text-align: center; }
+          .inv-sig-col { display: flex; flex-direction: column; align-items: center; }
+          .inv-sig-role { font-size: 13px; font-weight: 700; }
+          .inv-sig-hint { font-size: 11px; font-style: italic; color: #4b5563; margin-bottom: 6px; }
+          .inv-sig-person { font-size: 12.5px; font-weight: 700; margin-top: 4px; }
+          .signature-interactive-slot { width: 100%; max-width: 240px; min-height: 64px; display: flex; align-items: center; justify-content: center; border: none !important; }
+          .inv-esign-box { width: 100%; border: 1px solid #16a34a !important; background: #f0fdf4 !important; padding: 6px 9px; text-align: left; font-family: Arial, Helvetica, sans-serif; line-height: 1.35; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .inv-esign-title { font-size: 10.5px; font-weight: 700; color: #15803d !important; }
+          .inv-esign-line { font-size: 10px; color: #14532d !important; }
+          .sig-img { max-height: 52px; }
+          .no-print, .sig-placeholder, .btn-sig-remove { display: none !important; }
+          .inv-legal-footer { margin-top: 18px; padding-top: 6px; border-top: 1px solid #cbd5e1; text-align: center; font-size: 11px; font-style: italic; color: #4b5563; }
+          .inv-legal-provider { font-size: 10px; font-style: normal; color: #6b7280; margin-top: 2px; }
+          .archive-print-bar { max-width: 780px; margin: 0 auto 12px; text-align: right; }
+          .archive-print-btn { padding: 6px 14px; background: #0f172a; color: #fff; border: none; cursor: pointer; font-family: Arial, sans-serif; font-size: 12px; }
+          @media print { body { padding: 0; } .archive-print-bar { display: none !important; } }
+        </style>
+      </head>
+      <body>
+        <div class="archive-print-bar"><button class="archive-print-btn" onclick="window.print()">In Biên Lai (A4)</button></div>
+        ${invoiceOuterHtml}
+      </body>
+      </html>
+    `;
+  }
+
+  archiveToFinder(forceNew = false): void {
+    const invoiceEl = document.getElementById('printableGuestInvoicePaper');
+    if (!invoiceEl || this.isArchiving) return;
+    if (!forceNew && this.hasArchivedCurrentState) return;
+
+    const fullHtml = this.buildPrintableHtmlDocument(invoiceEl.outerHTML);
+    this.isArchiving = true;
+    this.http.post<any>(`${environment.apiUrl}/stay-manager/invoices/archive-receipt`, {
+      bookingId: this.billing?.bookingId || null,
+      customerName: this.billing?.customer?.fullName || 'KhachHang',
+      receiptNumber: `BL-${this.invoiceNumber}`,
+      htmlContent: fullHtml
+    }).subscribe({
+      next: (res) => {
+        this.isArchiving = false;
+        this.hasArchivedCurrentState = true;
+        this.archivedFileName = res?.fileName || null;
+        this.archivedFinderPath = res?.finderPath || null;
+      },
+      error: () => {
+        this.isArchiving = false;
+      }
+    });
+  }
+
   // --- DIRECT A4 PRINT ENGINE ---
   printInvoice(): void {
     const invoiceEl = document.getElementById('printableGuestInvoicePaper');
@@ -1574,6 +1706,9 @@ export class GuestInvoiceModalComponent implements OnInit {
       window.print();
       return;
     }
+
+    // Automatically archive complete receipt (including any digital signatures) into Finder by date
+    this.archiveToFinder(false);
 
     let printFrame = document.getElementById('guestInvoicePrintFrame') as HTMLIFrameElement;
     if (!printFrame) {
@@ -1596,95 +1731,7 @@ export class GuestInvoiceModalComponent implements OnInit {
     }
 
     doc.open();
-    doc.write(`
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <title>Hóa Đơn Thanh Toán - ${this.property?.name || 'SmartStay'}</title>
-        <meta charset="utf-8">
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-        <style>
-          @page {
-            size: A4 portrait;
-            margin: 10mm 12mm;
-          }
-          * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-          }
-          body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            color: #0f172a !important;
-            background: #ffffff !important;
-            width: 100%;
-            padding: 0;
-          }
-          .official-invoice-paper {
-            width: 100% !important;
-            max-width: 100% !important;
-            background: #ffffff !important;
-            color: #0f172a !important;
-            box-shadow: none !important;
-            padding: 0 !important;
-            border: none !important;
-          }
-          .brand-header-flex { display: flex; align-items: center; justify-content: space-between; }
-          .brand-emblem {
-            width: 44px;
-            height: 44px;
-            border-radius: 8px;
-            background: #0f172a !important;
-            color: #ffffff !important;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.3rem;
-            -webkit-print-color-adjust: exact;
-            print-color-adjust: exact;
-          }
-          .hotel-name { font-size: 1.15rem; font-weight: 800; color: #0f172a !important; }
-          .hotel-contact-line { font-size: 0.78rem; color: #475569 !important; margin-top: 2px; }
-          .invoice-meta-box { font-size: 0.8rem; color: #334155 !important; background: #ffffff !important; border: 1px solid #cbd5e1 !important; padding: 6px 10px; border-radius: 4px; }
-          .divider-double { border-top: 3px double #0f172a !important; }
-          .invoice-main-title { font-size: 1.35rem; font-weight: 900; color: #0f172a !important; }
-          .invoice-sub-title { font-size: 0.8rem; font-weight: 700; color: #64748b !important; }
-          .invoice-date-line { font-size: 0.75rem; color: #64748b !important; }
-          .table-guest-details { width: 100%; border-collapse: collapse; font-size: 0.82rem; border: 1px solid #cbd5e1 !important; }
-          .table-guest-details td { padding: 6px 10px; border: 1px solid #cbd5e1 !important; color: #0f172a !important; }
-          .info-label-cell { background: #f8fafc !important; color: #64748b !important; font-weight: 600; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .table-charges { width: 100%; border-collapse: collapse; font-size: 0.82rem; border: 1px solid #0f172a !important; }
-          .table-charges th { background: #0f172a !important; color: #ffffff !important; font-weight: 700; padding: 8px 10px; border: 1px solid #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .table-charges td { padding: 8px 10px; border: 1px solid #cbd5e1 !important; vertical-align: middle; color: #0f172a !important; }
-          .finance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
-          .payment-notes-box { background: #ffffff !important; border: 1px solid #cbd5e1 !important; padding: 8px 12px; font-size: 0.8rem; color: #334155 !important; }
-          .table-totals { width: 100%; font-size: 0.85rem; }
-          .table-totals td { padding: 4px 6px; color: #0f172a !important; }
-          .total-payable-row { border-top: 2px solid #0f172a !important; border-bottom: 2px solid #0f172a !important; }
-          .total-payable-row td { padding: 8px 6px; }
-          .amount-in-words-box { background: #ffffff !important; border-left: 4px solid #0f172a !important; border: 1px solid #cbd5e1 !important; border-left-width: 4px !important; padding: 8px 12px; font-size: 0.84rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .signatures-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; align-items: center; text-align: center; }
-          .sig-title { font-size: 0.82rem; font-weight: 800; color: #0f172a !important; }
-          .sig-sub { font-size: 0.72rem; color: #64748b !important; }
-          .sig-name { font-size: 0.82rem; font-weight: 700; color: #0f172a !important; }
-          .signature-interactive-slot { height: 70px; border: none !important; }
-          .sig-placeholder { display: none; }
-          .btn-sig-remove { display: none; }
-          .sig-img { max-height: 50px; }
-          .stamp-box-col { display: flex; align-items: center; justify-content: center; }
-          .paid-stamp { transform: rotate(-8deg); }
-          .stamp-inner { border: 3px solid #dc2626; border-radius: 6px; padding: 6px 12px; color: #dc2626; text-align: center; font-weight: 900; background: rgba(254, 242, 242, 0.5); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .stamp-top { font-size: 0.62rem; }
-          .stamp-mid { font-size: 0.9rem; }
-          .stamp-bot { font-size: 0.6rem; }
-        </style>
-      </head>
-      <body>
-        ${invoiceEl.outerHTML}
-      </body>
-      </html>
-    `);
+    doc.write(this.buildPrintableHtmlDocument(invoiceEl.outerHTML));
     doc.close();
 
     setTimeout(() => {
