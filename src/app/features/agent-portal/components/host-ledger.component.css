@@ -905,7 +905,8 @@ textarea.pf-input { height: auto; padding: 9px 11px; }
 }
 
 .pf-hub-grid-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
 }
 
 .pf-hub-cta {
@@ -920,22 +921,22 @@ textarea.pf-input { height: auto; padding: 9px 11px; }
 .pf-hub-box {
   text-align: left;
   width: 100%;
-  padding: 19px 19px 17px;
-  border-radius: 16px;
+  padding: 15px 16px 14px;
+  border-radius: 13px;
   background: var(--pf-card);
   border: 1px solid var(--pf-border);
   box-shadow: var(--pf-shadow);
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .pf-hub-box:hover {
   transform: translateY(-2px);
   border-color: var(--pf-accent);
-  box-shadow: 0 12px 28px rgba(79, 70, 229, 0.14);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.13);
 }
 
 .pf-hub-box:hover .pf-hub-arrow {
@@ -951,13 +952,13 @@ textarea.pf-input { height: auto; padding: 9px 11px; }
 }
 
 .pf-hub-ico {
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.98rem;
+  font-size: 0.9rem;
   background: var(--pf-soft);
   color: var(--pf-secondary);
   border: 1px solid var(--pf-border);
@@ -986,29 +987,29 @@ textarea.pf-input { height: auto; padding: 9px 11px; }
 
 .pf-hub-title {
   margin: 2px 0 0;
-  font-size: 0.94rem;
-  font-weight: 800;
+  font-size: 0.9rem;
+  font-weight: 700;
   color: var(--pf-text);
   letter-spacing: -0.01em;
 }
 
 .pf-hub-desc {
   margin: 0;
-  font-size: 0.77rem;
-  line-height: 1.5;
+  font-size: 0.75rem;
+  line-height: 1.45;
   color: var(--pf-muted);
   flex: 1 1 auto;
 }
 
 .pf-hub-foot {
-  margin-top: 4px;
-  padding-top: 11px;
+  margin-top: 2px;
+  padding-top: 9px;
   border-top: 1px solid var(--pf-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   color: var(--pf-muted);
 }
 
@@ -1023,7 +1024,10 @@ textarea.pf-input { height: auto; padding: 9px 11px; }
 }
 
 @media (max-width: 1399px) {
-  .pf-plans-grid, .pf-hub-grid, .pf-hub-grid-2, .pf-pulse-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pf-plans-grid, .pf-pulse-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 1024px) {
+  .pf-hub-grid, .pf-hub-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1199px) {
   .pf-wallet-hero, .pf-dual-grid, .pf-split-grid { grid-template-columns: 1fr; }
