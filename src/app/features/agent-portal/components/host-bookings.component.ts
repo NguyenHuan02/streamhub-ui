@@ -1442,7 +1442,7 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
             </div>
             <h5 class="bk-hub-title">Kho Biên Lai &amp; Hóa Đơn</h5>
             <p class="bk-hub-desc">
-              Tra cứu biên lai lưu kho theo ngày và in trực tiếp ra A4 không cần mở chi tiết.
+              Tra cứu biên lai lưu kho theo ngày và tải tệp biên lai về máy để in ngay không cần mở chi tiết.
             </p>
           </div>
           <div>
@@ -1656,8 +1656,8 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
                           class="bk-act-btn bk-act-outline"
                           [disabled]="printingInvoiceId() === ('BK-' + b.id)"
                           (click)="printInvoiceForBookingDirectly(b)"
-                          title="Đọc file biên lai đã lưu trong kho Finder và in trực tiếp A4">
-                    <i class="fas" [ngClass]="printingInvoiceId() === ('BK-' + b.id) ? 'fa-spinner fa-spin' : 'fa-print'"></i>
+                          title="Tải tệp biên lai đã lưu trong kho Finder về máy">
+                    <i class="fas" [ngClass]="printingInvoiceId() === ('BK-' + b.id) ? 'fa-spinner fa-spin' : 'fa-download'"></i>
                     <span>In biên lai</span>
                   </button>
 
@@ -1989,7 +1989,7 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
           <div>
             <h5 class="card-title-text mb-0">Kho Biên Lai &amp; Hóa Đơn Đã Xuất</h5>
             <div class="text-secondary micro-text mt-1">
-              Mọi biên lai sau thanh toán được lưu tự động theo ngày tại <code>finder/invoices/YYYY/MM/DD/</code> — bấm <strong>In biên lai</strong> để đọc trực tiếp từ kho và in ngay ra A4.
+              Mọi biên lai sau thanh toán được lưu tự động theo ngày tại <code>finder/invoices/YYYY/MM/DD/</code> — bấm <strong>In biên lai</strong> để tải trực tiếp tệp đã lưu trữ về máy.
             </div>
           </div>
           <div class="bk-search-wrap">
@@ -2049,7 +2049,7 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
                           class="bk-act-btn bk-act-primary"
                           [disabled]="printingInvoiceId() === ('INV-' + inv.id)"
                           (click)="printArchivedInvoiceDirectly(inv)">
-                    <i class="fas" [ngClass]="printingInvoiceId() === ('INV-' + inv.id) ? 'fa-spinner fa-spin' : 'fa-print'"></i>
+                    <i class="fas" [ngClass]="printingInvoiceId() === ('INV-' + inv.id) ? 'fa-spinner fa-spin' : 'fa-download'"></i>
                     <span>{{ printingInvoiceId() === ('INV-' + inv.id) ? 'Đang tải...' : 'In biên lai' }}</span>
                   </button>
                 </td>
@@ -2116,23 +2116,31 @@ export class HostBookingsComponent implements OnDestroy {
   }
 
   /**
-   * Direct A4 Print from Finder archive: fetches saved HTML receipt from
-   * GET /api/v1/stay-manager/invoices/{invoiceId}/receipt-file and prints directly
-   * via hidden iframe without opening any detail preview modal.
+   * Direct Download from Finder Archive: downloads the stored receipt file
+   * (GET /api/v1/stay-manager/invoices/{invoiceId}/receipt-file) straight to the user's device
+   * with its exact unique filename (e.g. PhamThuTrang_BL-00000035_Invoice.html) without opening any modal.
    */
   printArchivedInvoiceDirectly(inv: any): void {
     if (!inv?.id) {
-      this.toastService.warning('Không tìm thấy mã biên lai để in.');
+      this.toastService.warning('Không tìm thấy mã biên lai để tải.');
       return;
     }
     const key = 'INV-' + inv.id;
     this.printingInvoiceId.set(key);
     this.http.get(`${environment.apiUrl}/stay-manager/invoices/${inv.id}/receipt-file`, {
-      responseType: 'text'
+      responseType: 'blob',
+      observe: 'response'
     }).subscribe({
-      next: (html) => {
+      next: (res) => {
         this.printingInvoiceId.set(null);
-        this.triggerDirectIframePrint(html);
+        const headerFile = res.headers.get('X-Receipt-Filename')
+          || this.extractFilenameFromDisposition(res.headers.get('Content-Disposition'));
+        const fileName = headerFile || inv.receiptFileName || `${this.formatReceiptNo(inv)}_Invoice.html`;
+        if (!inv.receiptFileName && headerFile) {
+          inv.receiptFileName = headerFile;
+        }
+        this.triggerFileDownload(res.body, fileName);
+        this.toastService.success(`Đã tải biên lai từ kho lưu trữ: ${fileName}`);
       },
       error: () => {
         this.printingInvoiceId.set(null);
@@ -2146,18 +2154,25 @@ export class HostBookingsComponent implements OnDestroy {
       inv => Number(inv.bookingId) === Number(booking?.id)
     );
     if (!matched?.id) {
-      // Fallback if invoice not yet matched in local list
       this.onOpenInvoice.emit(booking);
       return;
     }
     const key = 'BK-' + booking.id;
     this.printingInvoiceId.set(key);
     this.http.get(`${environment.apiUrl}/stay-manager/invoices/${matched.id}/receipt-file`, {
-      responseType: 'text'
+      responseType: 'blob',
+      observe: 'response'
     }).subscribe({
-      next: (html) => {
+      next: (res) => {
         this.printingInvoiceId.set(null);
-        this.triggerDirectIframePrint(html);
+        const headerFile = res.headers.get('X-Receipt-Filename')
+          || this.extractFilenameFromDisposition(res.headers.get('Content-Disposition'));
+        const fileName = headerFile || matched.receiptFileName || `${this.formatReceiptNo(matched)}_Invoice.html`;
+        if (!matched.receiptFileName && headerFile) {
+          matched.receiptFileName = headerFile;
+        }
+        this.triggerFileDownload(res.body, fileName);
+        this.toastService.success(`Đã tải biên lai từ kho lưu trữ: ${fileName}`);
       },
       error: () => {
         this.printingInvoiceId.set(null);
@@ -2166,32 +2181,25 @@ export class HostBookingsComponent implements OnDestroy {
     });
   }
 
-  private triggerDirectIframePrint(html: string): void {
-    let frame = this.doc.getElementById('directArchivedReceiptPrintFrame') as HTMLIFrameElement | null;
-    if (!frame) {
-      frame = this.doc.createElement('iframe');
-      frame.id = 'directArchivedReceiptPrintFrame';
-      frame.style.position = 'fixed';
-      frame.style.right = '0';
-      frame.style.bottom = '0';
-      frame.style.width = '0';
-      frame.style.height = '0';
-      frame.style.border = 'none';
-      frame.style.visibility = 'hidden';
-      this.doc.body.appendChild(frame);
-    }
-    const frameDoc = frame.contentWindow?.document || frame.contentDocument;
-    if (!frameDoc) {
-      this.toastService.error('Trình duyệt không hỗ trợ khung in ẩn.');
-      return;
-    }
-    frameDoc.open();
-    frameDoc.write(html);
-    frameDoc.close();
+  private extractFilenameFromDisposition(disposition: string | null): string | null {
+    if (!disposition) return null;
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    return match && match[1] ? match[1].trim() : null;
+  }
+
+  private triggerFileDownload(blob: Blob | null, fileName: string): void {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const link = this.doc.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.style.display = 'none';
+    this.doc.body.appendChild(link);
+    link.click();
     setTimeout(() => {
-      frame?.contentWindow?.focus();
-      frame?.contentWindow?.print();
-    }, 250);
+      link.remove();
+      URL.revokeObjectURL(url);
+    }, 300);
   }
   statusFilter = signal<'ALL' | 'CONFIRMED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLED'>('ALL');
   searchQuery = signal<string>('');
