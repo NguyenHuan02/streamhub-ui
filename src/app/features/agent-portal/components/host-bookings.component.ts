@@ -1989,7 +1989,7 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
           <div>
             <h5 class="card-title-text mb-0">Kho Biên Lai &amp; Hóa Đơn Đã Xuất</h5>
             <div class="text-secondary micro-text mt-1">
-              Mọi biên lai sau thanh toán được lưu tự động theo ngày tại <code>finder/invoices/YYYY/MM/DD/</code> — bấm <strong>In biên lai</strong> để tải trực tiếp tệp đã lưu trữ về máy.
+              Mọi biên lai sau thanh toán được xuất thành tệp <strong>PDF</strong> và lưu tự động theo ngày tại <code>finder/invoices/YYYY/MM/DD/</code> — bấm <strong>In biên lai</strong> để tải trực tiếp tệp PDF đã lưu trữ về máy.
             </div>
           </div>
           <div class="bk-search-wrap">
@@ -2116,9 +2116,9 @@ export class HostBookingsComponent implements OnDestroy {
   }
 
   /**
-   * Direct Download from Finder Archive: downloads the stored receipt file
+   * Direct Download from Finder Archive: downloads the stored PDF receipt file
    * (GET /api/v1/stay-manager/invoices/{invoiceId}/receipt-file) straight to the user's device
-   * with its exact unique filename (e.g. PhamThuTrang_BL-00000035_Invoice.html) without opening any modal.
+   * with its exact unique filename (e.g. PhamThuTrang_BL-00000035_Invoice.pdf) without opening any modal.
    */
   printArchivedInvoiceDirectly(inv: any): void {
     if (!inv?.id) {
@@ -2135,16 +2135,16 @@ export class HostBookingsComponent implements OnDestroy {
         this.printingInvoiceId.set(null);
         const headerFile = res.headers.get('X-Receipt-Filename')
           || this.extractFilenameFromDisposition(res.headers.get('Content-Disposition'));
-        const fileName = headerFile || inv.receiptFileName || `${this.formatReceiptNo(inv)}_Invoice.html`;
-        if (!inv.receiptFileName && headerFile) {
+        const fileName = headerFile || (inv.receiptFileName?.endsWith('.pdf') ? inv.receiptFileName : `${this.formatReceiptNo(inv)}_Invoice.pdf`);
+        if (headerFile) {
           inv.receiptFileName = headerFile;
         }
         this.triggerFileDownload(res.body, fileName);
-        this.toastService.success(`Đã tải biên lai từ kho lưu trữ: ${fileName}`);
+        this.toastService.success(`Đã tải biên lai PDF từ kho lưu trữ: ${fileName}`);
       },
       error: () => {
         this.printingInvoiceId.set(null);
-        this.toastService.error('Không thể tải tệp biên lai từ kho lưu trữ Finder.');
+        this.toastService.error('Không thể tải tệp PDF biên lai từ kho lưu trữ Finder.');
       }
     });
   }
@@ -2167,16 +2167,16 @@ export class HostBookingsComponent implements OnDestroy {
         this.printingInvoiceId.set(null);
         const headerFile = res.headers.get('X-Receipt-Filename')
           || this.extractFilenameFromDisposition(res.headers.get('Content-Disposition'));
-        const fileName = headerFile || matched.receiptFileName || `${this.formatReceiptNo(matched)}_Invoice.html`;
-        if (!matched.receiptFileName && headerFile) {
+        const fileName = headerFile || (matched.receiptFileName?.endsWith('.pdf') ? matched.receiptFileName : `${this.formatReceiptNo(matched)}_Invoice.pdf`);
+        if (headerFile) {
           matched.receiptFileName = headerFile;
         }
         this.triggerFileDownload(res.body, fileName);
-        this.toastService.success(`Đã tải biên lai từ kho lưu trữ: ${fileName}`);
+        this.toastService.success(`Đã tải biên lai PDF từ kho lưu trữ: ${fileName}`);
       },
       error: () => {
         this.printingInvoiceId.set(null);
-        this.toastService.error('Không thể tải tệp biên lai từ kho lưu trữ Finder.');
+        this.toastService.error('Không thể tải tệp PDF biên lai từ kho lưu trữ Finder.');
       }
     });
   }

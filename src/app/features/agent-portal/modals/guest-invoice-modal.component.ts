@@ -1675,17 +1675,47 @@ export class GuestInvoiceModalComponent implements OnInit {
   }
 
   archiveToFinder(forceNew = false): void {
-    const invoiceEl = document.getElementById('printableGuestInvoicePaper');
-    if (!invoiceEl || this.isArchiving) return;
+    if (this.isArchiving) return;
     if (!forceNew && this.hasArchivedCurrentState) return;
 
-    const fullHtml = this.buildPrintableHtmlDocument(invoiceEl.outerHTML);
     this.isArchiving = true;
     this.http.post<any>(`${environment.apiUrl}/stay-manager/invoices/archive-receipt`, {
       bookingId: this.billing?.bookingId || null,
-      customerName: this.billing?.customer?.fullName || 'KhachHang',
+      bookingCode: this.billing?.bookingId ? `BK-${this.billing.bookingId}` : null,
       receiptNumber: `BL-${this.invoiceNumber}`,
-      htmlContent: fullHtml
+      verificationCode: this.verificationCode,
+      propertyName: this.property?.name || 'CÔNG TY TNHH LƯU TRÚ SMARTSTAY HOSPITALITY',
+      propertyAddress: this.property?.address || 'Việt Nam',
+      propertyPhone: this.property?.phone || '0912 345 678',
+      customerName: this.billing?.customer?.fullName || 'KhachHang',
+      customerIdentityCard: this.billing?.customer?.identityCard || null,
+      customerPhone: this.billing?.customer?.phone || null,
+      customerAddress: this.billing?.customer?.address || this.billing?.customer?.email || 'Việt Nam',
+      roomNumber: this.billing?.room?.roomNumber || null,
+      roomType: this.billing?.room?.roomType || 'Standard',
+      checkInDate: this.billing?.stayDetails?.checkInDate || null,
+      checkOutDate: this.billing?.stayDetails?.checkOutDate || null,
+      nightsCount: this.billing?.stayDetails?.nightsCount || 1,
+      unitPrice: this.effectiveRoomUnitPrice,
+      totalRoomCharge: this.billing?.stayDetails?.totalRoomCharge || 0,
+      servicesUsed: (this.billing?.servicesUsed || []).map(s => ({
+        itemName: s.itemName,
+        quantity: s.quantity,
+        unitPrice: s.unitPrice,
+        totalPrice: s.totalPrice
+      })),
+      discountAmount: this.billing?.stayDetails?.discountAmount || 0,
+      voucherCode: this.billing?.stayDetails?.appliedVoucherCode || null,
+      subTotalAmount: this.subTotalAmount,
+      vatRate: this.billing?.stayDetails?.vatRate || 8,
+      vatInclusive: this.billing?.stayDetails?.vatInclusive ?? true,
+      vatAmount: this.billing?.stayDetails?.vatAmount || 0,
+      depositPaid: this.billing?.depositPaid || 0,
+      finalTotalDue: this.billing?.finalTotalDue || 0,
+      amountInWords: this.amountInWords,
+      paymentMethod: this.billing?.paymentMethod || 'BANK_TRANSFER',
+      guestSignatureImage: this.guestSignatureImage || null,
+      cashierSignatureImage: this.cashierSignatureImage || null
     }).subscribe({
       next: (res) => {
         this.isArchiving = false;
