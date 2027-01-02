@@ -1176,73 +1176,298 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
       border-color: #cbd5e1;
       color: #1e293b;
     }
+
+    /* 2-Card Hub Navigation Grid */
+    .bk-hub-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 4px;
+    }
+    @media (max-width: 900px) {
+      .bk-hub-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .bk-hub-card {
+      background: var(--bk-card);
+      border: 1px solid var(--bk-border);
+      border-radius: 16px;
+      padding: 24px 26px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      text-align: left;
+    }
+    .bk-hub-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--bk-accent);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+    }
+    .bk-hub-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .bk-hub-ico {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--bk-accent-soft);
+      border: 1px solid var(--bk-accent-border);
+      color: var(--bk-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      flex-shrink: 0;
+    }
+    .bk-hub-count-badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: var(--bk-subtle);
+      border: 1px solid var(--bk-border-strong);
+      color: var(--bk-text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .bk-hub-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: var(--bk-text);
+      letter-spacing: -0.02em;
+      margin: 0 0 6px;
+    }
+    .bk-hub-desc {
+      font-size: 0.82rem;
+      color: var(--bk-muted);
+      line-height: 1.5;
+      margin: 0;
+    }
+    .bk-hub-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .bk-hub-stat-chip {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--bk-subtle);
+      border: 1px solid var(--bk-border);
+      font-size: 0.74rem;
+      color: var(--bk-secondary);
+    }
+    .bk-hub-stat-chip strong {
+      color: var(--bk-text);
+    }
+    .bk-hub-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 14px;
+      border-top: 1px solid var(--bk-border);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--bk-accent);
+    }
+    .bk-hub-card:hover .bk-hub-arrow {
+      transform: translateX(4px);
+    }
+    .bk-hub-arrow {
+      transition: transform 0.16s ease;
+    }
+
+    /* Sub-page Back Header Bar */
+    .bk-subpage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 13px;
+      background: var(--bk-card);
+      border: 1px solid var(--bk-border);
+    }
+    .bk-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--bk-border-strong);
+      background: var(--bk-subtle);
+      color: var(--bk-text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .bk-back-btn:hover {
+      border-color: var(--bk-accent);
+      color: var(--bk-accent);
+      background: var(--bk-accent-soft);
+    }
+    .bk-subpage-crumb {
+      font-size: 0.78rem;
+      color: var(--bk-muted);
+    }
+    .bk-subpage-crumb strong {
+      color: var(--bk-text);
+    }
+    .bk-file-tag {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 0.7rem;
+      color: var(--bk-muted);
+      font-family: monospace;
+      max-width: 240px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   `],
   template: `
-    <!-- Top Metrics (Monochrome + Single Indigo Accent) -->
-    <div class="row g-3 mb-3">
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="bk-kpi-card">
-          <div>
-            <div class="bk-kpi-head">
-              <span class="bk-kpi-lbl">Tổng số đơn đặt phòng</span>
-              <span class="bk-kpi-ico"><i class="fas fa-calendar-check"></i></span>
+    <!-- ============================================================
+         HUB CHÍNH: 4 KPI TỔNG QUAN + 2 Ô CHỨC NĂNG RIÊNG BIỆT
+         ============================================================ -->
+    <ng-container *ngIf="activeSection() === 'HUB'">
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="bk-kpi-card">
+            <div>
+              <div class="bk-kpi-head">
+                <span class="bk-kpi-lbl">Tổng số đơn đặt phòng</span>
+                <span class="bk-kpi-ico"><i class="fas fa-calendar-check"></i></span>
+              </div>
+              <div class="bk-kpi-val">{{ bookings.length }} đơn</div>
             </div>
-            <div class="bk-kpi-val">{{ bookings.length }} đơn</div>
+            <div class="bk-kpi-foot">
+              Đang ở: <strong>{{ countByStatus('CHECKED_IN') }}</strong> · Chờ nhận: <strong>{{ countByStatus('CONFIRMED') }}</strong>
+            </div>
           </div>
-          <div class="bk-kpi-foot">
-            Đang ở: <strong>{{ countByStatus('CHECKED_IN') }}</strong> · Chờ nhận: <strong>{{ countByStatus('CONFIRMED') }}</strong>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="bk-kpi-card">
+            <div>
+              <div class="bk-kpi-head">
+                <span class="bk-kpi-lbl">Đơn từ Sàn OTA</span>
+                <span class="bk-kpi-ico"><i class="fas fa-globe"></i></span>
+              </div>
+              <div class="bk-kpi-val">{{ countOnlineBookings() }} đơn</div>
+            </div>
+            <div class="bk-kpi-foot">
+              Tự động gán phòng trống trên sàn
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="bk-kpi-card">
+            <div>
+              <div class="bk-kpi-head">
+                <span class="bk-kpi-lbl">Biên lai đã lưu kho</span>
+                <span class="bk-kpi-ico"><i class="fas fa-file-invoice-dollar"></i></span>
+              </div>
+              <div class="bk-kpi-val">{{ invoices.length }} biên lai</div>
+            </div>
+            <div class="bk-kpi-foot">
+              Đã trả phòng: <strong>{{ countByStatus('CHECKED_OUT') }}</strong> · Lưu tại <strong>Finder/invoices</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+          <div class="bk-kpi-card">
+            <div>
+              <div class="bk-kpi-head">
+                <span class="bk-kpi-lbl">Doanh thu đơn phòng</span>
+                <span class="bk-kpi-ico"><i class="fas fa-receipt"></i></span>
+              </div>
+              <div class="bk-kpi-val">{{ totalIncomeMonthly() | number }}đ</div>
+            </div>
+            <div class="bk-kpi-foot">
+              Đã hủy: <strong>{{ countByStatus('CANCELLED') }}</strong> đơn
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="bk-kpi-card">
+      <!-- 2 MỤC RIÊNG BIỆT: CLICK VÀO Ô NÀO MỞ TRANG MỤC ĐÓ -->
+      <div class="bk-hub-grid">
+        <!-- Mục 1: Danh Sách Đơn Đặt Phòng -->
+        <div class="bk-hub-card" (click)="openSection('BOOKINGS')">
           <div>
-            <div class="bk-kpi-head">
-              <span class="bk-kpi-lbl">Đơn từ Sàn OTA</span>
-              <span class="bk-kpi-ico"><i class="fas fa-globe"></i></span>
+            <div class="bk-hub-card-top mb-3">
+              <span class="bk-hub-ico"><i class="fas fa-calendar-check"></i></span>
+              <span class="bk-hub-count-badge">{{ bookings.length }} đơn</span>
             </div>
-            <div class="bk-kpi-val">{{ countOnlineBookings() }} đơn</div>
+            <h5 class="bk-hub-title">Danh Sách Đơn Đặt Phòng</h5>
+            <p class="bk-hub-desc">
+              Quản lý toàn bộ đơn đặt phòng từ Sàn OTA &amp; đặt trực tiếp tại quầy: lọc theo trạng thái, khoảng ngày/tháng, nhận phòng, tính tiền trả phòng và hủy đơn.
+            </p>
           </div>
-          <div class="bk-kpi-foot">
-            Tự động gán phòng trống trên sàn
+          <div>
+            <div class="bk-hub-stats mb-3">
+              <span class="bk-hub-stat-chip">Chờ nhận: <strong>{{ countByStatus('CONFIRMED') }}</strong></span>
+              <span class="bk-hub-stat-chip">Đang ở: <strong>{{ countByStatus('CHECKED_IN') }}</strong></span>
+              <span class="bk-hub-stat-chip">Đã trả: <strong>{{ countByStatus('CHECKED_OUT') }}</strong></span>
+              <span class="bk-hub-stat-chip">Đã hủy: <strong>{{ countByStatus('CANCELLED') }}</strong></span>
+            </div>
+            <div class="bk-hub-foot">
+              <span>Mở trang Danh Sách Đơn Đặt Phòng</span>
+              <i class="fas fa-arrow-right bk-hub-arrow"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mục 2: Sổ Biên Lai & Hóa Đơn Đã Lưu Kho -->
+        <div class="bk-hub-card" (click)="openSection('INVOICES')">
+          <div>
+            <div class="bk-hub-card-top mb-3">
+              <span class="bk-hub-ico"><i class="fas fa-file-invoice"></i></span>
+              <span class="bk-hub-count-badge">{{ invoices.length }} biên lai</span>
+            </div>
+            <h5 class="bk-hub-title">Kho Biên Lai &amp; Hóa Đơn Đã Xuất</h5>
+            <p class="bk-hub-desc">
+              Tra cứu toàn bộ biên lai thanh toán lưu trữ theo ngày tại thư mục <code>finder/invoices/YYYY/MM/DD/</code> và in trực tiếp bản A4 hoàn chỉnh chỉ với 1 bấm.
+            </p>
+          </div>
+          <div>
+            <div class="bk-hub-stats mb-3">
+              <span class="bk-hub-stat-chip">Tổng thu: <strong>{{ totalIncomeMonthly() | number }}đ</strong></span>
+              <span class="bk-hub-stat-chip">Định dạng: <strong>HoTen_BL-xxx_Invoice.html</strong></span>
+            </div>
+            <div class="bk-hub-foot">
+              <span>Mở trang Kho Biên Lai &amp; In Trực Tiếp</span>
+              <i class="fas fa-arrow-right bk-hub-arrow"></i>
+            </div>
           </div>
         </div>
       </div>
+    </ng-container>
 
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="bk-kpi-card">
-          <div>
-            <div class="bk-kpi-head">
-              <span class="bk-kpi-lbl">Hóa đơn đã xuất</span>
-              <span class="bk-kpi-ico"><i class="fas fa-file-invoice-dollar"></i></span>
-            </div>
-            <div class="bk-kpi-val">{{ invoices.length }} hóa đơn</div>
-          </div>
-          <div class="bk-kpi-foot">
-            Đã trả phòng: <strong>{{ countByStatus('CHECKED_OUT') }}</strong>
-          </div>
+    <!-- ============================================================
+         TRANG CON 1: DANH SÁCH ĐƠN ĐẶT PHÒNG
+         ============================================================ -->
+    <ng-container *ngIf="activeSection() === 'BOOKINGS'">
+      <div class="bk-subpage-bar">
+        <button type="button" class="bk-back-btn" (click)="openSection('HUB')">
+          <i class="fas fa-arrow-left"></i>
+          <span>Quay lại</span>
+        </button>
+        <div class="bk-subpage-crumb">
+          Đơn Đặt Phòng &amp; Biên Lai <i class="fas fa-chevron-right mx-1" style="font-size: 0.65rem;"></i> <strong>Danh Sách Đơn Đặt Phòng</strong>
         </div>
       </div>
 
-      <div class="col-12 col-sm-6 col-xl-3">
-        <div class="bk-kpi-card">
-          <div>
-            <div class="bk-kpi-head">
-              <span class="bk-kpi-lbl">Doanh thu đơn phòng</span>
-              <span class="bk-kpi-ico"><i class="fas fa-receipt"></i></span>
-            </div>
-            <div class="bk-kpi-val">{{ totalIncomeMonthly() | number }}đ</div>
-          </div>
-          <div class="bk-kpi-foot">
-            Đã hủy: <strong>{{ countByStatus('CANCELLED') }}</strong> đơn
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 1. Danh Sách Đơn Đặt Phòng (Click Row to Open Detail Popup Modal) -->
-    <div class="modern-card border border-secondary border-opacity-25 shadow-lg rounded-4 p-4 mb-4">
+      <div class="modern-card border border-secondary border-opacity-25 shadow-lg rounded-4 p-4 mb-4">
       <div class="bk-section-head">
         <div>
           <h5 class="card-title-text mb-0">Danh Sách Đơn Đặt Phòng</h5>
@@ -1423,9 +1648,11 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
                   <button *ngIf="b.status === 'CHECKED_OUT' || b.status === 'PAID'"
                           type="button"
                           class="bk-act-btn bk-act-outline"
-                          (click)="onOpenInvoice.emit(b)">
-                    <i class="fas fa-file-invoice"></i>
-                    <span>Hóa đơn</span>
+                          [disabled]="printingInvoiceId() === ('BK-' + b.id)"
+                          (click)="printInvoiceForBookingDirectly(b)"
+                          title="Đọc file biên lai đã lưu trong kho Finder và in trực tiếp A4">
+                    <i class="fas" [ngClass]="printingInvoiceId() === ('BK-' + b.id) ? 'fa-spinner fa-spin' : 'fa-print'"></i>
+                    <span>In biên lai</span>
                   </button>
 
                   <button *ngIf="b.status === 'CONFIRMED' || b.status === 'BOOKED' || b.status === 'PENDING'"
@@ -1451,7 +1678,8 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
           (pageSizeChange)="bookingPageSize.set($event)">
         </app-table-pagination>
       </div>
-    </div>
+      </div>
+    </ng-container>
 
     <!-- ============================================================
          CALM LUXURY POPUP MODAL CHI TIẾT ĐƠN ĐẶT PHÒNG (KHI CLICK VÀO ROW)
@@ -1726,9 +1954,9 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
             <button *ngIf="sb.status === 'CHECKED_OUT' || sb.status === 'PAID'"
                     type="button"
                     class="bk-m-btn bk-m-btn-outline"
-                    (click)="onOpenInvoice.emit(sb); closeBookingDetailPopup()">
+                    (click)="printInvoiceForBookingDirectly(sb); closeBookingDetailPopup()">
               <i class="fas fa-print"></i>
-              <span>Xem &amp; In hóa đơn</span>
+              <span>In biên lai</span>
             </button>
           </div>
         </div>
@@ -1736,84 +1964,104 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
       </div>
     </div>
 
-    <!-- 2. Sổ Hóa Đơn Điện Tử Đã Xuất -->
-    <div class="modern-card border border-secondary border-opacity-25 shadow-lg rounded-4 p-4">
-      <div class="bk-section-head">
-        <div>
-          <h5 class="card-title-text mb-0">Sổ Hóa Đơn Điện Tử Đã Xuất</h5>
-          <div class="text-secondary micro-text mt-1">
-            Lưu trữ toàn bộ hóa đơn thanh toán hoàn tất để in lại, đối soát hoặc báo cáo kế toán.
+    <!-- ============================================================
+         TRANG CON 2: KHO BIÊN LAI & HÓA ĐƠN ĐÃ XUẤT (IN TRỰC TIẾP TỪ KHO FINDER)
+         ============================================================ -->
+    <ng-container *ngIf="activeSection() === 'INVOICES'">
+      <div class="bk-subpage-bar">
+        <button type="button" class="bk-back-btn" (click)="openSection('HUB')">
+          <i class="fas fa-arrow-left"></i>
+          <span>Quay lại</span>
+        </button>
+        <div class="bk-subpage-crumb">
+          Đơn Đặt Phòng &amp; Biên Lai <i class="fas fa-chevron-right mx-1" style="font-size: 0.65rem;"></i> <strong>Kho Biên Lai &amp; Hóa Đơn Đã Xuất</strong>
+        </div>
+      </div>
+
+      <div class="modern-card border border-secondary border-opacity-25 shadow-lg rounded-4 p-4">
+        <div class="bk-section-head">
+          <div>
+            <h5 class="card-title-text mb-0">Kho Biên Lai &amp; Hóa Đơn Đã Xuất</h5>
+            <div class="text-secondary micro-text mt-1">
+              Mọi biên lai sau thanh toán được lưu tự động theo ngày tại <code>finder/invoices/YYYY/MM/DD/</code> — bấm <strong>In biên lai</strong> để đọc trực tiếp từ kho và in ngay ra A4.
+            </div>
+          </div>
+          <div class="bk-search-wrap">
+            <i class="fas fa-search bk-search-ico"></i>
+            <input
+              type="text"
+              class="bk-search-input"
+              [ngModel]="invoiceSearchQuery()"
+              (ngModelChange)="invoiceSearchQuery.set($event); invoicePageIndex.set(0)"
+              placeholder="Tìm số biên lai BL-..., tên file, phòng, khách..." />
           </div>
         </div>
-        <div class="bk-search-wrap">
-          <i class="fas fa-search bk-search-ico"></i>
-          <input
-            type="text"
-            class="bk-search-input"
-            [ngModel]="invoiceSearchQuery()"
-            (ngModelChange)="invoiceSearchQuery.set($event); invoicePageIndex.set(0)"
-            placeholder="Tìm mã hóa đơn, phòng, khách..." />
+
+        <div class="table-responsive">
+          <table class="table table-modern align-middle">
+            <thead>
+              <tr>
+                <th>Số Biên Lai &amp; Tệp Lưu Kho</th>
+                <th>Phòng &amp; Khách</th>
+                <th>Kỳ / Ngày Lập</th>
+                <th>Tiền Phòng</th>
+                <th>Dịch Vụ</th>
+                <th>Tổng Thu</th>
+                <th>Trạng Thái</th>
+                <th class="text-end">Thao Tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="filteredInvoices().length === 0">
+                <td colspan="8" class="text-center py-5 text-secondary micro-text">
+                  Chưa có biên lai thanh toán nào khớp với tìm kiếm. Biên lai sẽ tự động lưu kho khi khách trả phòng và tính tiền.
+                </td>
+              </tr>
+              <tr *ngFor="let inv of paginatedInvoices()">
+                <td>
+                  <span class="bk-id-badge">{{ formatReceiptNo(inv) }}</span>
+                  <div class="bk-file-tag" [title]="inv.receiptFilePath || 'Tự động sinh tệp khi in'">
+                    {{ inv.receiptFileName || 'Chưa lưu tệp (bấm In để tạo)' }}
+                  </div>
+                </td>
+                <td>
+                  <div class="bk-cell-primary">{{ inv.roomNumber ? ('P.' + inv.roomNumber) : getRoomNumber(inv.roomId) }}</div>
+                  <div class="bk-cell-sub">{{ inv.customerName || getCustomerName(inv.customerId) }}</div>
+                </td>
+                <td class="font-monospace" style="font-size: 0.76rem; color: var(--bk-muted);">{{ inv.dueDate || inv.billingMonth }}</td>
+                <td class="bk-money-main" style="font-weight: 600;">{{ inv.roomCharge | number }}đ</td>
+                <td class="bk-money-sub" style="font-size: 0.8rem;">+{{ (inv.serviceFee || 0) | number }}đ</td>
+                <td class="bk-money-main">{{ inv.totalAmount | number }}đ</td>
+                <td>
+                  <span class="bk-status-capsule bk-st-checkedin">
+                    <span class="bk-status-dot"></span>
+                    <span>Đã thanh toán</span>
+                  </span>
+                </td>
+                <td class="text-end text-nowrap">
+                  <button type="button"
+                          class="bk-act-btn bk-act-primary"
+                          [disabled]="printingInvoiceId() === ('INV-' + inv.id)"
+                          (click)="printArchivedInvoiceDirectly(inv)">
+                    <i class="fas" [ngClass]="printingInvoiceId() === ('INV-' + inv.id) ? 'fa-spinner fa-spin' : 'fa-print'"></i>
+                    <span>{{ printingInvoiceId() === ('INV-' + inv.id) ? 'Đang tải...' : 'In biên lai' }}</span>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <app-table-pagination
+            [totalItems]="filteredInvoices().length"
+            [pageIndex]="invoicePageIndex()"
+            [pageSize]="invoicePageSize()"
+            itemLabel="biên lai"
+            (pageIndexChange)="invoicePageIndex.set($event)"
+            (pageSizeChange)="invoicePageSize.set($event)">
+          </app-table-pagination>
         </div>
       </div>
-
-      <div class="table-responsive">
-        <table class="table table-modern align-middle">
-          <thead>
-            <tr>
-              <th>Mã Hóa Đơn</th>
-              <th>Phòng &amp; Khách</th>
-              <th>Kỳ / Ngày Lập</th>
-              <th>Tiền Phòng</th>
-              <th>Dịch Vụ</th>
-              <th>Tổng Thu</th>
-              <th>Trạng Thái</th>
-              <th class="text-end">Thao Tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngIf="filteredInvoices().length === 0">
-              <td colspan="8" class="text-center py-5 text-secondary micro-text">
-                Chưa có hóa đơn thanh toán nào khớp với tìm kiếm. Hóa đơn sẽ tự động tạo khi khách trả phòng và tính tiền.
-              </td>
-            </tr>
-            <tr *ngFor="let inv of paginatedInvoices()" class="bk-row-clickable" (click)="onOpenInvoice.emit(inv)">
-              <td>
-                <span class="bk-id-badge">#INV-{{ inv.id }}</span>
-              </td>
-              <td>
-                <div class="bk-cell-primary">{{ getRoomNumber(inv.roomId) }}</div>
-                <div class="bk-cell-sub">{{ inv.customerName || getCustomerName(inv.customerId) }}</div>
-              </td>
-              <td class="font-monospace" style="font-size: 0.76rem; color: var(--bk-muted);">{{ inv.dueDate || inv.billingMonth }}</td>
-              <td class="bk-money-main" style="font-weight: 600;">{{ inv.roomCharge | number }}đ</td>
-              <td class="bk-money-sub" style="font-size: 0.8rem;">+{{ (inv.serviceFee || 0) | number }}đ</td>
-              <td class="bk-money-main">{{ inv.totalAmount | number }}đ</td>
-              <td>
-                <span class="bk-status-capsule bk-st-checkedin">
-                  <span class="bk-status-dot"></span>
-                  <span>Đã thanh toán</span>
-                </span>
-              </td>
-              <td class="text-end text-nowrap" (click)="$event.stopPropagation()">
-                <button type="button" class="bk-act-btn bk-act-outline" (click)="onOpenInvoice.emit(inv)">
-                  <i class="fas fa-print"></i>
-                  <span>In hóa đơn</span>
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-
-        <app-table-pagination
-          [totalItems]="filteredInvoices().length"
-          [pageIndex]="invoicePageIndex()"
-          [pageSize]="invoicePageSize()"
-          itemLabel="hóa đơn"
-          (pageIndexChange)="invoicePageIndex.set($event)"
-          (pageSizeChange)="invoicePageSize.set($event)">
-        </app-table-pagination>
-      </div>
-    </div>
+    </ng-container>
   `
 })
 export class HostBookingsComponent implements OnDestroy {
@@ -1847,7 +2095,98 @@ export class HostBookingsComponent implements OnDestroy {
   }
   private teleportedOverlayEl: HTMLElement | null = null;
 
+  activeSection = signal<'HUB' | 'BOOKINGS' | 'INVOICES'>('HUB');
+  printingInvoiceId = signal<string | null>(null);
   selectedBookingForPopup = signal<any | null>(null);
+
+  openSection(section: 'HUB' | 'BOOKINGS' | 'INVOICES'): void {
+    this.activeSection.set(section);
+  }
+
+  formatReceiptNo(inv: any): string {
+    if (inv?.receiptNumber) return inv.receiptNumber;
+    const id = Number(inv?.id || 0);
+    return 'BL-' + String(id).padStart(8, '0');
+  }
+
+  /**
+   * Direct A4 Print from Finder archive: fetches saved HTML receipt from
+   * GET /api/v1/stay-manager/invoices/{invoiceId}/receipt-file and prints directly
+   * via hidden iframe without opening any detail preview modal.
+   */
+  printArchivedInvoiceDirectly(inv: any): void {
+    if (!inv?.id) {
+      this.toastService.warning('Không tìm thấy mã biên lai để in.');
+      return;
+    }
+    const key = 'INV-' + inv.id;
+    this.printingInvoiceId.set(key);
+    this.http.get(`${environment.apiUrl}/stay-manager/invoices/${inv.id}/receipt-file`, {
+      responseType: 'text'
+    }).subscribe({
+      next: (html) => {
+        this.printingInvoiceId.set(null);
+        this.triggerDirectIframePrint(html);
+      },
+      error: () => {
+        this.printingInvoiceId.set(null);
+        this.toastService.error('Không thể tải tệp biên lai từ kho lưu trữ Finder.');
+      }
+    });
+  }
+
+  printInvoiceForBookingDirectly(booking: any): void {
+    const matched = (this.invoices || []).find(
+      inv => Number(inv.bookingId) === Number(booking?.id)
+    );
+    if (!matched?.id) {
+      // Fallback if invoice not yet matched in local list
+      this.onOpenInvoice.emit(booking);
+      return;
+    }
+    const key = 'BK-' + booking.id;
+    this.printingInvoiceId.set(key);
+    this.http.get(`${environment.apiUrl}/stay-manager/invoices/${matched.id}/receipt-file`, {
+      responseType: 'text'
+    }).subscribe({
+      next: (html) => {
+        this.printingInvoiceId.set(null);
+        this.triggerDirectIframePrint(html);
+      },
+      error: () => {
+        this.printingInvoiceId.set(null);
+        this.toastService.error('Không thể tải tệp biên lai từ kho lưu trữ Finder.');
+      }
+    });
+  }
+
+  private triggerDirectIframePrint(html: string): void {
+    let frame = this.doc.getElementById('directArchivedReceiptPrintFrame') as HTMLIFrameElement | null;
+    if (!frame) {
+      frame = this.doc.createElement('iframe');
+      frame.id = 'directArchivedReceiptPrintFrame';
+      frame.style.position = 'fixed';
+      frame.style.right = '0';
+      frame.style.bottom = '0';
+      frame.style.width = '0';
+      frame.style.height = '0';
+      frame.style.border = 'none';
+      frame.style.visibility = 'hidden';
+      this.doc.body.appendChild(frame);
+    }
+    const frameDoc = frame.contentWindow?.document || frame.contentDocument;
+    if (!frameDoc) {
+      this.toastService.error('Trình duyệt không hỗ trợ khung in ẩn.');
+      return;
+    }
+    frameDoc.open();
+    frameDoc.write(html);
+    frameDoc.close();
+    setTimeout(() => {
+      frame?.contentWindow?.focus();
+      frame?.contentWindow?.print();
+    }, 250);
+  }
   statusFilter = signal<'ALL' | 'CONFIRMED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLED'>('ALL');
   searchQuery = signal<string>('');
   invoiceSearchQuery = signal<string>('');
@@ -1877,7 +2216,7 @@ export class HostBookingsComponent implements OnDestroy {
     const list = [...(this.invoices || [])].sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
     if (!kw) return list;
     return list.filter(inv => {
-      const hay = `#inv-${inv.id} ${inv.id} ${this.getRoomNumber(inv.roomId)} ${inv.customerName || this.getCustomerName(inv.customerId)} ${inv.dueDate || inv.billingMonth || ''}`.toLowerCase();
+      const hay = `#inv-${inv.id} ${inv.id} ${this.formatReceiptNo(inv)} ${inv.receiptFileName || ''} ${inv.roomNumber || this.getRoomNumber(inv.roomId)} ${inv.customerName || this.getCustomerName(inv.customerId)} ${inv.dueDate || inv.billingMonth || ''}`.toLowerCase();
       return hay.includes(kw);
     });
   }
