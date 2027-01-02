@@ -1177,14 +1177,19 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
       color: #1e293b;
     }
 
-    /* 2-Card Hub Navigation Grid */
+    /* Compact 3-Column Hub Navigation Grid (sleek, balanced proportion) */
     .bk-hub-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
       margin-top: 4px;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 1024px) {
+      .bk-hub-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    @media (max-width: 640px) {
       .bk-hub-grid {
         grid-template-columns: 1fr;
       }
@@ -1192,74 +1197,76 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
     .bk-hub-card {
       background: var(--bk-card);
       border: 1px solid var(--bk-border);
-      border-radius: 16px;
-      padding: 24px 26px;
+      border-radius: 13px;
+      padding: 16px 18px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 18px;
-      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      gap: 12px;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
       text-align: left;
     }
     .bk-hub-card:hover {
       transform: translateY(-2px);
       border-color: var(--bk-accent);
-      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
     }
     .bk-hub-card-top {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 10px;
+      margin-bottom: 10px;
     }
     .bk-hub-ico {
-      width: 46px;
-      height: 46px;
-      border-radius: 12px;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
       background: var(--bk-accent-soft);
       border: 1px solid var(--bk-accent-border);
       color: var(--bk-accent);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.15rem;
+      font-size: 0.92rem;
       flex-shrink: 0;
     }
     .bk-hub-count-badge {
-      padding: 4px 12px;
+      padding: 3px 9px;
       border-radius: 999px;
       background: var(--bk-subtle);
       border: 1px solid var(--bk-border-strong);
       color: var(--bk-text);
-      font-size: 0.78rem;
+      font-size: 0.72rem;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
     .bk-hub-title {
-      font-size: 1.12rem;
+      font-size: 0.94rem;
       font-weight: 700;
       color: var(--bk-text);
-      letter-spacing: -0.02em;
-      margin: 0 0 6px;
+      letter-spacing: -0.015em;
+      margin: 0 0 4px;
     }
     .bk-hub-desc {
-      font-size: 0.82rem;
+      font-size: 0.76rem;
       color: var(--bk-muted);
-      line-height: 1.5;
+      line-height: 1.45;
       margin: 0;
     }
     .bk-hub-stats {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 6px;
+      margin-bottom: 10px;
     }
     .bk-hub-stat-chip {
-      padding: 4px 10px;
-      border-radius: 8px;
+      padding: 2px 8px;
+      border-radius: 6px;
       background: var(--bk-subtle);
       border: 1px solid var(--bk-border);
-      font-size: 0.74rem;
+      font-size: 0.7rem;
       color: var(--bk-secondary);
     }
     .bk-hub-stat-chip strong {
@@ -1269,9 +1276,9 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding-top: 14px;
+      padding-top: 10px;
       border-top: 1px solid var(--bk-border);
-      font-size: 0.8rem;
+      font-size: 0.75rem;
       font-weight: 600;
       color: var(--bk-accent);
     }
@@ -1399,53 +1406,52 @@ import { TablePaginationComponent, slicePage } from '../../../shared/components/
         </div>
       </div>
 
-      <!-- 2 MỤC RIÊNG BIỆT: CLICK VÀO Ô NÀO MỞ TRANG MỤC ĐÓ -->
+      <!-- 2 MỤC RIÊNG BIỆT TRÊN LƯỚI 3 CỘT GỌN GÀNG -->
       <div class="bk-hub-grid">
         <!-- Mục 1: Danh Sách Đơn Đặt Phòng -->
         <div class="bk-hub-card" (click)="openSection('BOOKINGS')">
           <div>
-            <div class="bk-hub-card-top mb-3">
+            <div class="bk-hub-card-top">
               <span class="bk-hub-ico"><i class="fas fa-calendar-check"></i></span>
               <span class="bk-hub-count-badge">{{ bookings.length }} đơn</span>
             </div>
             <h5 class="bk-hub-title">Danh Sách Đơn Đặt Phòng</h5>
             <p class="bk-hub-desc">
-              Quản lý toàn bộ đơn đặt phòng từ Sàn OTA &amp; đặt trực tiếp tại quầy: lọc theo trạng thái, khoảng ngày/tháng, nhận phòng, tính tiền trả phòng và hủy đơn.
+              Quản lý đơn OTA &amp; đặt tại quầy, nhận phòng, tính tiền trả phòng và lọc theo ngày/tháng.
             </p>
           </div>
           <div>
-            <div class="bk-hub-stats mb-3">
+            <div class="bk-hub-stats">
               <span class="bk-hub-stat-chip">Chờ nhận: <strong>{{ countByStatus('CONFIRMED') }}</strong></span>
               <span class="bk-hub-stat-chip">Đang ở: <strong>{{ countByStatus('CHECKED_IN') }}</strong></span>
               <span class="bk-hub-stat-chip">Đã trả: <strong>{{ countByStatus('CHECKED_OUT') }}</strong></span>
-              <span class="bk-hub-stat-chip">Đã hủy: <strong>{{ countByStatus('CANCELLED') }}</strong></span>
             </div>
             <div class="bk-hub-foot">
-              <span>Mở trang Danh Sách Đơn Đặt Phòng</span>
+              <span>Mở danh sách đơn</span>
               <i class="fas fa-arrow-right bk-hub-arrow"></i>
             </div>
           </div>
         </div>
 
-        <!-- Mục 2: Sổ Biên Lai & Hóa Đơn Đã Lưu Kho -->
+        <!-- Mục 2: Kho Biên Lai & Hóa Đơn Đã Xuất -->
         <div class="bk-hub-card" (click)="openSection('INVOICES')">
           <div>
-            <div class="bk-hub-card-top mb-3">
+            <div class="bk-hub-card-top">
               <span class="bk-hub-ico"><i class="fas fa-file-invoice"></i></span>
               <span class="bk-hub-count-badge">{{ invoices.length }} biên lai</span>
             </div>
-            <h5 class="bk-hub-title">Kho Biên Lai &amp; Hóa Đơn Đã Xuất</h5>
+            <h5 class="bk-hub-title">Kho Biên Lai &amp; Hóa Đơn</h5>
             <p class="bk-hub-desc">
-              Tra cứu toàn bộ biên lai thanh toán lưu trữ theo ngày tại thư mục <code>finder/invoices/YYYY/MM/DD/</code> và in trực tiếp bản A4 hoàn chỉnh chỉ với 1 bấm.
+              Tra cứu biên lai lưu kho theo ngày và in trực tiếp ra A4 không cần mở chi tiết.
             </p>
           </div>
           <div>
-            <div class="bk-hub-stats mb-3">
+            <div class="bk-hub-stats">
               <span class="bk-hub-stat-chip">Tổng thu: <strong>{{ totalIncomeMonthly() | number }}đ</strong></span>
-              <span class="bk-hub-stat-chip">Định dạng: <strong>HoTen_BL-xxx_Invoice.html</strong></span>
+              <span class="bk-hub-stat-chip">Finder/invoices</span>
             </div>
             <div class="bk-hub-foot">
-              <span>Mở trang Kho Biên Lai &amp; In Trực Tiếp</span>
+              <span>Mở kho biên lai</span>
               <i class="fas fa-arrow-right bk-hub-arrow"></i>
             </div>
           </div>
